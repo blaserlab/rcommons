@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<meta name="author" content="Brad Blaser" />
+
+
+<title>Creating and customizing Git templates</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Creating and customizing Git templates</h1>
+<h4 class="author">Brad Blaser</h4>
+
+
+<div id="TOC">
+<ul>
+<li><a href="#start-from-the-lab-repository" id="toc-start-from-the-lab-repository">Start from the lab
+repository</a></li>
+<li><a href="#choose-a-revision" id="toc-choose-a-revision">Choose a
+revision</a></li>
+<li><a href="#edit-the-layout" id="toc-edit-the-layout">Edit the
+layout</a></li>
+<li><a href="#customize-values" id="toc-customize-values">Customize
+values</a></li>
+<li><a href="#deploy-a-reviewed-release" id="toc-deploy-a-reviewed-release">Deploy a reviewed release</a></li>
+</ul>
+</div>
+
+<div id="start-from-the-lab-repository" class="section level2">
+<h2>Start from the lab repository</h2>
+<p>Clone the supplied Git bundle once in a terminal. Use a different
+destination from the administrator’s checkout when testing edits.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> ~/workspace</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">git</span> clone lab-templates.bundle ~/workspace/lab-templates</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="fu">git</span> <span class="at">-C</span> ~/workspace/lab-templates remote remove origin</span></code></pre></div>
+<p>The bundle includes the initial tag and commit. The editable ZIP also
+works as a plain directory, without history. Set your identity once per
+session or let the renderer read your global Git name and email. Review
+any placeholder identity before sharing.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">options</span>(<span class="at">rcommons.author =</span> <span class="fu">person</span>(<span class="st">&quot;Alex&quot;</span>, <span class="st">&quot;Example&quot;</span>, <span class="at">email =</span> <span class="st">&quot;alex@example.org&quot;</span>,</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>                                 <span class="at">role =</span> <span class="fu">c</span>(<span class="st">&quot;aut&quot;</span>, <span class="st">&quot;cre&quot;</span>)))</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>repo <span class="ot">&lt;-</span> <span class="st">&quot;~/workspace/lab-templates&quot;</span></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">init</span>(<span class="st">&quot;~/workspace/pilot&quot;</span>, <span class="at">template =</span> repo,</span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>               <span class="at">template_args =</span> <span class="fu">list</span>(<span class="at">title =</span> <span class="st">&quot;Pilot Study&quot;</span>))</span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">init</span>(<span class="st">&quot;~/workspace/pilot.data&quot;</span>, <span class="at">kind =</span> <span class="st">&quot;package&quot;</span>,</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>  <span class="at">template =</span> <span class="fu">paste0</span>(repo, <span class="st">&quot;@v1.0.0&quot;</span>),</span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>  <span class="at">template_args =</span> <span class="fu">list</span>(<span class="at">title =</span> <span class="st">&quot;Pilot Data&quot;</span>, <span class="at">news =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>    <span class="at">fields =</span> <span class="fu">list</span>(<span class="at">Version =</span> <span class="st">&quot;0.1.0&quot;</span>, <span class="at">Description =</span> <span class="st">&quot;Contains curated pilot data.&quot;</span>)))</span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="fu">read.dcf</span>(<span class="st">&quot;~/workspace/pilot.data/.rcommons&quot;</span>)</span></code></pre></div>
+<p>Use a new directory and a valid R package name for packages. To stay
+in your current session pass
+<code>activate = FALSE, open = FALSE</code>. The template supplies
+files. The usual initialization creates the library, catalog, RStudio
+project and, by default, independent Git repository. No template history
+or remote is inherited. No initialize.R step is needed. Review the
+generated scripts and AGENTS.md before use. The renderer does not source
+template scripts or install the packages mentioned in them.</p>
+</div>
+<div id="choose-a-revision" class="section level2">
+<h2>Choose a revision</h2>
+<ul>
+<li>A plain local path reads the working tree. Prefix relative paths
+with <code>./</code>. Uncommitted changes may be marked
+<code>-modified</code>. Commit and pin the full revision for repeatable
+creation.</li>
+<li>After publishing your own repository, use a source such as
+<code>template = &quot;owner/lab-templates@v1.0.0&quot;</code>, replacing the
+example owner. A branch or full commit ID also works. Without a revision
+Git uses HEAD. Git must have read access on first fetch.</li>
+<li>Remote and revision-specific personal sources are cached under
+<code>~/.rcommons/templates</code>. Refresh explicitly with
+<code>rcommons::template_update(&quot;owner/lab-templates@main&quot;)</code> for
+that source. A plain local checkout outside group policy always reads
+live edits.</li>
+<li>The project marker records Template, Template-Commit and
+Template-Kind. A refresh affects future creations only. Opening or
+reinitializing an existing project leaves its template files alone.</li>
+</ul>
+</div>
+<div id="edit-the-layout" class="section level2">
+<h2>Edit the layout</h2>
+<p>Use ordinary UTF-8 files with the suffix <code>.tmpl</code>. Only
+those files are rendered. Put shared files in common/ and specific files
+in project/ or package/. The specific file wins for an identical output
+path. For example, package/dot-gitignore.tmpl replaces the entire shared
+Git ignore file.</p>
+<ul>
+<li>Add project/R/figs/overview.R.tmpl to create R/figs/overview.R. Put
+tables under R/tables and interactive reports under quarto. Adjust
+R/dependencies.R and R/configs.R together.</li>
+<li>Add project/results/_dir.tmpl to create an empty results directory.
+Git drops empty directories on clone. Use a README.md.tmpl to retain
+one.</li>
+<li>Packages require package/DESCRIPTION.tmpl and
+package/NAMESPACE.tmpl. Use package/inst/data-raw for data preparation.
+Update R/data.R for documentation. The package name must match the
+destination basename.</li>
+<li>A leading dot- becomes a literal period. Leave .git, .rcommons,
+library_catalogs, .Rprofile and .Renviron to the user or rcommons. Avoid
+symlinks, submodules and binary files. Use simple ASCII filenames.</li>
+</ul>
+</div>
+<div id="customize-values" class="section level2">
+<h2>Customize values</h2>
+<p>The renderer replaces <code>{{name}}</code>, <code>{{title}}</code>,
+<code>{{author}}</code>, <code>{{authors}}</code>,
+<code>{{holder}}</code>, <code>{{year}}</code> and
+<code>{{version}}</code>. The plural authors token supplies the <a href="mailto:Authors@R" class="email">Authors@R</a> expression. Text is
+inserted literally. Keep arbitrary text out of executable code. Add
+<code>{{lab}}</code> to a README template and supply it when creating
+the project.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">init</span>(<span class="st">&quot;~/workspace/second_study&quot;</span>, <span class="at">template =</span> repo,</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>  <span class="at">template_args =</span> <span class="fu">list</span>(<span class="at">vars =</span> <span class="fu">list</span>(<span class="at">lab =</span> <span class="st">&quot;Blaser lab&quot;</span>)))</span></code></pre></div>
+<p>Missing variables stop creation. Keep the group default usable
+without extra arguments. Use <code>author</code> for an R person object
+with one maintainer and <code>holder</code> for the copyright holder.
+Set package metadata via <code>fields</code>. Use
+<code>news = TRUE</code> for NEWS.md, <code>roxygen = FALSE</code> to
+disable roxygen settings or <code>mit = FALSE</code> with an appropriate
+replacement License field.</p>
+</div>
+<div id="deploy-a-reviewed-release" class="section level2">
+<h2>Deploy a reviewed release</h2>
+<p>Test both kinds from a personal checkout. Review the generated files
+and build the package before committing edits. The group owner can
+deploy a local Git checkout, including one cloned from the bundle, with
+no GitHub account. See the setup vignette for group policy.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>root <span class="ot">&lt;-</span> <span class="st">&quot;/fs/ess/PAS2413/rcommons&quot;</span></span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>source_repo <span class="ot">&lt;-</span> <span class="fu">file.path</span>(root, <span class="st">&quot;admin&quot;</span>, <span class="st">&quot;lab-templates&quot;</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">template_update</span>(source_repo, <span class="at">group =</span> root)</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="co"># Include template = source_repo in the owner&#39;s setup_group() call.</span></span></code></pre></div>
+<p>After restarting with this policy, members can omit the template
+argument. Use <code>template = NULL</code> for a minimal project. Group
+creation uses the approved snapshot even when the checkout is
+unavailable. To deploy edits, commit them in the administrator’s
+checkout and run <code>rcommons::template_update()</code> in an active
+group session. Only committed changes are fetched. A failed fetch or
+layout check leaves the previous snapshot selected. To undo a bad edit,
+revert it in Git and refresh again. The snapshot checks structure. Test
+custom fields and tokens separately.</p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

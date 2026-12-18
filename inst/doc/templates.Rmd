@@ -1,0 +1,127 @@
+---
+title: "Creating and customizing Git templates"
+author: "Brad Blaser"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{Creating and customizing Git templates}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+## Start from the lab repository
+
+Clone the supplied Git bundle once in a terminal. Use a different destination
+from the administrator's checkout when testing edits.
+
+```bash
+mkdir -p ~/workspace
+git clone lab-templates.bundle ~/workspace/lab-templates
+git -C ~/workspace/lab-templates remote remove origin
+```
+
+The bundle includes the initial tag and commit. The editable ZIP also
+works as a plain directory, without history. Set your identity once per
+session or let the renderer read your global Git name and email. Review
+any placeholder identity before sharing.
+
+```r
+options(rcommons.author = person("Alex", "Example", email = "alex@example.org",
+                                 role = c("aut", "cre")))
+repo <- "~/workspace/lab-templates"
+rcommons::init("~/workspace/pilot", template = repo,
+               template_args = list(title = "Pilot Study"))
+rcommons::init("~/workspace/pilot.data", kind = "package",
+  template = paste0(repo, "@v1.0.0"),
+  template_args = list(title = "Pilot Data", news = TRUE,
+    fields = list(Version = "0.1.0", Description = "Contains curated pilot data.")))
+read.dcf("~/workspace/pilot.data/.rcommons")
+```
+
+Use a new directory and a valid R package name for packages. To stay in
+your current session pass `activate = FALSE, open = FALSE`. The template
+supplies files. The usual initialization creates the library, catalog,
+RStudio project and, by default, independent Git repository. No template
+history or remote is inherited. No initialize.R step is needed. Review
+the generated scripts and AGENTS.md before use. The renderer does not
+source template scripts or install the packages mentioned in them.
+
+## Choose a revision
+
+* A plain local path reads the working tree. Prefix relative paths with
+  `./`. Uncommitted changes may be marked `-modified`. Commit and pin
+  the full revision for repeatable creation.
+* After publishing your own repository, use a source such as
+  `template = "owner/lab-templates@v1.0.0"`, replacing the example owner.
+  A branch or full commit ID also works. Without a revision Git uses HEAD.
+  Git must have read access on first fetch.
+* Remote and revision-specific personal sources are cached under
+  `~/.rcommons/templates`. Refresh explicitly with
+  `rcommons::template_update("owner/lab-templates@main")` for that source.
+  A plain local checkout outside group policy always reads live edits.
+* The project marker records Template, Template-Commit and Template-Kind.
+  A refresh affects future creations only. Opening or reinitializing an
+  existing project leaves its template files alone.
+
+## Edit the layout
+
+Use ordinary UTF-8 files with the suffix `.tmpl`. Only those files are
+rendered. Put shared files in common/ and specific files in project/ or
+package/. The specific file wins for an identical output path. For example,
+package/dot-gitignore.tmpl replaces the entire shared Git ignore file.
+
+* Add project/R/figs/overview.R.tmpl to create R/figs/overview.R.
+  Put tables under R/tables and interactive reports under quarto.
+  Adjust R/dependencies.R and R/configs.R together.
+* Add project/results/_dir.tmpl to create an empty results directory.
+  Git drops empty directories on clone. Use a README.md.tmpl to retain one.
+* Packages require package/DESCRIPTION.tmpl and package/NAMESPACE.tmpl.
+  Use package/inst/data-raw for data preparation. Update R/data.R for
+  documentation. The package name must match the destination basename.
+* A leading dot- becomes a literal period. Leave .git, .rcommons,
+  library_catalogs, .Rprofile and .Renviron to the user or rcommons.
+  Avoid symlinks, submodules and binary files. Use simple ASCII filenames.
+
+## Customize values
+
+The renderer replaces `{{name}}`, `{{title}}`, `{{author}}`, `{{authors}}`,
+`{{holder}}`, `{{year}}` and `{{version}}`. The plural authors token supplies
+the Authors@R expression. Text is inserted literally. Keep arbitrary text
+out of executable code. Add `{{lab}}` to a README template and supply it
+when creating the project.
+
+```r
+rcommons::init("~/workspace/second_study", template = repo,
+  template_args = list(vars = list(lab = "Blaser lab")))
+```
+
+Missing variables stop creation. Keep the group default usable without
+extra arguments. Use `author` for an R person object with one maintainer
+and `holder` for the copyright holder. Set package metadata via `fields`.
+Use `news = TRUE` for NEWS.md, `roxygen = FALSE` to disable roxygen settings
+or `mit = FALSE` with an appropriate replacement License field.
+
+## Deploy a reviewed release
+
+Test both kinds from a personal checkout. Review the generated files and
+build the package before committing edits. The group owner can deploy a
+local Git checkout, including one cloned from the bundle, with no GitHub
+account. See the setup vignette for group policy.
+
+```r
+root <- "/fs/ess/PAS2413/rcommons"
+source_repo <- file.path(root, "admin", "lab-templates")
+rcommons::template_update(source_repo, group = root)
+# Include template = source_repo in the owner's setup_group() call.
+```
+
+After restarting with this policy, members can omit the template argument.
+Use `template = NULL` for a minimal project. Group creation uses the
+approved snapshot even when the checkout is unavailable. To deploy edits,
+commit them in the administrator's checkout and run
+`rcommons::template_update()` in an active group session. Only committed
+changes are fetched. A failed fetch or layout check leaves the previous
+snapshot selected. To undo a bad edit, revert it in Git and refresh again.
+The snapshot checks structure. Test custom fields and tokens separately.

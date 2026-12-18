@@ -1,0 +1,135 @@
+# Only a completed, planned installation is eligible for recovery. Check
+# loadability in a separate worker on the error path, away from the caller.
+rc_probe_staged <- function(stage, packages, context) {
+  .libPaths(c(stage, context, .libPaths()), include.site = FALSE)
+  vapply(packages, function(name) tryCatch({
+    ns <- loadNamespace(name, lib.loc = stage)
+    identical(rc_normalize(getNamespaceInfo(ns, "path")),
+              rc_normalize(file.path(stage, name)))
+  }, error = function(e) FALSE), logical(1))
+}
+
+rc_stage_identity <- function(stage, name, metadata, expected_versions) {
+  path <- file.path(stage, name)
+  if (.rc_storage_entry_type(path) != "directory" ||
+      dir.exists(file.path(stage, paste0("00LOCK-", name))))
+    stop("incomplete staging directory", call. = FALSE)
+  desc <- rc_read_description(path)
+  index <- file.path(path, "Meta", "package.rds")
+  if (!file.exists(index)) stop("missing installed metadata", call. = FALSE)
+  meta <- readRDS(index)
+  version <- desc[["Version"]]
+  if (!identical(desc[["Package"]], name) ||
+      !identical(meta$DESCRIPTION[["Package"]], name) ||
+      !identical(meta$DESCRIPTION[["Version"]], version) ||
+      is.null(meta$Built$R) || !file.exists(file.path(path, "NAMESPACE")))
+    stop("incomplete or inconsistent installed metadata", call. = FALSE)
+  row <- match(name, metadata$package)
+  if (is.na(row)) stop("not in pak plan", call. = FALSE)
+  planned <- metadata$version[row]
+  if (length(planned) && !is.na(planned) && nzchar(planned) && planned != version)
+    stop("installed version disagrees with pak plan", call. = FALSE)
+  wanted <- expected_versions[name]
+  if (length(wanted) && !is.na(wanted) && unname(wanted) != version)
+    stop("Requested ", name, " ", wanted, " but pak installed ", version, ".", call. = FALSE)
+  desc
+}
+
+rc_collect_stage <- function(stage, result, project, config, type, verbose,
+                             expected_versions = NULL, fetch = rc_fetch_packages) {
+  plan <- result$metadata
+  entries <- list.dirs(stage, recursive = FALSE, full.names = FALSE)
+  entries <- entries[grepl("^[A-Za-z][A-Za-z0-9.]*$", entries)]
+  errors <- result$failure
+  missing <- setdiff(result$packages, entries)
+  if (length(missing)) errors <- c(errors, paste("Missing from staging:", paste(missing, collapse = ", ")))
+  if (verbose) message("Checking staged packages against the cache ...")
+  existing <- rc_cache_catalog(config, verify = FALSE)
+  records <- list()
+  retries <- list()
+  eligible <- list()
+  for (name in entries) {
+    checked <- tryCatch(rc_stage_identity(stage, name, plan, expected_versions), error = identity)
+    if (inherits(checked, "error")) {
+      errors <- c(errors, paste0(name, ": ", conditionMessage(checked)))
+    } else eligible[[name]] <- checked
+  }
+  if (length(result$failure) && length(eligible)) {
+    # A pak exception is never converted into a successful project install.
+    context <- rc_project_paths(project, config)$library
+    ok <- tryCatch(rc_subprocess("rc_probe_staged",
+      list(stage = stage, packages = names(eligible), context = context), config),
+      error = function(e) rep(FALSE, length(eligible)))
+    eligible <- eligible[ok]
+  }
+  progress <- rc_progress("Caching", names(eligible), verbose)
+  for (i in seq_along(eligible)) {
+    name <- names(eligible)[i]
+    progress(i)
+    desc <- eligible[[name]]
+    row <- match(name, plan$package)
+    built <- tryCatch(.rc_storage_check_built(desc, file.path(stage, name)), error = identity)
+    if (inherits(built, "error")) {
+      platform <- plan$platform[row]
+      kind <- plan$type[row]
+      if (!length(result$failure) && type == "auto" &&
+          length(platform) && !is.na(platform) && nzchar(platform) && platform != "source" &&
+          length(kind) && kind %in% c("standard", "cran", "bioc") &&
+          grepl("lacks platform identity|^Incompatible (R|platform|operating-system) build",
+                conditionMessage(built))) {
+        retries[[name]] <- list(ref = paste0(kind, "::", name, "@", desc[["Version"]]),
+                                version = desc[["Version"]], reason = conditionMessage(built))
+      } else errors <- c(errors, paste0(name, ": ", conditionMessage(built)))
+      next
+    }
+    entry <- tryCatch({
+      source <- rc_source_refs(stage, name, plan)
+      rc_import_one(stage, name, config, source, existing)
+    }, error = identity)
+    if (inherits(entry, "error")) errors <- c(errors, paste0(name, ": ", conditionMessage(entry)))
+    else records[[name]] <- entry
+  }
+  progress()
+  rc_index_flush(config)
+  # One exact-version source attempt per incompatible repository binary.
+  # A separate staging library prevents reuse of the rejected entry.
+  for (name in names(retries)) {
+    retry <- retries[[name]]
+    if (verbose) message(retry$reason, " Retrying ", name, " ", retry$version, " from source.")
+    entry <- tryCatch({
+      out <- fetch(retry$ref, project, config, dependencies = FALSE, upgrade = FALSE,
+                   expected_versions = stats::setNames(retry$version, name),
+                   type = "source", verbose = verbose, build_library = stage)
+      item <- out$records[out$records$package == name, , drop = FALSE]
+      if (nrow(item) != 1L || item$version != retry$version)
+        stop("source retry did not return the exact package version")
+      item
+    }, error = identity)
+    if (inherits(entry, "error")) errors <- c(errors, paste0(retry$reason, " Source retry: ", conditionMessage(entry)))
+    else records[[name]] <- entry
+  }
+  if (length(errors)) {
+    retained <- if (length(records)) paste(names(records), collapse = ", ") else "none"
+    stop(paste(c(unique(errors), paste0("Validated packages retained in cache: ", retained),
+                 "Project library unchanged."), collapse = "\n"), call. = FALSE)
+  }
+  imported <- if (length(records)) do.call(rbind, unname(records)) else rc_empty_records()
+  rownames(imported) <- NULL
+  list(records = imported, packages = result$packages)
+}
+
+# Limit pak's secondary library to exact repository dependencies of this plan.
+# Only the first library is writable by pak. Never pass a project generation
+# or a shared cache directory as its installation destination.
+rc_pak_reuse <- function(metadata, records) {
+  if (.Platform$OS.type != "unix" || is.null(records) || !nrow(records))
+    return(rc_empty_records())
+  roots <- attr(metadata, "rcommons.requested_packages")
+  ids <- which(metadata$type %in% c("standard", "cran", "bioc") &
+               !metadata$package %in% roots & !is.na(metadata$version))
+  eligible <- records[grepl("^(standard|cran|bioc)::", records$source), , drop = FALSE]
+  key <- function(x) paste(x$package, x$version, sep = "@")
+  hits <- match(key(metadata)[ids], key(eligible))
+  found <- eligible[unique(hits[!is.na(hits)]), , drop = FALSE]
+  found[!duplicated(found$package) & dir.exists(found$path), , drop = FALSE]
+}

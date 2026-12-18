@@ -1,0 +1,24 @@
+Package: rcommons
+Title: Shared Package Libraries and Project Environments
+Version: 0.1.0.9019
+Authors@R: person("Brad", "Blaser", email = "bradley.blaser@osumc.edu",
+    role = c("aut", "cre"), comment = c(ORCID = "0000-0002-3168-5423"))
+Description: Manages immutable shared caches of installed R packages and
+    separate libraries for each user and project. Selects cached package builds,
+    validates recursive dependency requirements, records exact installed content,
+    and activates projects through a user or site startup profile. Uses 'pak'
+    for explicit repository and remote installations. Includes transactional
+    project generations, readable catalogs, exact restoration, and diagnostics
+    for single-user and managed multiuser deployments.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.1.3)
+Imports: digest, filelock, fs, stats, tools, utils
+Suggests: pak (>= 0.11.2), testthat (>= 3.2.0), callr, processx,
+        rstudioapi (>= 0.13), withr, knitr, rmarkdown, rcmdcheck
+Config/testthat/edition: 3
+VignetteBuilder: knitr
+NeedsCompilation: no
+Packaged: 2026-12-18 02:16:26 UTC; agent
+Author: Brad Blaser [aut, cre] (ORCID: <https://orcid.org/0000-0002-3168-5423>)
+Maintainer: Brad Blaser <bradley.blaser@osumc.edu>

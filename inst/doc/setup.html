@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<meta name="author" content="Brad Blaser" />
+
+
+<title>Setting up rcommons for one user or a lab</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Setting up rcommons for one user or a
+lab</h1>
+<h4 class="author">Brad Blaser</h4>
+
+
+<div id="TOC">
+<ul>
+<li><a href="#choose-a-setup" id="toc-choose-a-setup">Choose a
+setup</a></li>
+<li><a href="#single-user-on-linux" id="toc-single-user-on-linux">Single
+user on Linux</a></li>
+<li><a href="#osc" id="toc-osc">Group installation on OSC without
+sudo</a></li>
+<li><a href="#system-installation-with-site-administrator-access" id="toc-system-installation-with-site-administrator-access">System
+installation with site administrator access</a></li>
+<li><a href="#verify" id="toc-verify">Verify the installation</a></li>
+<li><a href="#recover-from-a-startup-problem" id="toc-recover-from-a-startup-problem">Recover from a startup
+problem</a></li>
+<li><a href="#transfer-trusted-builds-to-the-group-cache" id="toc-transfer-trusted-builds-to-the-group-cache">Transfer trusted
+builds to the group cache</a></li>
+<li><a href="#consolidate-a-9017-cache-in-place" id="toc-consolidate-a-9017-cache-in-place">Consolidate a 9017 cache in
+place</a></li>
+<li><a href="#upgrade-a-9013-group-cache-to-9014" id="toc-upgrade-a-9013-group-cache-to-9014">Upgrade a 9013 group cache
+to 9014</a></li>
+<li><a href="#upgrade-a-group-installation-from-9014-to-9015-historical" id="toc-upgrade-a-group-installation-from-9014-to-9015-historical">Upgrade
+a group installation from 9014 to 9015 (historical)</a></li>
+<li><a href="#interactive-project-guard-on-osc" id="toc-interactive-project-guard-on-osc">Interactive project guard on
+OSC</a></li>
+<li><a href="#group-publication-policies-introduced-in-9016" id="toc-group-publication-policies-introduced-in-9016">Group publication
+policies introduced in 9016</a></li>
+<li><a href="#optional-group-templates" id="toc-optional-group-templates">Optional group templates</a></li>
+</ul>
+</div>
+
+<p>Use this guide <strong>once per R installation</strong> to decide
+where packages live, who can publish them, and how R finds them at
+startup. If your lab already provides rcommons, skip to <a href="#verify">Verify the installation</a>.</p>
+<p>For everyday work, open <a href="getting-started.html">Using rcommons
+in RStudio</a> or run
+<code>vignette(&quot;getting-started&quot;, package = &quot;rcommons&quot;)</code>. That
+guide covers creating a project, installing packages, and restoring a
+colleague’s environment.</p>
+<div id="choose-a-setup" class="section level2">
+<h2>Choose a setup</h2>
+<p>For a lab without system privileges, follow <a href="#osc">Group
+installation on OSC</a>.</p>
+<table>
+<colgroup>
+<col width="25%" />
+<col width="25%" />
+<col width="25%" />
+<col width="25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Location</th>
+<th align="left">Personal</th>
+<th align="left">Group on OSC</th>
+<th align="left">System</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Tools library</td>
+<td align="left">Private</td>
+<td align="left">Lab owner maintains</td>
+<td align="left">Administrator maintains</td>
+</tr>
+<tr class="even">
+<td align="left">Package cache</td>
+<td align="left">Private</td>
+<td align="left">Shared plus personal</td>
+<td align="left">Shared</td>
+</tr>
+<tr class="odd">
+<td align="left">Project libraries</td>
+<td align="left">Private</td>
+<td align="left">Private</td>
+<td align="left">Private</td>
+</tr>
+<tr class="even">
+<td align="left">Startup</td>
+<td align="left">Home profile</td>
+<td align="left">Home profile loads lab settings</td>
+<td align="left">Site profile</td>
+</tr>
+</tbody>
+</table>
+<p>The <strong>tools library</strong> lets R find rcommons and pak
+before opening any project. The <strong>cache</strong> stores reusable
+builds. A <strong>project library</strong> selects builds from the cache
+and gives R a directory from which to load them. Two people can use
+different versions while sharing the same code. The files in
+<code>library_catalogs/</code> record their selections. Opening a
+project never asks you to reconcile those records.</p>
+<p>Before installing, run the following <strong>in the RStudio console
+where you work</strong>. Compare the results with terminal R if you also
+run batch jobs.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>R.version.string</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">R.home</span>()</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>R.version<span class="sc">$</span>platform</span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="fu">.libPaths</span>()</span></code></pre></div>
+<p>Different R installations can see different tools and cached builds.
+Choose the target R first. Follow one setup path below.</p>
+</div>
+<div id="single-user-on-linux" class="section level2">
+<h2>Single user on Linux</h2>
+<div id="install-or-upgrade-the-personal-pilot" class="section level3">
+<h3>Install or upgrade the personal pilot</h3>
+<p>Save the supplied <code>install_rcommons_9015.R</code> in your home
+directory. Review the script, save your work and run it from the target
+RStudio session. The package archive is embedded. You need a writable
+home directory and access to repositories for any missing
+prerequisites.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">source</span>(<span class="st">&quot;~/install_rcommons_9015.R&quot;</span>)</span></code></pre></div>
+<p>The installer checks the tools in a separate R process and prepares a
+startup block for this R installation. It backs up an existing home
+profile before replacing it. Keep the backup path printed in the
+console.</p>
+<table>
+<thead>
+<tr class="header">
+<th align="left">Under <code>~/rcommons_pilot_v9002/</code></th>
+<th align="left">What to expect</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left"><code>cache/</code></td>
+<td align="left">Reusable installed packages</td>
+</tr>
+<tr class="even">
+<td align="left"><code>u_p/</code></td>
+<td align="left">Your project libraries and their previous
+generations</td>
+</tr>
+</tbody>
+</table>
+<p>The older directory name preserves your pilot data during upgrades.
+The installer prints the exact tools library path. Choose
+<strong>Session → Restart R</strong>, then <a href="#verify">verify the
+installation</a>. You can keep working in existing projects without
+running <code>init()</code> again.</p>
+</div>
+<div id="if-you-installed-the-source-package-yourself" class="section level3">
+<h3>If you installed the source package yourself</h3>
+<p>With rcommons and its tools already installed together, you can
+generate a profile without the pilot installer. In a clean session make
+sure <code>find.package(&quot;rcommons&quot;)</code> points to your permanent
+tools library. Review the proposed file before merging its block into
+your home profile.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>tools_lib <span class="ot">&lt;-</span> <span class="fu">dirname</span>(<span class="fu">find.package</span>(<span class="st">&quot;rcommons&quot;</span>))</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>cfg <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">commons_config</span>(<span class="at">site_library =</span> tools_lib)</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>cfg<span class="sc">$</span>cache</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>cfg<span class="sc">$</span>library_root</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">write_profile</span>(<span class="st">&quot;personal-profile.proposed&quot;</span>, <span class="at">config =</span> cfg)</span></code></pre></div>
+<p>These defaults use your R user cache and data directories. Switching
+from the pilot to these defaults changes where rcommons looks for your
+work.</p>
+</div>
+</div>
+<div id="osc" class="section level2">
+<h2>Group installation on OSC without sudo</h2>
+<p>Use this option for PAS2413. The owner maintains one shared tools
+library per R major/minor version. Members use a short home profile that
+loads the group settings when R starts. OSC keeps control of its site
+profile. Each member’s working copies, library generations and newly
+installed packages stay private. No project profile is created.</p>
+<div id="check-the-allocation-and-r-runtime" class="section level3">
+<h3>1. Check the allocation and R runtime</h3>
+<p>Confirm that PAS2413 is active, you own the allocated directory and
+the Unix group represents the intended lab members. Request project
+storage from OSC if the allocation directory is absent. Never create the
+allocation mount point yourself. Follow the <a href="https://www.osc.edu/supercomputing/storage-environment-at-osc/available-file-systems">OSC
+storage documentation</a>.</p>
+<p>Launch <a href="https://www.osc.edu/resources/getting_started/howto/howto_use_rstudio_on_ondemand">RStudio
+OnDemand</a> and record the R version, platform and R home using the
+commands above. For the owner installation, use a compute session with
+the same R module and system dependencies. Confirm the same values in
+terminal R. Use one compatible toolchain per R major/minor under this
+root. Separate incompatible builds with different roots. Test compiled
+packages on the intended clusters.</p>
+</div>
+<div id="prepare-project-directories-as-the-owner" class="section level3">
+<h3>2. Prepare project directories as the owner</h3>
+<p>Place the two OSC scripts and the package archive in a private
+working directory. From that directory run the preview, review it and
+apply it.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">id</span></span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="fu">ls</span> <span class="at">-ld</span> /fs/ess/PAS2413</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="fu">bash</span> setup_PAS2413.sh <span class="at">--dry-run</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="fu">bash</span> setup_PAS2413.sh <span class="at">--apply</span></span></code></pre></div>
+<p>The script checks ownership, group, mode and symlinks. If OSC uses a
+different group name, verify membership and supply
+<code>--group NAME</code> on both commands. A group-writable root needs
+the sticky bit to prevent replacement of the owner’s directories. The
+script recognizes the PAS2413 owner and group ACL, leaves the root
+unchanged and sets default permissions on new protected directories. For
+unfamiliar ACLs, aliases or unexpected permissions, review the reported
+path with OSC before proceeding. Existing entries are never chmod’ed or
+moved. The script stops on a mismatch.</p>
+<table>
+<colgroup>
+<col width="33%" />
+<col width="33%" />
+<col width="33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Directories</th>
+<th align="left">Mode</th>
+<th align="left">Intended use</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left"><code>software</code>, <code>modules</code>,
+<code>containers</code>, <code>refdata</code></td>
+<td align="left">2750</td>
+<td align="left">Owner maintains shared installations and
+references</td>
+</tr>
+<tr class="even">
+<td align="left"><code>rcommons</code> with <code>config</code>,
+<code>tools</code>, <code>cache</code>, <code>bootstrap</code></td>
+<td align="left">2750</td>
+<td align="left">Members read and traverse. Only the owner writes</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>data/raw</code>, <code>data/datapackages</code>,
+<code>results</code></td>
+<td align="left">2750</td>
+<td align="left">Owner deposits raw files, versioned data packages and
+validated results</td>
+</tr>
+<tr class="even">
+<td align="left"><code>admin</code>, <code>rcommons/admin</code>,
+<code>rcommons/logs</code></td>
+<td align="left">2700</td>
+<td align="left">Owner only</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>workspace</code></td>
+<td align="left">3770</td>
+<td align="left">Members create work areas. Sticky protection limits
+top-level deletion</td>
+</tr>
+</tbody>
+</table>
+<p>Setgid inherits the project group. Use <code>umask 027</code> for
+group-readable files and <code>umask 077</code> for private work. A
+directory mode cannot protect a file from modification if its own
+permissions allow writes. Check permissions after transfers, especially
+when preserving source modes. All project members can read the shared
+research directories. Use approved storage and a separate access group
+for restricted data. Keep shared startup code out of writable work
+areas.</p>
+</div>
+<div id="install-the-shared-tools-once-per-r-version" class="section level3">
+<h3>3. Install the shared tools once per R version</h3>
+<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="bu">umask</span> 027</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="ex">Rscript</span> <span class="at">--vanilla</span> install_group.R</span></code></pre></div>
+<p>This installs missing tools and the supplied archive under
+<code>rcommons/tools/R-major.minor</code>. It checks the installed
+version and calls <code>setup_group()</code>. If a repository lacks pak
+0.11.2 or later, provision a compatible pak in the printed tools
+directory and rerun. Existing tools are retained. The scripts are also
+bundled in <code>system.file(&quot;osc&quot;, package = &quot;rcommons&quot;)</code>.</p>
+<p>For a manually prepared tools library containing rcommons, digest,
+fs, filelock, pak and rstudioapi, the equivalent configuration step
+is</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>root <span class="ot">&lt;-</span> <span class="st">&quot;/fs/ess/PAS2413/rcommons&quot;</span></span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">setup_group</span>(root)</span></code></pre></div>
+<p>The owner can set <code>cache_policy = &quot;readonly&quot;</code> for
+read-only use. To change policy, review and back up the configuration
+first, then run <code>setup_group()</code> with the desired arguments
+and <code>overwrite = TRUE</code>. This replaces generated configuration
+for the selected runtime. Members receive changes at restart. Protect
+all parent directories and installed packages from untrusted
+writers.</p>
+</div>
+<div id="join-once-per-user" class="section level3">
+<h3>4. Join once per user</h3>
+<p>In an ordinary RStudio OnDemand console, each member, including the
+owner, runs</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">source</span>(<span class="st">&quot;/fs/ess/PAS2413/rcommons/bootstrap/setup_user.R&quot;</span>)</span></code></pre></div>
+<p>This runs <code>join_group()</code>. It tests the proposed home
+profile, including any existing startup code, and checks the pak worker
+in a separate R process. It backs up an existing profile before
+replacing it. A second identical join rechecks startup. A personal pilot
+block is never silently replaced. To migrate, back up
+<code>~/.Rprofile</code>, remove only the old managed block between its
+rcommons markers and restart R before joining. Keep the old cache and
+libraries until the new installation has been verified. Reuse a project
+catalog to restore a prior selection.</p>
+<p>Choose <strong>Session → Restart R</strong>. Open a lab project and
+run</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">group_status</span>()</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">startup_status</span>()</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="fu">.libPaths</span>()</span></code></pre></div>
+<p>Expect <code>active = TRUE</code>, a readable shared cache and
+<code>publisher_access = FALSE</code> for students. Look for personal
+paths under <code>~/.rcommons/cache</code> and
+<code>~/.rcommons/u_p</code>. New private libraries and exported
+catalogs use the full runtime name, for example
+<code>R-4.5-x86_64-pc-linux-gnu-linux-rhel-9.6</code>. Earlier hashed
+libraries are reused in place. Project libraries come first after
+activation. Hybrid is the default. To publish directly as the owner,
+include your login in <code>publishers</code>.</p>
+</div>
+<div id="populate-and-test-the-group-cache" class="section level3">
+<h3>5. Populate and test the group cache</h3>
+<p>In a disposable owner project, use a separate configuration for
+publication. Keep the normal session settings unchanged. For a small
+test, build a package with no extra dependencies.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>root <span class="ot">&lt;-</span> <span class="st">&quot;/fs/ess/PAS2413/rcommons&quot;</span></span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>shared <span class="ot">&lt;-</span> <span class="fu">file.path</span>(root, <span class="st">&quot;cache&quot;</span>)</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>publisher <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">commons_config</span>(</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>  <span class="at">site_library =</span> rcommons<span class="sc">::</span><span class="fu">group_status</span>()<span class="sc">$</span>tools,</span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>  <span class="at">cache =</span> shared, <span class="at">write_cache =</span> shared</span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>)</span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a>build <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="st">&quot;build-&quot;</span>)</span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a><span class="fu">dir.create</span>(build)</span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">&quot;crayon&quot;</span>, <span class="at">lib =</span> build)</span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">file.exists</span>(<span class="fu">file.path</span>(build, <span class="st">&quot;crayon&quot;</span>, <span class="st">&quot;DESCRIPTION&quot;</span>)))</span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">cache_import</span>(build, <span class="at">packages =</span> <span class="st">&quot;crayon&quot;</span>, <span class="at">config =</span> publisher)</span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a>checks <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">cache_verify</span>(<span class="at">config =</span> publisher)</span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">any</span>(checks<span class="sc">$</span>package <span class="sc">==</span> <span class="st">&quot;crayon&quot;</span>), <span class="fu">all</span>(checks<span class="sc">$</span>ok))</span></code></pre></div>
+<p>Use the two-account test below to verify that an ordinary member can
+link this build. Test an uncached package with
+<code>rcommons::install()</code> and confirm its target is private.
+Check both accounts before deploying to the lab.</p>
+</div>
+<div id="troubleshooting-and-removal" class="section level3">
+<h3>Troubleshooting and removal</h3>
+<p>A local <code>.Rprofile</code> takes precedence over the home
+profile. In a trusted Quarto report profile, source
+<code>~/.Rprofile</code> once if the report needs group startup. Avoid
+recursion. Check <code>R_PROFILE_USER</code> if another profile runs. A
+batch job started with <code>--vanilla</code> skips automatic startup.
+Explicitly source the shared <code>config/Rprofile.R</code> in such a
+job when needed.</p>
+<p>Run <code>rcommons::leave_group()</code> and restart R to remove the
+group block. Your projects and caches stay intact. If startup fails, use
+<code>R --vanilla</code> and restore the profile backup or remove the
+marked group block manually.</p>
+</div>
+</div>
+<div id="system-installation-with-site-administrator-access" class="section level2">
+<h2>System installation with site administrator access</h2>
+<div id="prepare-the-tools-library" class="section level3">
+<h3>1. Prepare the tools library</h3>
+<p>As the administrator, provision two directories for the target
+runtime. The examples use <code>/srv/rcommons/tools</code> and
+<code>/srv/rcommons/cache</code>. Make both readable and traversable by
+users. Restrict writes to trusted maintainers, including writes to
+parent directories. Code in a shared package runs with the permissions
+of whoever loads it.</p>
+<p>Run the following with the target R, your approved repositories and
+the source archive in the working directory. Use a separate tools
+directory for each incompatible R installation.</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>tools_lib <span class="ot">&lt;-</span> <span class="st">&quot;/srv/rcommons/tools&quot;</span></span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a><span class="fu">.libPaths</span>(<span class="fu">c</span>(tools_lib, <span class="fu">.libPaths</span>()))</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="fu">c</span>(<span class="st">&quot;digest&quot;</span>, <span class="st">&quot;filelock&quot;</span>, <span class="st">&quot;fs&quot;</span>, <span class="st">&quot;pak&quot;</span>, <span class="st">&quot;rstudioapi&quot;</span>),</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>                 <span class="at">lib =</span> tools_lib)</span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">&quot;rcommons_0.1.0.9019.tar.gz&quot;</span>, <span class="at">lib =</span> tools_lib,</span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>                 <span class="at">repos =</span> <span class="cn">NULL</span>, <span class="at">type =</span> <span class="st">&quot;source&quot;</span>)</span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">packageVersion</span>(<span class="st">&quot;pak&quot;</span>, <span class="at">lib.loc =</span> tools_lib) <span class="sc">&gt;=</span> <span class="st">&quot;0.11.2&quot;</span>,</span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>          <span class="fu">packageVersion</span>(<span class="st">&quot;rstudioapi&quot;</span>, <span class="at">lib.loc =</span> tools_lib) <span class="sc">&gt;=</span> <span class="st">&quot;0.13&quot;</span>)</span></code></pre></div>
+<p>Keep this library small. Git templates need no additional R package.
+Put analysis packages in the cache.</p>
+</div>
+<div id="publish-a-test-package" class="section level3">
+<h3>2. Publish a test package</h3>
+<p>As the publisher, start with an empty build library and a small
+package. Use the same runtime as your users. Import copies the installed
+files into the cache. For larger imports include the required
+dependencies.</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>shared <span class="ot">&lt;-</span> <span class="st">&quot;/srv/rcommons/cache&quot;</span></span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>publisher <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">commons_config</span>(<span class="at">cache =</span> shared, <span class="at">write_cache =</span> shared,</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>                                      <span class="at">site_library =</span> tools_lib)</span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>build <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="st">&quot;build-&quot;</span>)</span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a><span class="fu">dir.create</span>(build)</span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">&quot;crayon&quot;</span>, <span class="at">lib =</span> build)</span>
+<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">file.exists</span>(<span class="fu">file.path</span>(build, <span class="st">&quot;crayon&quot;</span>, <span class="st">&quot;DESCRIPTION&quot;</span>)))</span>
+<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">cache_import</span>(build, <span class="at">packages =</span> <span class="st">&quot;crayon&quot;</span>, <span class="at">config =</span> publisher)</span>
+<span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a>checks <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">cache_verify</span>(<span class="at">config =</span> publisher)</span>
+<span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">any</span>(checks<span class="sc">$</span>package <span class="sc">==</span> <span class="st">&quot;crayon&quot;</span>), <span class="fu">all</span>(checks<span class="sc">$</span>ok))</span></code></pre></div>
+<p>Verify the published files are readable by an ordinary account. A
+successful administrator test alone cannot establish that.</p>
+</div>
+<div id="configure-startup-for-readers" class="section level3">
+<h3>3. Configure startup for readers</h3>
+<p>Generate the proposed block in a working directory. Leave user
+identity and the private library root unspecified so each account gets
+its own paths.</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>policy <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">site_library =</span> tools_lib, <span class="at">cache =</span> shared, <span class="at">write_cache =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">write_profile</span>(<span class="st">&quot;Rprofile.site.proposed&quot;</span>, <span class="at">config =</span> policy)</span></code></pre></div>
+<p>Make sure the tools library is visible at startup, for example via
+the site’s <code>R_LIBS_SITE</code> setting. Back up the target
+<code>Rprofile.site</code> and review the proposed block alongside any
+existing site code. Test the merged profile with a pilot account before
+deployment. Set <code>R_PROFILE</code> to the test profile’s absolute
+path <strong>before launching R</strong> for an isolated test. Remove
+that override after testing. A strict startup error can stop R.</p>
+</div>
+<div id="test-as-two-ordinary-users" class="section level3">
+<h3>4. Test as two ordinary users</h3>
+<p>After the checks below, have each account create a scratch project in
+its own home directory. Use a fresh directory name.</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="st">&quot;~/commons-check&quot;</span></span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">init</span>(p, <span class="at">packages =</span> <span class="fu">character</span>(), <span class="at">git =</span> <span class="cn">FALSE</span>, <span class="at">open =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>               <span class="at">activate =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">install</span>(<span class="st">&quot;crayon&quot;</span>, <span class="at">mode =</span> <span class="st">&quot;cache&quot;</span>, <span class="at">project =</span> p)</span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a><span class="fu">find.package</span>(<span class="st">&quot;crayon&quot;</span>)</span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a><span class="fu">.libPaths</span>()[<span class="dv">1</span>]</span></code></pre></div>
+<p>Both users should see the shared cache and different private library
+paths. A reader can link cached packages. For a missing build, ask the
+publisher to add it or enable a personal cache if site policy
+permits.</p>
+</div>
+<div id="optional-personal-cache-for-exploratory-installs" class="section level3">
+<h3>Optional personal cache for exploratory installs</h3>
+<p>Run this in the <strong>user’s</strong> session. Use the site’s
+actual paths. This example changes the configuration for this session
+and sends new builds to the personal directory. Existing shared files
+remain protected.</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>personal <span class="ot">&lt;-</span> tools<span class="sc">::</span><span class="fu">R_user_dir</span>(<span class="st">&quot;rcommons&quot;</span>, <span class="st">&quot;cache&quot;</span>)</span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>cfg <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">commons_config</span>(</span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a>  <span class="at">site_library =</span> <span class="st">&quot;/srv/rcommons/tools&quot;</span>,</span>
+<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a>  <span class="at">cache =</span> <span class="fu">c</span>(<span class="st">&quot;/srv/rcommons/cache&quot;</span>, personal),</span>
+<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a>  <span class="at">write_cache =</span> personal</span>
+<span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a>)</span>
+<span id="cb14-7"><a href="#cb14-7" tabindex="-1"></a><span class="fu">options</span>(<span class="at">rcommons.config =</span> cfg)</span></code></pre></div>
+<p>Keep personal paths out of the shared profile. For persistent
+settings, permissions and publisher locks, see the installed
+administrator notes at
+<code>system.file(&quot;ADMINISTRATION.md&quot;, package = &quot;rcommons&quot;)</code>.</p>
+</div>
+</div>
+<div id="verify" class="section level2">
+<h2>Verify the installation</h2>
+<p>Restart normally in a directory without a project profile. Check the
+same RStudio or batch environment your users will work in.</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="fu">packageVersion</span>(<span class="st">&quot;rcommons&quot;</span>)</span>
+<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>s <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">startup_status</span>()</span>
+<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a>s<span class="sc">$</span>profile_completed</span>
+<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a>s<span class="sc">$</span>site_library</span>
+<span id="cb15-5"><a href="#cb15-5" tabindex="-1"></a>s<span class="sc">$</span>library_root</span>
+<span id="cb15-6"><a href="#cb15-6" tabindex="-1"></a>s<span class="sc">$</span>pak_worker<span class="sc">$</span>ok</span>
+<span id="cb15-7"><a href="#cb15-7" tabindex="-1"></a><span class="fu">getOption</span>(<span class="st">&quot;rcommons.config&quot;</span>)<span class="sc">$</span>cache</span>
+<span id="cb15-8"><a href="#cb15-8" tabindex="-1"></a><span class="fu">getOption</span>(<span class="st">&quot;rcommons.config&quot;</span>)<span class="sc">$</span>write_cache</span></code></pre></div>
+<p>Expect <code>TRUE</code> for profile completion and the pak worker
+check. Check that the paths belong to the intended user and
+installation. A read-only policy has no writable cache. Outside a
+project, an empty active project is normal. Inside an initialized
+project, <code>s$project_library</code> should match the first entry in
+<code>.libPaths()</code> after activation.</p>
+</div>
+<div id="recover-from-a-startup-problem" class="section level2">
+<h2>Recover from a startup problem</h2>
+<ul>
+<li><strong>R starts but rcommons is missing.</strong> Compare
+<code>R.home()</code> with the one used at installation. Check
+<code>Sys.getenv(c(&quot;R_PROFILE&quot;, &quot;R_PROFILE_USER&quot;))</code>. A local
+<code>.Rprofile</code> can take precedence over your home profile.</li>
+<li><strong>pak fails in its worker.</strong> Inspect
+<code>s$pak_worker</code> and check the version and location of pak in
+the tools library. Restart after correcting it.</li>
+<li><strong>R exits at startup.</strong> Start the same R with
+<code>R --vanilla</code> from a terminal. Restore your saved profile or
+remove only the managed block. For site configuration, have the
+administrator restore the previous profile. Restart normally to retest.
+Keep the cache and project libraries.</li>
+</ul>
+<p>Once these checks pass, continue with <a href="getting-started.html">Using rcommons in RStudio</a>.</p>
+</div>
+<div id="transfer-trusted-builds-to-the-group-cache" class="section level2">
+<h2>Transfer trusted builds to the group cache</h2>
+<p>With rcommons 0.1.0.9013 or later, the owner can copy installed
+builds for the active runtime without downloading them again. Review
+provenance before sharing. The destination is explicit even when the
+usual session writes to a personal cache.</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a>from <span class="ot">&lt;-</span> <span class="fu">path.expand</span>(<span class="st">&quot;~/rcommons_pilot_v9002/cache&quot;</span>)</span>
+<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a>to <span class="ot">&lt;-</span> <span class="st">&quot;/fs/ess/PAS2413/rcommons/cache&quot;</span></span>
+<span id="cb16-3"><a href="#cb16-3" tabindex="-1"></a>plan <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">cache_transfer</span>(from, to, <span class="at">dry_run =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb16-4"><a href="#cb16-4" tabindex="-1"></a><span class="fu">table</span>(plan<span class="sc">$</span>action)</span>
+<span id="cb16-5"><a href="#cb16-5" tabindex="-1"></a>report <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">cache_transfer</span>(from, to)</span>
+<span id="cb16-6"><a href="#cb16-6" tabindex="-1"></a><span class="fu">table</span>(report<span class="sc">$</span>action)</span></code></pre></div>
+<p>An optional package list selects all builds of those names. Include
+their dependencies when needed. Each build is committed separately.
+Rerunning after an interruption verifies and reuses completed builds.
+Restore an exact snapshot separately to select the packages for a
+particular project.</p>
+</div>
+<div id="consolidate-a-9017-cache-in-place" class="section level2">
+<h2>Consolidate a 9017 cache in place</h2>
+<p>Version 9018 uses one installed directory named after the package and
+a sibling <code>.rcommons</code> metadata directory. For example, Rcpp
+1.1.2 can live at <code>Rcpp/1.1.2/effacef3c0e2/Rcpp</code> beneath the
+runtime. The additional <code>package</code> alias is retired. Older
+caches must already have named payloads. For an unmigrated 9012
+directory, complete the old migration using 9017 before upgrading. The
+former migration API has been removed.</p>
+<p><strong>On PAS2413</strong>, use the supplied
+<code>upgrade_osc_9018.R</code> from a terminal with the same R as
+Ascend RStudio. Start with <code>preview</code>, then pause jobs and
+sessions and run <code>apply</code>. The utility backs up this runtime,
+the owner’s private state and group tools, retains the existing enforced
+profile and consolidates the shared and owner’s personal caches
+separately. Give existing members the supplied
+<code>repair_user_9018.R</code> utility. Each runs it under their own
+account before reopening projects.</p>
+<p>For other Unix installations, use the following procedure for a
+single-owner cache. Back up the cache, project metadata and private
+libraries first. Stop readers and writers. Run in a clean process with
+the same configuration as the owner. This example shows the PAS2413
+paths for reference.</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a>shared <span class="ot">&lt;-</span> <span class="st">&quot;/fs/ess/PAS2413/rcommons/cache&quot;</span></span>
+<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a>cfg <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">commons_config</span>(<span class="at">cache =</span> shared, <span class="at">library_root =</span> <span class="st">&quot;~/.rcommons/u_p&quot;</span>)</span>
+<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a>plan <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">cache_consolidate</span>(shared, <span class="at">config =</span> cfg)</span>
+<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a><span class="fu">table</span>(<span class="at">moved =</span> plan<span class="sc">$</span>from <span class="sc">!=</span> plan<span class="sc">$</span>to, <span class="at">alias =</span> plan<span class="sc">$</span>remove_alias)</span>
+<span id="cb17-5"><a href="#cb17-5" tabindex="-1"></a><span class="fu">sum</span>(plan<span class="sc">$</span>links)</span>
+<span id="cb17-6"><a href="#cb17-6" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">cache_consolidate</span>(shared, <span class="at">dry_run =</span> <span class="cn">FALSE</span>, <span class="at">config =</span> cfg)</span></code></pre></div>
+<p>Consolidation checks metadata, resolves collisions, retargets links
+and manifests in all committed generations under this user’s library
+root, then renames directories, removes validated aliases and refreshes
+the runtime index. Some links briefly point at future paths. Keep
+everyone offline until finished. After interruption, resume using the
+same paths. Portable TSVs and snapshots retain full identities.
+Immutable build records can contain historical paths. Readers derive
+paths from the current location. Matching writable project manifests are
+refreshed. Use <code>sync_catalog()</code> for stale exports after
+reviewing the project’s selection.</p>
+<p>Other users and additional private library roots need a separate pass
+with their own configuration. After the owner finishes, run the
+following in a clean process for each affected private library root.</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">cache_consolidate</span>(shared, <span class="at">config =</span> cfg, <span class="at">relink_only =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">cache_consolidate</span>(shared, <span class="at">config =</span> cfg, <span class="at">relink_only =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb18-3"><a href="#cb18-3" tabindex="-1"></a>                            <span class="at">dry_run =</span> <span class="cn">FALSE</span>)</span></code></pre></div>
+<p>This pass leaves the shared cache untouched. Check any unmanaged
+links or hard-coded absolute paths separately. Existing project
+directory names remain unchanged. There is no need to reinstall
+packages.</p>
+<p>The old profile flag <code>verify = TRUE</code> no longer forces
+rehashing. Ordinary checks validate metadata and link targets. They
+cannot detect all changes to installed files. New packages and newly
+copied builds still have content checks. Run an explicit audit when
+needed.</p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">cache_verify</span>(<span class="at">packages =</span> <span class="fu">c</span>(<span class="st">&quot;tibble&quot;</span>, <span class="st">&quot;tidyverse&quot;</span>))</span>
+<span id="cb19-2"><a href="#cb19-2" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">doctor</span>(<span class="at">verify =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+</div>
+<div id="upgrade-a-9013-group-cache-to-9014" class="section level2">
+<h2>Upgrade a 9013 group cache to 9014</h2>
+<p>Pause cache writers and close sessions using the shared tools before
+replacing rcommons. Install the 9014 archive in the same tools library.
+Start a fresh R session with the group configuration. As the publisher,
+run this once on OSC for each runtime that has existing packages.</p>
+<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" tabindex="-1"></a>status <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">group_status</span>()</span>
+<span id="cb20-2"><a href="#cb20-2" tabindex="-1"></a><span class="fu">stopifnot</span>(status<span class="sc">$</span>active, status<span class="sc">$</span>publisher_access)</span>
+<span id="cb20-3"><a href="#cb20-3" tabindex="-1"></a>built <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">cache_reindex</span>(status<span class="sc">$</span>shared_cache, <span class="at">verbose =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb20-4"><a href="#cb20-4" tabindex="-1"></a><span class="fu">nrow</span>(built)</span></code></pre></div>
+<p>The default write cache in group mode is personal. Pass the shared
+path explicitly as above. Users with an existing personal cache can run
+<code>rcommons::cache_reindex()</code> once for their own runtime. Empty
+personal caches need no setup. Existing projects keep their generations.
+No package moves, reinstalls or relinking are required.</p>
+<p>Each runtime’s hidden <code>.rcommons/CURRENT</code> file names a
+generation containing <code>packages.tsv</code> and
+<code>dependencies.tsv</code> and the two file checksums. Relative
+targets allow a cache to move. Imports, installations and transfers
+update the destination index under the publication lock. Readers combine
+caches in priority order and select the latest compatible builds for new
+projects. An existing project uses its saved manifest during
+activation.</p>
+<p>Missing or interrupted indexes fall back to scanning artifact
+metadata. After manual changes or writes with older rcommons versions,
+rebuild before relying on the index. Avoid mixing writer versions. For a
+full check of installed bytes, request
+<code>rcommons::cache_verify()</code> separately.</p>
+</div>
+<div id="upgrade-a-group-installation-from-9014-to-9015-historical" class="section level2">
+<h2>Upgrade a group installation from 9014 to 9015 (historical)</h2>
+<p>Keep the existing cache, indexes, group profile, and project
+generations. Close other sessions using the shared installation. Back up
+the installed rcommons package. On OSC, use the existing group owner
+account and the same R module as RStudio. From the group admin
+directory, run in a clean shell with that R installation available.</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a><span class="ex">R</span> CMD INSTALL <span class="at">--library</span><span class="op">=</span>/fs/ess/PAS2413/rcommons/tools/R-4.6 rcommons_0.1.0.9015.tar.gz</span></code></pre></div>
+<p>Restart RStudio. Verify the active group and try an offline request
+in a disposable initialized project. This example uses a build already
+listed in the cache. The shared cache remains unchanged.</p>
+<div class="sourceCode" id="cb22"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">packageVersion</span>(<span class="st">&quot;rcommons&quot;</span>) <span class="sc">==</span> <span class="st">&quot;0.1.0.9015&quot;</span>,</span>
+<span id="cb22-2"><a href="#cb22-2" tabindex="-1"></a>          rcommons<span class="sc">::</span><span class="fu">group_status</span>()<span class="sc">$</span>active)</span>
+<span id="cb22-3"><a href="#cb22-3" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">subset</span>(rcommons<span class="sc">::</span><span class="fu">cache_catalog</span>(), package <span class="sc">==</span> <span class="st">&quot;patchwork&quot;</span>)</span>
+<span id="cb22-4"><a href="#cb22-4" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">nrow</span>(x) <span class="sc">&gt;=</span> <span class="dv">1</span><span class="dt">L</span>)</span>
+<span id="cb22-5"><a href="#cb22-5" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">install</span>(<span class="st">&quot;patchwork&quot;</span>, <span class="at">mode =</span> <span class="st">&quot;cache&quot;</span>,</span>
+<span id="cb22-6"><a href="#cb22-6" tabindex="-1"></a>                  <span class="at">version =</span> x<span class="sc">$</span>version[<span class="dv">1</span>], <span class="at">hash =</span> x<span class="sc">$</span>hash[<span class="dv">1</span>], <span class="at">verbose =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+<p>Update scripts calling <code>link()</code> to use
+<code>install(mode = &quot;cache&quot;)</code> and rename <code>versions</code>
+and <code>hashes</code> to <code>version</code> and <code>hash</code>.
+Replace the former <code>source = &quot;cache&quot;</code> with
+<code>mode = &quot;auto&quot;</code> and <code>source = &quot;pak&quot;</code> with
+<code>mode = &quot;new&quot;</code>. Only an unindexed or externally modified
+cache needs <code>cache_reindex()</code>. The benchmark installed at
+<code>system.file(&quot;ci&quot;, &quot;index-benchmark.R&quot;, package = &quot;rcommons&quot;)</code>
+uses synthetic packages in temporary storage and checks all project
+links.</p>
+</div>
+<div id="interactive-project-guard-on-osc" class="section level2">
+<h2>Interactive project guard on OSC</h2>
+<p>The 9018 upgrade preserves the PAS2413 group profile, publisher
+settings and repositories. Existing members keep their startup
+configuration. When configuring manually, supply any custom repository
+URLs as <code>repos</code>.</p>
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" tabindex="-1"></a>root <span class="ot">&lt;-</span> <span class="st">&quot;/fs/ess/PAS2413/rcommons&quot;</span></span>
+<span id="cb23-2"><a href="#cb23-2" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">setup_group</span>(</span>
+<span id="cb23-3"><a href="#cb23-3" tabindex="-1"></a>  root, <span class="at">cache_policy =</span> <span class="st">&quot;hybrid&quot;</span>, <span class="at">publishers =</span> <span class="st">&quot;blas02&quot;</span>,</span>
+<span id="cb23-4"><a href="#cb23-4" tabindex="-1"></a>  <span class="at">project_guard =</span> <span class="st">&quot;enforce&quot;</span>, <span class="at">base_project =</span> <span class="st">&quot;~/workspace/baseproject&quot;</span>,</span>
+<span id="cb23-5"><a href="#cb23-5" tabindex="-1"></a>  <span class="at">protected_paths =</span> <span class="fu">file.path</span>(<span class="fu">dirname</span>(root), <span class="fu">c</span>(<span class="st">&quot;data/raw&quot;</span>, <span class="st">&quot;refdata&quot;</span>)),</span>
+<span id="cb23-6"><a href="#cb23-6" tabindex="-1"></a>  <span class="at">overwrite =</span> <span class="cn">TRUE</span></span>
+<span id="cb23-7"><a href="#cb23-7" tabindex="-1"></a>)</span></code></pre></div>
+<p>Keep these guard arguments whenever regenerating the policy. The
+package default is <code>&quot;off&quot;</code>. Set <code>&quot;warn&quot;</code> for a
+warning without redirection, or <code>&quot;enforce&quot;</code> to redirect.
+Standalone users can pass the same three guard arguments to
+<code>commons_config()</code> and regenerate their managed profile. Each
+member resolves the tilde at startup. The first interactive start
+outside a project creates a personal fallback using the indexed cache.
+An unrelated nonempty fallback directory stops startup for review. Use a
+clean R session with <code>--vanilla</code> for repair.</p>
+<p>Enforcement excludes the filesystem root, home, the workspace root,
+the base project’s parent, private state, caches, tools, the group
+installation, and configured trees. Parents of protected trees cannot
+serve as project roots either. The workspace and home can contain
+projects. Existing symlinks are resolved. Explicit <code>init()</code>
+and <code>clone()</code> destination checks also apply in batch.
+Noninteractive startup makes no directory changes and installs no
+callback. Scheduled jobs and renders should set their project explicitly
+if necessary.</p>
+<p>Check <code>rcommons::group_status()</code> for
+<code>project_guard</code>, <code>guard_active</code>,
+<code>base_project</code> and <code>protected_paths</code>. A
+project-local <code>.Rprofile</code> can supersede the home profile.
+Source the group loader in that profile if needed. A terminal, absolute
+path, parent-relative path, or a command executed in the same expression
+as a directory change can still modify files outside a project. Maintain
+independent backups and restrict write access to irreplaceable data.</p>
+<div id="short-cache-and-library-paths" class="section level3">
+<h3>Short cache and library paths</h3>
+<p>New package directories start with 12 hex digits under
+package/version. New project library names use 10 digits after the
+project label. A collision extends the identifier. Indexed paths
+preserve the actual directory name. Full SHA-256 values remain in the
+metadata, exported catalogs and snapshots. The older 64- and 32-digit
+directories continue to work. Avoid running older writers after a short
+directory has been created.</p>
+<p>Leave live directories in place. For an optional side-by-side copy to
+a separate, existing cache root with no namespace for this runtime,
+use</p>
+<div class="sourceCode" id="cb24"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">cache_compact</span>(from, to)                  <span class="co"># preview</span></span>
+<span id="cb24-2"><a href="#cb24-2" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">cache_compact</span>(from, to, <span class="at">dry_run =</span> <span class="cn">FALSE</span>) <span class="co"># audit and copy</span></span></code></pre></div>
+<p>Allow space for a second copy. This operation leaves the configured
+roots, project libraries and old links alone. Resume partial copies with
+<code>cache_transfer(from, to, verify = TRUE)</code>. Retain every root
+still referenced by a generation. The PAS2413 upgrade uses in-place
+consolidation instead.</p>
+</div>
+</div>
+<div id="group-publication-policies-introduced-in-9016" class="section level2">
+<h2>Group publication policies introduced in 9016</h2>
+<p>Choose a policy as the owner. Hybrid is the default. Each user still
+has a private project library and immutable generations, independent of
+cache policy.</p>
+<table>
+<thead>
+<tr class="header">
+<th align="left">Policy</th>
+<th align="left">Reads</th>
+<th align="left">Destination for new builds</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left"><code>hybrid</code></td>
+<td align="left">Shared first, then personal</td>
+<td align="left">Personal</td>
+</tr>
+<tr class="even">
+<td align="left"><code>shared</code></td>
+<td align="left">Shared</td>
+<td align="left">Shared, directly during installation</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>readonly</code></td>
+<td align="left">Shared</td>
+<td align="left">None</td>
+</tr>
+</tbody>
+</table>
+<p>For PAS2413, this configuration gives blas02 automatic publication
+and keeps hybrid behavior for students. Configure the group once as the
+owner with the matching R module. Preserve any custom repository URLs
+using <code>repos</code>. Restart sessions after replacing the
+configuration.</p>
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" tabindex="-1"></a>root <span class="ot">&lt;-</span> <span class="st">&quot;/fs/ess/PAS2413/rcommons&quot;</span></span>
+<span id="cb25-2"><a href="#cb25-2" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">setup_group</span>(root, <span class="at">cache_policy =</span> <span class="st">&quot;hybrid&quot;</span>,</span>
+<span id="cb25-3"><a href="#cb25-3" tabindex="-1"></a>                      <span class="at">publishers =</span> <span class="st">&quot;blas02&quot;</span>, <span class="at">project_guard =</span> <span class="st">&quot;enforce&quot;</span>,</span>
+<span id="cb25-4"><a href="#cb25-4" tabindex="-1"></a>                      <span class="at">protected_paths =</span> <span class="fu">file.path</span>(<span class="fu">dirname</span>(root), <span class="fu">c</span>(<span class="st">&quot;data/raw&quot;</span>,<span class="st">&quot;refdata&quot;</span>)),</span>
+<span id="cb25-5"><a href="#cb25-5" tabindex="-1"></a>                      <span class="at">overwrite =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+<p>The login override uses the operating system account. The
+<code>publishers</code> argument selects a policy. Actual access depends
+on filesystem permissions. A shared writer with insufficient access
+receives an error. With the default hybrid policy, omit publishers to
+keep the owner’s new builds private too. Use
+<code>cache_policy = &quot;readonly&quot;</code> with an optional publisher list
+to keep all other users on a curated cache.</p>
+<p>To let <strong>every member</strong> publish automatically, first
+pause all writers. Every member with write access must be trusted to
+supply executable R code to all users, including the owner. The optional
+OSC utility <code>inst/osc/enable_shared_writers.sh</code> targets the
+existing PAS2413 Ascend R 4.6 runtime. Inspect its preview, then use
+<code>--apply</code> as the original cache owner. It enables group
+writes on the runtime infrastructure, including the lock and index. It
+leaves the hash payloads, cache root, configuration, tools and home
+directories alone. Then run</p>
+<div class="sourceCode" id="cb26"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">setup_group</span>(root, <span class="at">cache_policy =</span> <span class="st">&quot;shared&quot;</span>, <span class="at">project_guard =</span> <span class="st">&quot;enforce&quot;</span>,</span>
+<span id="cb26-2"><a href="#cb26-2" tabindex="-1"></a>                      <span class="at">protected_paths =</span> <span class="fu">file.path</span>(<span class="fu">dirname</span>(root), <span class="fu">c</span>(<span class="st">&quot;data/raw&quot;</span>,<span class="st">&quot;refdata&quot;</span>)),</span>
+<span id="cb26-3"><a href="#cb26-3" tabindex="-1"></a>                      <span class="at">overwrite =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+<p>Changing a policy alone cannot revoke filesystem rights. Restore
+permissions separately if retiring multiwriter access. For other
+installations, use the equivalent setgid directories, group-writable
+lock and <code>.group-writers</code> marker in each runtime. Test from a
+second account before general use.</p>
+<p>Shared and readonly policies exclude private builds from ordinary
+selection. Before switching, review any personal-only builds needed for
+future restores. Use <code>promote()</code> on trusted personal copies
+as an authorized publisher. Older generations keep their original
+targets, so retain the personal files.</p>
+</div>
+<div id="optional-group-templates" class="section level2">
+<h2>Optional group templates</h2>
+<p>Choose an absolute path to a reviewed Git repository or a GitHub
+source. As the owner, first publish a snapshot. Then add
+<code>template = repo</code> to your usual <code>setup_group()</code>
+call, retaining the other settings including publishers, guard and
+protected paths. Include the template argument on future configuration
+changes. Omitting it clears the group default.</p>
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" tabindex="-1"></a>root <span class="ot">&lt;-</span> <span class="st">&quot;/fs/ess/PAS2413/rcommons&quot;</span></span>
+<span id="cb27-2"><a href="#cb27-2" tabindex="-1"></a>repo <span class="ot">&lt;-</span> <span class="fu">file.path</span>(root, <span class="st">&quot;admin&quot;</span>, <span class="st">&quot;lab-templates&quot;</span>)</span>
+<span id="cb27-3"><a href="#cb27-3" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">template_update</span>(repo, <span class="at">group =</span> root)</span></code></pre></div>
+<p>Restart R. Check <code>rcommons::group_status()$template</code>.
+After committing reviewed changes to this checkout, the owner runs
+<code>rcommons::template_update()</code> from a group session. Members
+need read access to <code>templates/</code> under the group root. They
+can create new projects offline without access to the original
+repository. See <code>vignette(&quot;templates&quot;, package = &quot;rcommons&quot;)</code>
+for the file format.</p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
