@@ -10,9 +10,12 @@ vignette: >
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
+rcommons is an R environment manager build specifically for the research group.  Like renv, it supports library caching and isolated project environments.  However, rcommons addresses a broader need.  It treats the research group as a first-class unit of package management.  It facilitates managing software environments across dozens of projects and multiple investigators, all of whom are working on a shared computing infrastructure.
 
-Use this guide **once per R installation** to decide where packages live,
-who can publish them, and how R finds them at startup. If your lab already
+The primary organizing unit for rcommons is user x project.  Each user works in their own environment and that environment is recorded a version-controlled catalog.  Cataloging is automatic and behind the scenes.  rcommons will never ask you to synchronize your catalog with another user.  Package installation always queries the shared cache first before installing anew from a repository.  Packages are symlinked in milliseconds from the cache to user x project libraries saving storage and improving user experience.  Group administration is configurable and project scaffolding is enabled through version-controlled group templates.    
+
+Use this guide **once per R installation** to decide where the package cache lives,
+who can publish to the cache, and how R starts up. If your lab already
 provides rcommons, skip to [Verify the installation](#verify).
 
 For everyday work, open [Using rcommons in RStudio](getting-started.html)
@@ -22,9 +25,9 @@ environment.
 
 ## Choose a setup
 
-For a lab without system privileges, follow [Group installation on OSC](#osc).
+For a lab without system privileges, for example operating on a high-performance computing cluster, follow [Group installation](#group).
 
-| Location | Personal | Group on OSC | System |
+| Location | Personal | Group | System |
 |:--|:--|:--|:--|
 | Tools library | Private | Lab owner maintains | Administrator maintains |
 | Package cache | Private | Shared plus personal | Shared |
@@ -33,9 +36,9 @@ For a lab without system privileges, follow [Group installation on OSC](#osc).
 
 The **tools library** lets R find rcommons and pak before opening any project.
 The **cache** stores reusable builds. A **project library** selects builds
-from the cache and gives R a directory from which to load them. Two people
-can use different versions while sharing the same code. The files in
-`library_catalogs/` record their selections. Opening a project never asks
+from the cache and is configured as the first item on .libPaths. Two people
+can use different project libraries with the same git checkout. The files in
+`library_catalogs/` record their package selections. Opening a project never asks
 you to reconcile those records.
 
 Before installing, run the following **in the RStudio console where you work**.
@@ -96,7 +99,7 @@ rcommons::write_profile("personal-profile.proposed", config = cfg)
 These defaults use your R user cache and data directories. Switching from
 the pilot to these defaults changes where rcommons looks for your work.
 
-## Group installation on OSC without sudo {#osc}
+## Group installation on an HPC without sudo {#group}
 
 Use this option for PAS2413. The owner maintains one shared tools library
 per R major/minor version. Members use a short home profile that loads the

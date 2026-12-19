@@ -6,3 +6,9 @@
 *.tar.gz
 *.Rcheck/
 .DS_Store
+
+# rcommons
+/library_catalogs/*/*/manifest.rds
+/library_catalogs/*/.*.catalog.lock
+/library_catalogs/*/.rcommons-catalog-*/
+/library_catalogs/.rcommons-*
