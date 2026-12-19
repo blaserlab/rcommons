@@ -343,101 +343,113 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 <div id="TOC">
 <ul>
-<li><a href="#what-changes-when-r-starts" id="toc-what-changes-when-r-starts">What changes when R starts?</a></li>
-<li><a href="#install-the-tools" id="toc-install-the-tools">1. Install
-the tools</a></li>
-<li><a href="#enable-automatic-startup" id="toc-enable-automatic-startup">2. Enable automatic startup</a></li>
-<li><a href="#check-a-project" id="toc-check-a-project">3. Check a
+<li><a href="#install-rcommons" id="toc-install-rcommons">Install
+rcommons</a></li>
+<li><a href="#startup" id="toc-startup">Enable automatic
+startup</a></li>
+<li><a href="#open-a-project" id="toc-open-a-project">Open a
 project</a></li>
 </ul>
 </div>
 
-<p>Use this guide when you manage your own packages. If your lab already
-provides rcommons, <a href="setup-group.html#join">join the group</a>
-instead. For a centrally managed installation, see <a href="setup-site.html">site setup</a>.</p>
-<div id="what-changes-when-r-starts" class="section level2">
-<h2>What changes when R starts?</h2>
-<p><code>~/.Rprofile</code> is a text file of R commands in your home
-directory. R normally runs it before you see the console.
-<code>setup_personal()</code> adds a marked section that tells R where
-to find rcommons and how to start it. You run setup once. R runs the
-section at each normal startup.</p>
-<p>When you open a study, rcommons looks in the starting directory and
-its parents for a <code>.Rproj</code> file or <code>.rcommons</code>
-marker. It puts your library for that study first on
-<code>.libPaths()</code>, the list of directories R searches for
-packages. Outside a project the settings can load without activating a
-library. A <code>.Rprofile</code> in the starting directory takes
-precedence over the home file. rcommons does not create a profile in
-each project.</p>
+<p>Suppose you are revising a manuscript and starting a new analysis on
+the same computer. You want to update a plotting package for the new
+analysis and still be able to regenerate the manuscript figures with the
+version you used last year.</p>
+<p>With a personal installation of rcommons, you maintain a single cache
+of installed packages. Each project has its own library that links to
+the packages you selected for that analysis. Both projects can use the
+same installation of <code>dplyr</code> and different versions of
+<code>ggplot2</code>.</p>
+<p>If your lab already maintains a shared cache, <a href="setup-group.html#join">join the group</a>. If your administrator
+has configured rcommons for everyone, go straight to <a href="getting-started.html">Using rcommons in RStudio</a>.</p>
+<div id="install-rcommons" class="section level2">
+<h2>Install rcommons</h2>
+<p>Install rcommons in a small library of its own so that R can find it
+before you open a project. You only need to do this once for a given R
+installation. If you already installed rcommons in a dedicated tools
+library, <a href="#startup">enable automatic startup</a>.</p>
+<p>Start <code>R --vanilla</code> in a directory containing the rcommons
+source archive (<code>rcommons_*.tar.gz</code>). This starts R without
+running any of your usual startup commands. Use the same R installation
+you use for analysis (R 4.1.3 or later). If you have a source checkout,
+run <code>R CMD build .</code> from its root to make the archive
+first.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="co"># Create a tools library for this version of R.</span></span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>root <span class="ot">&lt;-</span> <span class="fu">path.expand</span>(<span class="st">&quot;~/.rcommons&quot;</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>lib <span class="ot">&lt;-</span> <span class="fu">file.path</span>(root, <span class="st">&quot;tools&quot;</span>, <span class="fu">paste0</span>(<span class="st">&quot;R-&quot;</span>, <span class="fu">getRversion</span>()[<span class="dv">1</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>]))</span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="fu">dir.create</span>(lib, <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>, <span class="at">mode =</span> <span class="st">&quot;0700&quot;</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="fu">.libPaths</span>(<span class="fu">c</span>(lib, .Library), <span class="at">include.site =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a><span class="co"># Install rcommons and the packages it uses.</span></span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>tools <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;digest&quot;</span>, <span class="st">&quot;filelock&quot;</span>, <span class="st">&quot;fs&quot;</span>, <span class="st">&quot;pak&quot;</span>, <span class="st">&quot;rstudioapi&quot;</span>)</span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a><span class="fu">install.packages</span>(tools, <span class="at">lib =</span> lib, <span class="at">repos =</span> <span class="st">&quot;https://cloud.r-project.org&quot;</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>archive <span class="ot">&lt;-</span> <span class="fu">list.files</span>(<span class="at">pattern =</span> <span class="st">&quot;^rcommons_[0-9.]+[.]tar[.]gz$&quot;</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">length</span>(archive) <span class="sc">==</span> <span class="dv">1</span><span class="dt">L</span>)</span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a><span class="fu">install.packages</span>(archive, <span class="at">lib =</span> lib, <span class="at">repos =</span> <span class="cn">NULL</span>, <span class="at">type =</span> <span class="st">&quot;source&quot;</span>)</span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a><span class="co"># Which packages, if any, failed to install?</span></span>
+<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a><span class="fu">setdiff</span>(<span class="fu">c</span>(tools, <span class="st">&quot;rcommons&quot;</span>), <span class="fu">rownames</span>(<span class="fu">installed.packages</span>(<span class="at">lib.loc =</span> lib)))</span>
+<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a><span class="co">#&gt; character(0)</span></span></code></pre></div>
+<p>An empty result means all six packages are present. Use pak 0.11.2 or
+later and rstudioapi 0.13 or later. Continue in the same R session.</p>
 </div>
-<div id="install-the-tools" class="section level2">
-<h2>1. Install the tools</h2>
-<p>If the current rcommons is already installed in a dedicated tools
-library and visible in R, go to step 2.</p>
-<p>Start <code>R --vanilla</code> in a directory containing one rcommons
-source tarball. This skips existing startup code during installation.
-Use R 4.1.3 or later and the R version you will use for analysis. If you
-have a source checkout, make the tarball first with
-<code>R CMD build .</code> from its root.</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>root <span class="ot">&lt;-</span> <span class="st">&quot;~/.rcommons&quot;</span></span>
-<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>lib <span class="ot">&lt;-</span> <span class="fu">file.path</span>(<span class="fu">path.expand</span>(root), <span class="st">&quot;tools&quot;</span>, <span class="fu">paste0</span>(<span class="st">&quot;R-&quot;</span>, <span class="fu">getRversion</span>()[<span class="dv">1</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>]))</span>
-<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="fu">dir.create</span>(lib, <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>, <span class="at">mode =</span> <span class="st">&quot;2750&quot;</span>)</span>
-<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="fu">.libPaths</span>(<span class="fu">c</span>(lib, .Library), <span class="at">include.site =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>archive <span class="ot">&lt;-</span> <span class="fu">list.files</span>(<span class="at">pattern =</span> <span class="st">&quot;^rcommons_[0-9.]+[.]tar[.]gz$&quot;</span>)</span>
-<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">length</span>(archive) <span class="sc">==</span> <span class="dv">1</span><span class="dt">L</span>)</span>
-<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="fu">c</span>(<span class="st">&quot;digest&quot;</span>, <span class="st">&quot;filelock&quot;</span>, <span class="st">&quot;fs&quot;</span>, <span class="st">&quot;pak&quot;</span>, <span class="st">&quot;rstudioapi&quot;</span>),</span>
-<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>                 <span class="at">lib =</span> lib, <span class="at">repos =</span> <span class="st">&quot;https://cloud.r-project.org&quot;</span>)</span>
-<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a><span class="fu">install.packages</span>(archive, <span class="at">lib =</span> lib, <span class="at">repos =</span> <span class="cn">NULL</span>, <span class="at">type =</span> <span class="st">&quot;source&quot;</span>)</span>
-<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a><span class="fu">all</span>(<span class="fu">c</span>(<span class="st">&quot;rcommons&quot;</span>, <span class="st">&quot;digest&quot;</span>, <span class="st">&quot;filelock&quot;</span>, <span class="st">&quot;fs&quot;</span>, <span class="st">&quot;pak&quot;</span>, <span class="st">&quot;rstudioapi&quot;</span>) <span class="sc">%in%</span></span>
-<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a>    <span class="fu">rownames</span>(<span class="fu">installed.packages</span>(<span class="at">lib.loc =</span> lib))) <span class="sc">&amp;&amp;</span></span>
-<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a>  <span class="fu">packageVersion</span>(<span class="st">&quot;pak&quot;</span>, <span class="at">lib.loc =</span> lib) <span class="sc">&gt;=</span> <span class="st">&quot;0.11.2&quot;</span> <span class="sc">&amp;&amp;</span></span>
-<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a>  <span class="fu">packageVersion</span>(<span class="st">&quot;rstudioapi&quot;</span>, <span class="at">lib.loc =</span> lib) <span class="sc">&gt;=</span> <span class="st">&quot;0.13&quot;</span></span>
-<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
-<p>If the check fails, review installation warnings and use an approved
-repository containing the required versions. Keep this library for
-management tools. Analysis packages go in project libraries.</p>
-</div>
-<div id="enable-automatic-startup" class="section level2">
-<h2>2. Enable automatic startup</h2>
-<p>In the same session, run the following.</p>
+<div id="startup" class="section level2">
+<h2>Enable automatic startup</h2>
+<p>How does R know which version of <code>ggplot2</code> to use? When
+you open an RStudio project, R starts in the project directory. Before
+you enter your first command, R normally runs the code in a file called
+<code>.Rprofile</code> in your home directory. The following command
+adds the instructions for starting rcommons to that file.</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>profile <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">setup_personal</span>()</span>
 <span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="fu">basename</span>(profile)</span>
 <span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="co">#&gt; [1] &quot;.Rprofile&quot;</span></span></code></pre></div>
-<p>If you already have <code>~/.Rprofile</code>, the first call stops
-without changing it. Review the file. To keep your own code and add or
-update the managed section, use
-<code>rcommons::setup_personal(overwrite = TRUE)</code>. A changed file
-is backed up. If you previously chose custom cache or library paths,
-pass them again. Group members should use the group guide.</p>
+<p>If you already have a <code>~/.Rprofile</code>, the command stops
+without changing it. Review the file, then run
+<code>rcommons::setup_personal(overwrite = TRUE)</code> to add or update
+the rcommons section. rcommons saves a backup and keeps the rest of your
+code. If you previously specified a custom cache or library location,
+supply it again when updating the profile.</p>
+<p>From now on, rcommons looks for a <code>.Rproj</code> file or
+<code>.rcommons</code> marker in the starting directory or one of its
+parents. It puts your library for that project first on
+<code>.libPaths()</code>. When your script calls
+<code>library(ggplot2)</code>, R searches that library first. The same
+home profile serves all your projects.</p>
 </div>
-<div id="check-a-project" class="section level2">
-<h2>3. Check a project</h2>
-<p>Quit and restart R <strong>without</strong> <code>--vanilla</code>.
-Use a new directory name. This creates a project without requiring Git
-or a package download.</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">init</span>(<span class="st">&quot;~/workspace/counts-demo&quot;</span>, <span class="at">git =</span> <span class="cn">FALSE</span>, <span class="at">open =</span> <span class="cn">FALSE</span>,</span>
-<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>               <span class="at">activate =</span> <span class="cn">FALSE</span>, <span class="at">verbose =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="fu">file.exists</span>(<span class="st">&quot;~/workspace/counts-demo/counts-demo.Rproj&quot;</span>)</span>
+<div id="open-a-project" class="section level2">
+<h2>Open a project</h2>
+<p>Restart R normally, without <code>--vanilla</code>. Create a new
+project for a blood count analysis. We will open it ourselves so we can
+check what happens in a fresh session.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="st">&quot;~/workspace/counts-demo&quot;</span></span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">init</span>(p, <span class="at">git =</span> <span class="cn">FALSE</span>, <span class="at">activate =</span> <span class="cn">FALSE</span>, <span class="at">open =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="fu">file.exists</span>(<span class="fu">file.path</span>(p, <span class="st">&quot;counts-demo.Rproj&quot;</span>))</span>
 <span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
-<p>Open the new <code>.Rproj</code> in RStudio, or start R normally in
-the new directory. Use this check <strong>after reopening</strong> to
-verify automatic activation.</p>
+<p>In RStudio, choose <strong>File → Open Project</strong> and open
+<code>counts-demo.Rproj</code>. Now run the following in the new
+console.</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>s <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">startup_status</span>(<span class="at">verbose =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>s<span class="sc">$</span>profile_completed</span>
-<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
-<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="fu">basename</span>(s<span class="sc">$</span>active_project)</span>
-<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt; [1] &quot;counts-demo&quot;</span></span>
-<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="fu">identical</span>(<span class="fu">.libPaths</span>()[<span class="dv">1</span>], s<span class="sc">$</span>project_library)</span>
-<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
-<p>If the first result is <code>TRUE</code> but the project is missing,
-check <code>getwd()</code>. If the profile did not run, check
-<code>Sys.getenv(&quot;R_PROFILE_USER&quot;)</code> and look for a local
-<code>.Rprofile</code>. To repair a startup error, start
-<code>R --vanilla</code> and inspect the home profile or restore its
-backup.</p>
-<p>Continue with <a href="getting-started.html">Using rcommons in
-RStudio</a>.</p>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="co"># Did R finish running the rcommons startup code?</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>s<span class="sc">$</span>profile_completed</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="co"># Which project did it find?</span></span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="fu">basename</span>(s<span class="sc">$</span>active_project)</span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="co">#&gt; [1] &quot;counts-demo&quot;</span></span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a></span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="co"># Will R look here first when you load a package?</span></span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="fu">identical</span>(<span class="fu">.libPaths</span>()[<span class="dv">1</span>], s<span class="sc">$</span>project_library)</span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+<p>If rcommons starts in other projects but fails to start in this one,
+look for a <code>.Rprofile</code> in the project directory. R normally
+reads that file in preference to your home profile. You do not need a
+separate <code>.Rprofile</code> for each project. If R exits during
+startup, use <code>R --vanilla</code> to inspect the profile or restore
+its backup.</p>
+<p>You can now <a href="getting-started.html#install">install your
+analysis packages</a>.</p>
 </div>
 
 

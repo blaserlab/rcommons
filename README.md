@@ -5,15 +5,14 @@ an immutable cache of installed packages. The cache can belong to one user or
 be shared by a lab. Package installation uses `pak` when a package is absent
 from the cache or an explicit repository, remote, or local source is requested.
 
-It preserves the blaseRtemplates working policy: **prefer the latest compatible
-build already in the cache, and refresh its full required dependency closure by
+**rcommons prefers the latest compatible build already in the cache, and refreshes its dependencies by
 default.** Existing projects change only through an explicit package operation.
 Opening an initialized project does not update its packages.
 
 Project activation uses one generated startup block in either the user's
 `~/.Rprofile` or the installation's `Rprofile.site`. **No project `.Rprofile` is
 created.** The same block works in interactive R, RStudio, and ordinary Rscript
-startup. This release does not implement a renv backend or Quarto integration.
+startup. 
 
 ## Which guide should I read?
 
@@ -28,7 +27,7 @@ Use `options(rcommons.verbose = FALSE)` to quiet routine progress in RStudio.
 
 ## Install and start
 
-Install the source tarball in a normal bootstrap library. The command below
+Install the source tarball in a normal library. The command below
 assumes `digest`, `filelock`, and `fs` are already available there; repository
 installs also need `pak >= 0.11.2`. For a fresh installation, use the
 [binary-aware bootstrap recipe](inst/ADMINISTRATION.md#2-install-the-bootstrap-package).

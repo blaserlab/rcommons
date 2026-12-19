@@ -343,112 +343,157 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 <div id="TOC">
 <ul>
-<li><a href="#how-site-startup-works" id="toc-how-site-startup-works">How site startup works</a></li>
-<li><a href="#install-the-tools" id="toc-install-the-tools">1. Install
-the tools</a></li>
-<li><a href="#seed-the-cache-and-prepare-startup" id="toc-seed-the-cache-and-prepare-startup">2. Seed the cache and
-prepare startup</a></li>
-<li><a href="#test-before-deployment" id="toc-test-before-deployment">3.
-Test before deployment</a></li>
+<li><a href="#what-happens-when-an-investigator-starts-r" id="toc-what-happens-when-an-investigator-starts-r">What happens when an
+investigator starts R?</a></li>
+<li><a href="#install-rcommons" id="toc-install-rcommons">Install
+rcommons</a></li>
+<li><a href="#add-a-package-to-the-site-cache" id="toc-add-a-package-to-the-site-cache">Add a package to the site
+cache</a></li>
+<li><a href="#prepare-the-site-profile" id="toc-prepare-the-site-profile">Prepare the site profile</a></li>
+<li><a href="#test-the-installation-as-an-investigator" id="toc-test-the-installation-as-an-investigator">Test the installation
+as an investigator</a></li>
 </ul>
 </div>
 
-<p>Use this guide if you administer an R installation for multiple
-users. This example gives analysts read access to a centrally maintained
-cache. For an opt-in lab installation, use <a href="setup-group.html">group setup</a>.</p>
-<div id="how-site-startup-works" class="section level2">
-<h2>How site startup works</h2>
-<p><code>Rprofile.site</code> contains R code that runs for everyone
-using that R installation. R reads it before the user profile, normally
-<code>.Rprofile</code> in the starting directory or, if absent,
-<code>~/.Rprofile</code>. A local profile can override library paths set
-by the site. Users do not need a second rcommons setup in their home
-files.</p>
-<p>The site block loads rcommons, looks for a project in the starting
-directory or its parents and puts the user’s project library first on
-<code>.libPaths()</code>. Each user selects packages independently. The
-site supplies the installed builds. Only trusted administrators should
-have write access to the cache, startup code, tools and parent
-directories.</p>
+<p>Suppose you maintain an RStudio server for several laboratories.
+Everyone needs access to the same collection of R packages, and each lab
+needs to be able to repeat analyses it performed before the last round
+of package updates.</p>
+<p>With a site installation, you maintain the cache of installed
+packages. Each investigator selects packages from that cache for each
+project. When you add a new version, investigators can use it in a new
+analysis while their previous projects continue to use the older
+version. Keep the older builds available as long as project libraries
+link to them.</p>
+<p>Use this guide if you administer R for everyone on the server. If
+individual laboratories decide whether to participate, see <a href="setup-group.html">group setup</a>.</p>
+<div id="what-happens-when-an-investigator-starts-r" class="section level2">
+<h2>What happens when an investigator starts R?</h2>
+<p>R normally reads two files of startup commands. First it reads
+<code>Rprofile.site</code> for the R installation. It then looks for a
+user <code>.Rprofile</code> in the starting directory and, if none is
+present, in the user’s home directory.</p>
+<p>The site profile starts rcommons for everyone. When an investigator
+opens a project, rcommons finds the project’s <code>.Rproj</code> file
+or <code>.rcommons</code> marker and puts that investigator’s project
+library first on <code>.libPaths()</code>. There is no need to run
+<code>setup_personal()</code> or add rcommons to anyone’s home profile.
+A later call to <code>.libPaths()</code> in a user profile can change
+the search order, so test both stages of startup before deploying the
+site profile.</p>
 </div>
-<div id="install-the-tools" class="section level2">
-<h2>1. Install the tools</h2>
-<p>Replace <code>/srv/rcommons</code> with a persistent directory that
-users can read and traverse. Use a separate root for incompatible
-platforms. Run the following as the maintainer, with permissions
-appropriate for all readers.</p>
-<p>Start <code>R --vanilla</code> in a directory containing one rcommons
-source tarball. This skips existing startup code during installation.
-Use R 4.1.3 or later and the R version you will use for analysis. If you
-have a source checkout, make the tarball first with
-<code>R CMD build .</code> from its root.</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>root <span class="ot">&lt;-</span> <span class="st">&quot;/srv/rcommons&quot;</span></span>
-<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>lib <span class="ot">&lt;-</span> <span class="fu">file.path</span>(<span class="fu">path.expand</span>(root), <span class="st">&quot;tools&quot;</span>, <span class="fu">paste0</span>(<span class="st">&quot;R-&quot;</span>, <span class="fu">getRversion</span>()[<span class="dv">1</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>]))</span>
-<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="fu">dir.create</span>(lib, <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>, <span class="at">mode =</span> <span class="st">&quot;2750&quot;</span>)</span>
-<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="fu">.libPaths</span>(<span class="fu">c</span>(lib, .Library), <span class="at">include.site =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>archive <span class="ot">&lt;-</span> <span class="fu">list.files</span>(<span class="at">pattern =</span> <span class="st">&quot;^rcommons_[0-9.]+[.]tar[.]gz$&quot;</span>)</span>
-<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">length</span>(archive) <span class="sc">==</span> <span class="dv">1</span><span class="dt">L</span>)</span>
-<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="fu">c</span>(<span class="st">&quot;digest&quot;</span>, <span class="st">&quot;filelock&quot;</span>, <span class="st">&quot;fs&quot;</span>, <span class="st">&quot;pak&quot;</span>, <span class="st">&quot;rstudioapi&quot;</span>),</span>
-<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>                 <span class="at">lib =</span> lib, <span class="at">repos =</span> <span class="st">&quot;https://cloud.r-project.org&quot;</span>)</span>
-<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a><span class="fu">install.packages</span>(archive, <span class="at">lib =</span> lib, <span class="at">repos =</span> <span class="cn">NULL</span>, <span class="at">type =</span> <span class="st">&quot;source&quot;</span>)</span>
-<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a><span class="fu">all</span>(<span class="fu">c</span>(<span class="st">&quot;rcommons&quot;</span>, <span class="st">&quot;digest&quot;</span>, <span class="st">&quot;filelock&quot;</span>, <span class="st">&quot;fs&quot;</span>, <span class="st">&quot;pak&quot;</span>, <span class="st">&quot;rstudioapi&quot;</span>) <span class="sc">%in%</span></span>
-<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a>    <span class="fu">rownames</span>(<span class="fu">installed.packages</span>(<span class="at">lib.loc =</span> lib))) <span class="sc">&amp;&amp;</span></span>
-<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a>  <span class="fu">packageVersion</span>(<span class="st">&quot;pak&quot;</span>, <span class="at">lib.loc =</span> lib) <span class="sc">&gt;=</span> <span class="st">&quot;0.11.2&quot;</span> <span class="sc">&amp;&amp;</span></span>
-<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a>  <span class="fu">packageVersion</span>(<span class="st">&quot;rstudioapi&quot;</span>, <span class="at">lib.loc =</span> lib) <span class="sc">&gt;=</span> <span class="st">&quot;0.13&quot;</span></span>
-<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
-<p>If the check fails, review installation warnings and use an approved
-repository containing the required versions. Keep this library for
-management tools. Analysis packages go in project libraries.</p>
+<div id="install-rcommons" class="section level2">
+<h2>Install rcommons</h2>
+<p>Choose a permanent directory for the tools and cache. Substitute your
+own path for <code>/srv/rcommons</code>. All users need to read these
+files and traverse the directories. Limit write access to trusted
+maintainers, since investigators will run the installed code under their
+own accounts. The example assumes a Unix server and a common group for
+readers. Check group ownership and inherited permissions at your
+site.</p>
+<p>Start <code>R --vanilla</code> in a directory containing the rcommons
+source archive (<code>rcommons_*.tar.gz</code>). This starts R without
+running any of your usual startup commands. Use the same R installation
+you use for analysis (R 4.1.3 or later). If you have a source checkout,
+run <code>R CMD build .</code> from its root to make the archive
+first.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="co"># Create a tools library for this version of R.</span></span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>root <span class="ot">&lt;-</span> <span class="st">&quot;/srv/rcommons&quot;</span></span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>lib <span class="ot">&lt;-</span> <span class="fu">file.path</span>(root, <span class="st">&quot;tools&quot;</span>, <span class="fu">paste0</span>(<span class="st">&quot;R-&quot;</span>, <span class="fu">getRversion</span>()[<span class="dv">1</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>]))</span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="fu">dir.create</span>(lib, <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>, <span class="at">mode =</span> <span class="st">&quot;2750&quot;</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="fu">.libPaths</span>(<span class="fu">c</span>(lib, .Library), <span class="at">include.site =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a><span class="co"># Install rcommons and the packages it uses.</span></span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>tools <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;digest&quot;</span>, <span class="st">&quot;filelock&quot;</span>, <span class="st">&quot;fs&quot;</span>, <span class="st">&quot;pak&quot;</span>, <span class="st">&quot;rstudioapi&quot;</span>)</span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a><span class="fu">install.packages</span>(tools, <span class="at">lib =</span> lib, <span class="at">repos =</span> <span class="st">&quot;https://cloud.r-project.org&quot;</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>archive <span class="ot">&lt;-</span> <span class="fu">list.files</span>(<span class="at">pattern =</span> <span class="st">&quot;^rcommons_[0-9.]+[.]tar[.]gz$&quot;</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">length</span>(archive) <span class="sc">==</span> <span class="dv">1</span><span class="dt">L</span>)</span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a><span class="fu">install.packages</span>(archive, <span class="at">lib =</span> lib, <span class="at">repos =</span> <span class="cn">NULL</span>, <span class="at">type =</span> <span class="st">&quot;source&quot;</span>)</span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a><span class="co"># Which packages, if any, failed to install?</span></span>
+<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a><span class="fu">setdiff</span>(<span class="fu">c</span>(tools, <span class="st">&quot;rcommons&quot;</span>), <span class="fu">rownames</span>(<span class="fu">installed.packages</span>(<span class="at">lib.loc =</span> lib)))</span>
+<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a><span class="co">#&gt; character(0)</span></span></code></pre></div>
+<p>An empty result means all six packages are present. Use pak 0.11.2 or
+later and rstudioapi 0.13 or later. Continue in the same R session.</p>
 </div>
-<div id="seed-the-cache-and-prepare-startup" class="section level2">
-<h2>2. Seed the cache and prepare startup</h2>
-<p>In the same session, import a small package built with the target R.
-When importing larger packages include their required dependencies.</p>
+<div id="add-a-package-to-the-site-cache" class="section level2">
+<h2>Add a package to the site cache</h2>
+<p>Start with <code>crayon</code>, a small package that you can use to
+check access from another account. Install it in a temporary library
+using the same R installation your users will run. Then copy the
+installed build into the permanent cache.</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>shared <span class="ot">&lt;-</span> <span class="fu">file.path</span>(root, <span class="st">&quot;cache&quot;</span>)</span>
 <span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="fu">dir.create</span>(shared, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
 <span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>build <span class="ot">&lt;-</span> <span class="fu">tempfile</span>()</span>
 <span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="fu">dir.create</span>(build)</span>
 <span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">&quot;crayon&quot;</span>, <span class="at">lib =</span> build, <span class="at">repos =</span> <span class="st">&quot;https://cloud.r-project.org&quot;</span>)</span>
-<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">cache_import</span>(build, <span class="at">packages =</span> <span class="st">&quot;crayon&quot;</span>, <span class="at">config =</span> <span class="fu">list</span>(<span class="at">cache =</span> shared))</span>
-<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>proposal <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">setup_site</span>(shared)</span>
-<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="fu">basename</span>(proposal)</span>
-<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Rprofile.site.proposed&quot;</span></span></code></pre></div>
-<p>This writes a proposal in the current directory. The live site
-profile is unchanged. Review the block and merge it into a test copy of
-your existing site profile. Make the tools library visible to readers,
-for example through <code>R_LIBS_SITE</code>. Check permissions from an
-ordinary account.</p>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>site <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">cache =</span> shared)</span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>imported <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">cache_import</span>(build, <span class="at">packages =</span> <span class="st">&quot;crayon&quot;</span>, <span class="at">config =</span> site)</span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="st">&quot;crayon&quot;</span> <span class="sc">%in%</span> rcommons<span class="sc">::</span><span class="fu">cache_catalog</span>(<span class="at">config =</span> site)<span class="sc">$</span>package</span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+<p>For a larger analysis, include the required dependencies when you
+import the packages. You can add builds to the cache later without
+changing the site profile.</p>
 </div>
-<div id="test-before-deployment" class="section level2">
-<h2>3. Test before deployment</h2>
-<p>In a terminal as a test user, point <code>R_PROFILE</code> at that
-merged copy for one session. Replace the example path with the actual
-file.</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="va">R_PROFILE</span><span class="op">=</span>/srv/rcommons/Rprofile.site.test <span class="ex">R</span> <span class="at">--no-init-file</span></span></code></pre></div>
-<p><code>--no-init-file</code> skips the user’s own
-<code>.Rprofile</code>, isolating the site settings.
-<code>--vanilla</code> would skip the site profile too. In R, run the
-check below in a fresh directory.</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>s <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">startup_status</span>(<span class="at">verbose =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>s<span class="sc">$</span>profile_completed</span>
-<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
-<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="st">&quot;~/workspace/counts-demo&quot;</span></span>
-<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">init</span>(p, <span class="at">packages =</span> <span class="fu">character</span>(), <span class="at">git =</span> <span class="cn">FALSE</span>, <span class="at">open =</span> <span class="cn">FALSE</span>,</span>
-<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>               <span class="at">activate =</span> <span class="cn">TRUE</span>, <span class="at">verbose =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">install</span>(<span class="st">&quot;crayon&quot;</span>, <span class="at">project =</span> p, <span class="at">mode =</span> <span class="st">&quot;cache&quot;</span>, <span class="at">verbose =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="st">&quot;crayon&quot;</span> <span class="sc">%in%</span> rcommons<span class="sc">::</span><span class="fu">catalog</span>(<span class="at">project =</span> p)<span class="sc">$</span>package</span>
-<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
-<p>Repeat with a second account. Both should see the same package hash
-and different <code>.libPaths()[1]</code> values. Test again with normal
-user profiles enabled. If the results change, check for later changes to
-<code>.libPaths()</code> or a duplicate rcommons startup block in a user
-profile.</p>
-<p>Back up the live profile before deploying the reviewed copy. By
-default the target is
-<code>file.path(R.home(&quot;etc&quot;), &quot;Rprofile.site&quot;)</code>. Check for a
-site-specific <code>R_PROFILE</code> override. If startup fails, launch
-<code>R --vanilla</code> and restore the backup. Direct analysts to the
-<a href="getting-started.html">day-to-day guide</a>.</p>
+<div id="prepare-the-site-profile" class="section level2">
+<h2>Prepare the site profile</h2>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>proposal <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">setup_site</span>(shared)</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="fu">basename</span>(proposal)</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Rprofile.site.proposed&quot;</span></span></code></pre></div>
+<p><code>setup_site()</code> writes R code to a file in your working
+directory. It leaves the running installation alone. The proposed code
+gives users read-only access to the cache through rcommons. They can add
+a cached package to their own project library. If a package is missing
+from the cache, a maintainer must add it.</p>
+<p>Review the proposed code and merge it into a <strong>copy</strong> of
+your current site profile. If you have no existing profile, use the
+proposal as your test copy. In this example the copy is saved as
+<code>/srv/rcommons/Rprofile.site.test</code>.</p>
+</div>
+<div id="test-the-installation-as-an-investigator" class="section level2">
+<h2>Test the installation as an investigator</h2>
+<p>Log in with an ordinary account. From a terminal outside any R
+project, start R with the test copy of the site profile.
+<code>R_PROFILE</code> selects that copy for this session.
+<code>--no-init-file</code> skips the user’s own <code>.Rprofile</code>
+so you can see what the site settings do on their own.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="va">R_PROFILE</span><span class="op">=</span>/srv/rcommons/Rprofile.site.test <span class="ex">R</span> <span class="at">--no-init-file</span></span></code></pre></div>
+<p>In the new R session, check that startup completed and that you can
+use the package you installed as the administrator.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">startup_status</span>(<span class="at">verbose =</span> <span class="cn">FALSE</span>)<span class="sc">$</span>profile_completed</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="st">&quot;~/workspace/site-test&quot;</span></span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">init</span>(p, <span class="at">packages =</span> <span class="fu">character</span>(), <span class="at">template =</span> <span class="cn">NULL</span>,</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>               <span class="at">git =</span> <span class="cn">FALSE</span>, <span class="at">activate =</span> <span class="cn">TRUE</span>, <span class="at">open =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">install</span>(<span class="st">&quot;crayon&quot;</span>, <span class="at">project =</span> p, <span class="at">mode =</span> <span class="st">&quot;cache&quot;</span>)</span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="st">&quot;crayon&quot;</span> <span class="sc">%in%</span> rcommons<span class="sc">::</span><span class="fu">catalog</span>(<span class="at">project =</span> p)<span class="sc">$</span>package</span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+<p>Quit R and start it again from the new project directory. This time,
+allow R to read the user’s <code>.Rprofile</code> as well.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="bu">cd</span> ~/workspace/site-test</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="va">R_PROFILE</span><span class="op">=</span>/srv/rcommons/Rprofile.site.test <span class="ex">R</span></span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>s <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">startup_status</span>(<span class="at">verbose =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="fu">basename</span>(s<span class="sc">$</span>active_project)</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="co">#&gt; [1] &quot;site-test&quot;</span></span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="fu">identical</span>(<span class="fu">.libPaths</span>()[<span class="dv">1</span>], s<span class="sc">$</span>project_library)</span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a><span class="fu">library</span>(crayon)</span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a><span class="st">&quot;crayon&quot;</span> <span class="sc">%in%</span> <span class="fu">loadedNamespaces</span>()</span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+<p>If the first test succeeds and the second fails, look for a second
+rcommons setup or a change to the library paths in the user profile.
+Repeat the test with a second account. Both investigators should see the
+same build of <code>crayon</code> through different private
+libraries.</p>
+<p>Back up the live site profile before installing the reviewed copy.
+The default location is
+<code>file.path(R.home(&quot;etc&quot;), &quot;Rprofile.site&quot;)</code> unless your site
+sets <code>R_PROFILE</code>. If startup fails, start
+<code>R --vanilla</code> to bypass both profiles and restore the backup.
+Investigators can now follow <a href="getting-started.html">Using
+rcommons in RStudio</a>.</p>
 </div>
 
 

@@ -11,85 +11,98 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-A template gives new analyses a consistent starting point. For example,
-a lab might keep its sample metadata instructions in a README and give
-each project a directory for figures. The template supplies files once.
-It does not install analysis packages or update files in existing studies.
+Suppose each time you start an analysis you copy the directory
+structure from your last project, delete the old figures and replace
+the study description in the README. You would like everyone in the
+lab to start with the same layout, including the student who has
+never seen your previous project.
 
-## Where the default comes from
+An rcommons template is a directory of ordinary text files. You
+decide which files belong in a new project and which details, such
+as the study title, will change from one analysis to the next.
+`rcommons::init()` fills in those details when it creates the project.
+You can then edit the files as you would in any other project.
 
-R runs startup commands before you call `init()`. For a group member,
-`~/.Rprofile` loads the group settings, including the default template.
-A personal profile can set `options(rcommons.template = ...)` outside
-the managed block. Site settings can come from `Rprofile.site`. A local
-`.Rprofile` in the starting directory can prevent R from reading your
-home file. If the expected default is missing, check startup in the
-[day-to-day guide](getting-started.html#setup).
+## Does my lab already have a template?
+
+If you joined a group, your home `.Rprofile` loads the laboratory
+settings each time you start R. The group owner can include a default
+template in those settings. To see what your session will use, run
 
 ```r
 getOption("rcommons.template")
 #> NULL
 ```
 
-`NULL` means there is no default. A configured group typically sees a
-repository name or path. The examples below explicitly choose a local
-template, so they also work without a default.
+`NULL` means you have no default template. If you see a path or
+repository name, `rcommons::init("~/workspace/new_study")` will use
+that template. To try a different layout, supply its path as the
+`template` argument. Use `template = NULL` to start with a plain project.
+If you expected a default and got `NULL`, [check which profile ran](getting-started.html#setup).
 
-Run `rcommons::init("~/workspace/study")`
-to use the default or supply `template = NULL` for a plain project.
-Choose a destination that does not yet exist. A package project requires
-a template with a `package/` directory.
+## Make a template for an analysis
 
-## Build a local template
+Suppose you want every project to have a README describing the study
+and a directory for figures. We will also use the README in an R
+package containing the processed data. Put the README in `common/`
+and the figures directory in `project/`.
 
-Start in a configured R session. The following example builds a template
-from scratch using base R. No remote repository is required. Use a new
-directory and substitute your own name and email.
+| File in the template | What appears in the new project? |
+|:--|:--|
+| `common/README.md.tmpl` | A README for either an analysis or a package |
+| `project/figures/README.md.tmpl` | Instructions for saving figures in an analysis |
+| `package/DESCRIPTION.tmpl` | Package metadata, including the name and version |
+| `package/NAMESPACE.tmpl` | The package namespace |
+
+You can create these files in a text editor. The following R commands
+create the first two so you can try the example without downloading
+a template. Use a new directory and have Git available for the examples.
 
 ```r
 repo <- path.expand("~/workspace/study-templates")
 stopifnot(!file.exists(repo))
 dir.create(file.path(repo, "common"), recursive = TRUE)
 dir.create(file.path(repo, "project", "figures"), recursive = TRUE)
+
 writeLines(c("# {{title}}", "", "Maintainer: {{author}}",
-             "Document the sample identifiers and input data source here."),
+             "Describe the sample identifiers and the source of the counts."),
            file.path(repo, "common", "README.md.tmpl"))
 writeLines("Save generated figures here.",
            file.path(repo, "project", "figures", "README.md.tmpl"))
-author <- person("Alex", "Example", email = "alex@example.org",
-                 role = c("aut", "cre"))
-list.files(repo)
-#> [1] "common"  "project"
+
+list.files(repo, recursive = TRUE)
+#> [1] "common/README.md.tmpl"          "project/figures/README.md.tmpl"
 ```
 
-Create a test analysis without switching your current R session. Keeping
-`activate` and `open` off lets you inspect several projects in one session.
-Git must be installed for the default local repository setup.
+Now use the template to start a blood count analysis. Supply your
+own name and email in place of Alex's. We will leave the current R
+session open to inspect the new files.
 
 ```r
+author <- person("Alex", "Example", email = "alex@example.org",
+                 role = c("aut", "cre"))
 study <- "~/workspace/counts-study"
 rcommons::init(study, template = repo, activate = FALSE, open = FALSE,
                template_args = list(title = "Blood cell counts", author = author))
-readLines(file.path(study, "README.md"), n = 1L)
-#> [1] "# Blood cell counts"
+
+readLines(file.path(study, "README.md"), n = 3L)
+#> [1] "# Blood cell counts"      ""
+#> [3] "Maintainer: Alex Example"
 list.files(file.path(study, "figures"))
 #> [1] "README.md"
-read.dcf(file.path(study, ".rcommons"))[1, "Template-Commit"] |> unname()
-#> [1] "unversioned"
 ```
 
-Check that the README contains the study title and maintainer and that
-`figures/README.md` exists. The `.rcommons` marker records the source,
-revision and kind. A directory without Git history is marked `unversioned`.
-You can now open the generated `.Rproj` and follow the
-[day-to-day guide](getting-started.html).
+Notice that `init()` removed the `.tmpl` suffix and replaced `{{title}}`
+and `{{author}}` with the values you supplied. If you change the template,
+use a new destination to try it again. Opening an existing study will
+never overwrite the README you have been editing.
 
-## Add a package layout
+## Use the same template for a data package
 
-A group that distributes processed data as R packages can use the same
-repository for both kinds of project. This minimal example creates the
-package metadata and an empty namespace. Choose a license appropriate
-for your own work before distributing it.
+Now suppose you want to distribute the processed blood counts as an R
+package. Add two files to the template. The package name will come
+from the directory name you supply to `init()`, so choose a valid R
+package name such as `countsData`.
 
 ```r
 pkg <- file.path(repo, "package")
@@ -99,46 +112,58 @@ writeLines(c("Package: {{name}}", "Title: {{title}}", "Version: {{version}}",
              "License: GPL-3", "Encoding: UTF-8"),
            file.path(pkg, "DESCRIPTION.tmpl"))
 writeLines(character(), file.path(pkg, "NAMESPACE.tmpl"))
+list.files(pkg)
+#> [1] "DESCRIPTION.tmpl" "NAMESPACE.tmpl"
+```
 
+Use `{{author}}` for the maintainer's name in a README and `{{authors}}`
+for the R expression in the `Authors@R` field. This example uses GPL-3
+and turns off the MIT license files. Choose a license appropriate for
+your own package.
+
+```r
 dest <- "~/workspace/countsData"
 rcommons::init(dest, kind = "package", template = repo,
                activate = FALSE, open = FALSE,
                template_args = list(title = "Blood Cell Count Data",
                                     author = author, mit = FALSE,
                                     fields = list(Version = "0.1.0")))
+
 metadata <- read.dcf(file.path(dest, "DESCRIPTION"))
 unname(metadata[1, c("Package", "Version")])
 #> [1] "countsData" "0.1.0"
+file.exists(file.path(dest, c("README.md", "figures")))
+#> [1] TRUE FALSE
 ```
 
-The destination basename becomes the package name, so use a valid R
-package name such as `countsData`. This package inherits the common
-README. Only the analysis project gets the figures directory.
+Both projects have a README, but only the analysis has a figures
+directory. If you want different instructions for a data package, add
+`package/README.md.tmpl`. It replaces the entire common README for
+packages. You can now add the processed data and its documentation.
 
-## Adapt the files
+## Customize the layout
 
-* Store UTF-8 text files ending in `.tmpl` under `common/`, `project/` or
-  `package/`. The renderer removes the suffix. A kind-specific file replaces
-  the entire common file at the same output path.
-* Use `dot-gitignore.tmpl` for a top-level `.gitignore`. Use
-  `project/results/_dir.tmpl` to create an empty directory. Add a README
-  if Git should retain the directory.
-* Leave `.git`, `.rcommons`, `library_catalogs`, `.Rprofile` and `.Renviron`
-  to Git, rcommons or the user. Avoid symlinks, submodules and binary files.
-* Built-in substitutions are `{{name}}`, `{{title}}`, `{{author}}`,
-  `{{authors}}`, `{{holder}}`, `{{year}}` and `{{version}}`. Use
-  `{{authors}}` for the R expression in `Authors@R`. Without an explicit
-  author, check the global Git identity or replace any placeholders.
-* For `{{cohort}}`, pass `template_args = list(vars = list(cohort = "Discovery"))`.
-  Missing variables stop creation. Keep group defaults usable without extra
-  arguments. Values are inserted literally, so review generated scripts
-  before running them.
+| Goal | Change to the template |
+|:--|:--|
+| Include a plotting script | Add `project/R/figs/counts.R.tmpl`. |
+| Create an empty results directory | Add `project/results/_dir.tmpl`. Use a README instead if Git should retain the directory. |
+| Supply a project `.gitignore` | Add `project/dot-gitignore.tmpl`. |
+| Add a cohort name to the README | Include `{{cohort}}` and pass `template_args = list(vars = list(cohort = "Discovery"))`. |
 
-## Record a revision in Git
+The built-in fields are `{{name}}`, `{{title}}`, `{{author}}`,
+`{{authors}}`, `{{version}}`, `{{year}}` and `{{holder}}`.
+Every custom field needs a value when you call `init()`. For a lab
+default that works without extra arguments, stick to the built-in fields.
 
-A local path reads the current working tree, including uncommitted edits.
-Test each edit in a fresh destination. Once satisfied, run these commands
-in a terminal with your Git identity configured.
+Use ordinary UTF-8 text files. Leave `.git`, `.rcommons`, `library_catalogs`,
+`.Rprofile` and `.Renviron` out of the template. The template supplies
+files. Install any packages used by your scripts in the project library.
+
+## Save a version you can use again
+
+A local directory includes your uncommitted edits. Once you are happy
+with the layout, record it in Git. Run these commands in a terminal
+with your Git name and email configured.
 
 ```bash
 cd ~/workspace/study-templates
@@ -150,8 +175,9 @@ git tag --list v1.0.0
 #> v1.0.0
 ```
 
-In the same R session as before, test the committed tag. The generated
-project has its own Git history and does not inherit the template remote.
+Back in the same R session, create a second analysis from the tag.
+You can check the revision recorded in the new project's `.rcommons`
+file against the commit you just tagged.
 
 ```r
 pinned <- paste0(repo, "@v1.0.0")
@@ -163,18 +189,17 @@ identical(unname(marker[1, "Template-Commit"]), commit)
 #> [1] TRUE
 ```
 
-For a GitHub repository, use `owner/repository@revision` with your own
-values. Prefix relative local paths with `./`. A full commit ID identifies
-a fixed revision. A branch can move. Remote and revision-specific sources
-are cached, so call `rcommons::template_update()` with the same source
-string to fetch later commits on a branch.
+The new analysis has its own Git history. If your lab hosts the template
+on GitHub, you can supply `"owner/repository@revision"` in place of the
+local path. A full commit ID identifies a particular revision. If you
+use a branch, call `rcommons::template_update()` with the same source
+string to fetch later commits.
 
-## Set a group default
+## Make this the default for the lab
 
-The [group owner](setup-group.html) can use a local Git repository at a
-stable absolute path accessible to the owner. Use the same source string
-for the snapshot and the group configuration. For the template created
-above, run this in the owner's configured session.
+The [group owner](setup-group.html) can make a committed template
+available from the shared directory. Members do not need access to
+the owner's home directory. In the owner's group session, run
 
 ```r
 root <- rcommons::group_status()$root
@@ -185,10 +210,23 @@ dir.exists(snapshot$path)
 #> [1] TRUE
 ```
 
-Add `template = source_repo` to the owner's complete `setup_group()` call,
-preserving existing policies and using `overwrite = TRUE` for the change.
-Restart a member session and create a test project with the default.
-Members read the shared snapshot and do not need access to the owner's
-checkout. To deploy later edits, commit and test them, then run
+The template is now available, but the group has yet to select it.
+Add `template = source_repo` and `overwrite = TRUE` to the owner's
+original `setup_group()` call. Keep all the other arguments, including
+the cache policy and publishers. Omitted settings revert to their defaults.
+
+After restarting R, a colleague can check the default by creating a new
+project without specifying a template. If the template uses the global
+Git name and email, check that both are set on this machine.
+
+```r
+p <- "~/workspace/template-test"
+rcommons::init(p, activate = FALSE, open = FALSE)
+file.exists(file.path(p, "figures", "README.md"))
+#> [1] TRUE
+```
+
+To share later changes, commit them in the template repository and run
 `rcommons::template_update()` in the owner's restarted group session.
-Only future projects use the updated files.
+The changes apply to future projects. Existing analyses retain
+their original files.

@@ -11,126 +11,180 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-Use this guide for a lab on a Unix server or cluster. One owner maintains
-the tools and a shared cache of installed packages. Each person gets a
-private library for each analysis. **If the owner already sent you a
-setup script, skip to [Join the group](#join).** No administrator access
-is required.
+Suppose you and Sam work on the same Linux server. You have just
+finished installing a package that took half an hour to compile. How
+can Sam use that installation in a new analysis? What happens to a
+previous analysis in which Sam used an older version?
 
-## How members get the group settings
+A group installation of rcommons lets you share the installed package
+through a laboratory cache. Sam can link the new project to your build
+and leave the older project alone. Each of you maintains a private
+library for each project, even if you work in the same Git checkout.
 
-`~/.Rprofile` is a file of R commands that runs at startup. Joining
-adds a short instruction to your home file that loads the group's
-`config/Rprofile.R`. This loader picks the tools and settings for your
-R version. The owner can update group settings centrally. Members get
-them when they restart R.
+**If someone in your lab has already set up rcommons, [join the group](#join).**
+The first two sections are for the person maintaining the installation.
 
-R normally reads just one user profile. A `.Rprofile` in the directory
-where R starts takes precedence over the home file, so the group loader
-may be skipped. Inside a project, rcommons puts your own library first in
-R's package search path. Opening a colleague's project does not adopt
-their catalog or change their library.
+## Install rcommons for the group
 
-## 1. Owner only — install the tools
+Choose a permanent directory that everyone can reach from RStudio and
+from batch jobs. We will use `/shared/lab/rcommons`. Substitute your
+own path throughout. You can do this without administrator privileges
+if you control the directory and have a Unix group for your lab.
 
-Choose a persistent, absolute path visible on login and compute nodes.
-Replace `/shared/lab/rcommons` throughout. Use an owner-controlled
-parent with the correct Unix group and setgid inheritance. Set
-`umask 0027` in the shell before starting R. Check that members can
-read files and traverse directories but cannot replace the tools, cache
-root or startup code. Use a filesystem supporting locks and symlinks.
+The lab will run R code from this directory at startup. Give members
+read access to the files and permission to traverse the directories.
+Reserve write access to the startup code and tools for the owner.
+On a cluster, check that the parent directory passes the correct group
+to new files and directories. Set `umask 0027` in the shell before
+starting R and use a filesystem that supports symbolic links and file
+locking.
 
-Start `R --vanilla` in a directory containing one rcommons source tarball.
-This skips existing startup code during installation. Use R 4.1.3 or later
-and the R version you will use for analysis. If you have a source checkout,
-make the tarball first with `R CMD build .` from its root.
+Start `R --vanilla` in a directory containing the rcommons source archive
+(`rcommons_*.tar.gz`). This starts R without running any of your usual
+startup commands. Use the same R installation you use for analysis
+(R 4.1.3 or later). If you have a source checkout, run `R CMD build .`
+from its root to make the archive first.
 
 ```r
+# Create a tools library for this version of R.
 root <- "/shared/lab/rcommons"
-lib <- file.path(path.expand(root), "tools", paste0("R-", getRversion()[1, 1:2]))
+lib <- file.path(root, "tools", paste0("R-", getRversion()[1, 1:2]))
 dir.create(lib, recursive = TRUE, showWarnings = FALSE, mode = "2750")
 .libPaths(c(lib, .Library), include.site = FALSE)
+
+# Install rcommons and the packages it uses.
+tools <- c("digest", "filelock", "fs", "pak", "rstudioapi")
+install.packages(tools, lib = lib, repos = "https://cloud.r-project.org")
 archive <- list.files(pattern = "^rcommons_[0-9.]+[.]tar[.]gz$")
 stopifnot(length(archive) == 1L)
-install.packages(c("digest", "filelock", "fs", "pak", "rstudioapi"),
-                 lib = lib, repos = "https://cloud.r-project.org")
 install.packages(archive, lib = lib, repos = NULL, type = "source")
-all(c("rcommons", "digest", "filelock", "fs", "pak", "rstudioapi") %in%
-    rownames(installed.packages(lib.loc = lib))) &&
-  packageVersion("pak", lib.loc = lib) >= "0.11.2" &&
-  packageVersion("rstudioapi", lib.loc = lib) >= "0.13"
-#> [1] TRUE
+
+# Which packages, if any, failed to install?
+setdiff(c(tools, "rcommons"), rownames(installed.packages(lib.loc = lib)))
+#> character(0)
 ```
 
-If the check fails, review installation warnings and use an approved
-repository containing the required versions. Keep this library for
-management tools. Analysis packages go in project libraries.
+An empty result means all six packages are present. Use pak 0.11.2 or
+later and rstudioapi 0.13 or later. Continue in the same R session.
 
-## 2. Owner only — prepare the group
+## Decide who can add packages to the laboratory cache
 
-Run this in the same session for each supported R major/minor version.
+The most common decision is whether a package that Sam installs today
+should be available to everyone else tomorrow. The `cache_policy`
+argument to `setup_group()` controls where rcommons looks for packages
+and where it puts new installations.
+
+| Policy | Where does rcommons look for a package? | What if the package is missing? |
+|:--|:--|:--|
+| `"hybrid"` (default) | Laboratory and personal caches | Install it in the user's personal cache. |
+| `"shared"` | Laboratory cache | Install it in the laboratory cache. |
+| `"readonly"` | Laboratory cache | Ask a publisher to add the package. |
+
+Suppose you want everyone to be able to try new packages, but you want
+to maintain the laboratory cache yourself. Use the default policy and
+list your login as a publisher.
 
 ```r
 owner <- unname(Sys.info()[["user"]])
-rcommons::setup_group(root, publishers = owner)
-file.exists(file.path(root, c("config/Rprofile.R", "bootstrap/setup_user.R")))
-#> [1] TRUE TRUE
+rcommons::setup_group(root, cache_policy = "hybrid", publishers = owner)
+
+# Give each member the path to this script.
+file.path(root, "bootstrap", "setup_user.R")
+#> [1] "/shared/lab/rcommons/bootstrap/setup_user.R"
 ```
 
-The first file loads group settings. Give members the full path to the
-second file. The owner must also join. The default `hybrid` policy lets
-members use shared packages and install missing ones privately. The
-named owner installs into the shared cache. Naming a publisher does
-not grant Unix permissions. Use `cache_policy = "readonly"` if members
-should only select cached packages.
+You now have a group installation. Once you [join the group](#join), your effective policy
+will be `"shared"` and Sam's will be `"hybrid"`. If Sam installs a new
+package, only Sam can reuse that build. If you install a new package,
+the rest of the lab can use it. Neither operation changes anyone else's
+project library.
 
-## 3. Join the group {#join}
+You can name additional publishers. Each needs permission to write to
+the shared cache for the current R environment. Listing a login in
+`publishers` does not change Unix permissions. Repeat the installation
+and group setup for each R major/minor version the lab supports.
 
-Each user runs the owner's script once in `R --vanilla`. Review it first.
-It tests the proposed home profile in another R process and backs up an
-existing profile before changing it.
+## Join the group {#join}
+
+Each person, including the owner, runs the following command once
+in a clean session started with `R --vanilla`. Use the script supplied
+by the owner. You do not need to install a personal copy of rcommons.
 
 ```r
 source("/shared/lab/rcommons/bootstrap/setup_user.R")
+
+# Did the script add the group instructions to my home profile?
 any(readLines("~/.Rprofile") == "# rcommons group membership")
 #> [1] TRUE
 ```
 
-Restart R normally. Check that startup loaded the shared settings.
+The script adds a few lines of R code to `~/.Rprofile`, the file R
+normally reads from your home directory at startup. It tests the
+proposed profile in a separate R session and backs up an existing file
+before changing it. If you already have a different rcommons setup,
+review the existing managed section before switching.
+
+When you restart R, those lines load `config/Rprofile.R` from the
+laboratory directory. That file selects the group's tools and settings
+for your version of R. This is why the owner can change a setting for
+the whole lab without editing each person's home profile.
+
+Restart R normally and check your own settings. Here is what Sam sees.
 
 ```r
 g <- rcommons::group_status()
-c(active = g$active, readable = g$shared_readable)
-#>   active readable
-#>     TRUE     TRUE
+g$active
+#> [1] TRUE
+unname(g$shared_readable)
+#> [1] TRUE
 g$cache_policy
 #> [1] "hybrid"
 ```
 
-The owner should see `"shared"`. If `active` is false, check for a local
-profile and confirm that the group supports your R version. If R fails
-to start, use `R --vanilla` to inspect the home profile and check access
-to the shared directory. To leave a working group, run
-`rcommons::leave_group()` and restart. Your project files remain in place.
+The owner should see `"shared"` on the last line. If `g$active` is
+`FALSE`, check whether a `.Rprofile` in the starting directory took
+precedence over your home profile. If R exits during startup, use
+`R --vanilla` to check that you can reach the group directory.
+To leave the group, run `rcommons::leave_group()` in a working group
+session and restart R. This removes the group instructions from your
+home profile and leaves your projects in place.
 
-## 4. Verify a shared package
+## Can Sam use a package you installed?
 
-The owner runs this first in a new project. A second user then runs
-the same example in their own home directory with `mode = "cache"`.
-This checks that a member can use the owner's build offline.
+You can test this with a small package such as `crayon`. First, as
+the owner, create an empty project library and install the package.
 
 ```r
-p <- "~/workspace/counts-demo"
-rcommons::init(p, packages = character(), template = NULL, git = FALSE,
-               activate = TRUE, open = FALSE, verbose = FALSE)
-rcommons::install("crayon", project = p, mode = "auto", verbose = FALSE)
-x <- subset(rcommons::catalog(project = p), package == "crayon")
-nrow(x) == 1L && x$cache == rcommons::group_status()$shared_cache
+p <- "~/workspace/cache-test"
+rcommons::init(p, packages = character(), template = NULL,
+               git = FALSE, activate = FALSE, open = FALSE)
+rcommons::install("crayon", project = p)
+"crayon" %in% rcommons::cache_catalog(scope = "shared")$package
 #> [1] TRUE
 ```
 
-Compare `x$hash` across accounts. The hashes should agree and the
-private paths in `.libPaths()[1]` should differ. If the member cannot
-find the package, compare `g$runtime` and check read permissions on
-the installed files. Continue with [daily use](getting-started.html) or
-[set a group template](templates.html).
+Now have Sam run the following in a separate account. The path starts
+with `~`, so Sam's project is in Sam's own home directory. Using
+`mode = "cache"` rules out a fresh download.
+
+```r
+p <- "~/workspace/cache-test"
+rcommons::init(p, packages = character(), template = NULL,
+               git = FALSE, activate = FALSE, open = FALSE)
+rcommons::install("crayon", project = p, mode = "cache")
+
+# Did Sam's library select a build from the laboratory cache?
+x <- subset(rcommons::catalog(project = p), package == "crayon")
+identical(x$cache, rcommons::group_status()$shared_cache)
+#> [1] TRUE
+```
+
+If Sam already has a personal copy, check `x$cache` to see which copy
+was selected. To confirm that you are using exactly the same build,
+compare `x$hash` for the two projects. If Sam cannot find the package,
+compare `g$runtime` on both accounts and check read permissions on the
+installed files.
+
+See [Using rcommons in RStudio](getting-started.html) for day-to-day
+work and [Creating and customizing Git templates](templates.html) to
+give the lab a standard project layout.

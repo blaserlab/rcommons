@@ -11,58 +11,62 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-Use this guide when you manage your own packages. If your lab already
-provides rcommons, [join the group](setup-group.html#join) instead.
-For a centrally managed installation, see [site setup](setup-site.html).
+Suppose you are revising a manuscript and starting a new analysis on
+the same computer. You want to update a plotting package for the new
+analysis and still be able to regenerate the manuscript figures with
+the version you used last year.
 
-## What changes when R starts?
+With a personal installation of rcommons, you maintain a single cache
+of installed packages. Each project has its own library that links to
+the packages you selected for that analysis. Both projects can use the
+same installation of `dplyr` and different versions of `ggplot2`.
 
-`~/.Rprofile` is a text file of R commands in your home directory.
-R normally runs it before you see the console. `setup_personal()` adds
-a marked section that tells R where to find rcommons and how to start it.
-You run setup once. R runs the section at each normal startup.
+If your lab already maintains a shared cache, [join the group](setup-group.html#join).
+If your administrator has configured rcommons for everyone, go straight
+to [Using rcommons in RStudio](getting-started.html).
 
-When you open a study, rcommons looks in the starting directory and its
-parents for a `.Rproj` file or `.rcommons` marker. It puts your library
-for that study first on `.libPaths()`, the list of directories R searches
-for packages. Outside a project the settings can load without activating
-a library. A `.Rprofile` in the starting directory takes precedence over
-the home file. rcommons does not create a profile in each project.
+## Install rcommons
 
-## 1. Install the tools
+Install rcommons in a small library of its own so that R can find it
+before you open a project. You only need to do this once for a given
+R installation. If you already installed rcommons in a dedicated tools
+library, [enable automatic startup](#startup).
 
-If the current rcommons is already installed in a dedicated tools library
-and visible in R, go to step 2.
-
-Start `R --vanilla` in a directory containing one rcommons source tarball.
-This skips existing startup code during installation. Use R 4.1.3 or later
-and the R version you will use for analysis. If you have a source checkout,
-make the tarball first with `R CMD build .` from its root.
+Start `R --vanilla` in a directory containing the rcommons source archive
+(`rcommons_*.tar.gz`). This starts R without running any of your usual
+startup commands. Use the same R installation you use for analysis
+(R 4.1.3 or later). If you have a source checkout, run `R CMD build .`
+from its root to make the archive first.
 
 ```r
-root <- "~/.rcommons"
-lib <- file.path(path.expand(root), "tools", paste0("R-", getRversion()[1, 1:2]))
-dir.create(lib, recursive = TRUE, showWarnings = FALSE, mode = "2750")
+# Create a tools library for this version of R.
+root <- path.expand("~/.rcommons")
+lib <- file.path(root, "tools", paste0("R-", getRversion()[1, 1:2]))
+dir.create(lib, recursive = TRUE, showWarnings = FALSE, mode = "0700")
 .libPaths(c(lib, .Library), include.site = FALSE)
+
+# Install rcommons and the packages it uses.
+tools <- c("digest", "filelock", "fs", "pak", "rstudioapi")
+install.packages(tools, lib = lib, repos = "https://cloud.r-project.org")
 archive <- list.files(pattern = "^rcommons_[0-9.]+[.]tar[.]gz$")
 stopifnot(length(archive) == 1L)
-install.packages(c("digest", "filelock", "fs", "pak", "rstudioapi"),
-                 lib = lib, repos = "https://cloud.r-project.org")
 install.packages(archive, lib = lib, repos = NULL, type = "source")
-all(c("rcommons", "digest", "filelock", "fs", "pak", "rstudioapi") %in%
-    rownames(installed.packages(lib.loc = lib))) &&
-  packageVersion("pak", lib.loc = lib) >= "0.11.2" &&
-  packageVersion("rstudioapi", lib.loc = lib) >= "0.13"
-#> [1] TRUE
+
+# Which packages, if any, failed to install?
+setdiff(c(tools, "rcommons"), rownames(installed.packages(lib.loc = lib)))
+#> character(0)
 ```
 
-If the check fails, review installation warnings and use an approved
-repository containing the required versions. Keep this library for
-management tools. Analysis packages go in project libraries.
+An empty result means all six packages are present. Use pak 0.11.2 or
+later and rstudioapi 0.13 or later. Continue in the same R session.
 
-## 2. Enable automatic startup
+## Enable automatic startup {#startup}
 
-In the same session, run the following.
+How does R know which version of `ggplot2` to use? When you open an
+RStudio project, R starts in the project directory. Before you enter
+your first command, R normally runs the code in a file called
+`.Rprofile` in your home directory. The following command adds the
+instructions for starting rcommons to that file.
 
 ```r
 profile <- rcommons::setup_personal()
@@ -70,40 +74,54 @@ basename(profile)
 #> [1] ".Rprofile"
 ```
 
-If you already have `~/.Rprofile`, the first call stops without changing it.
-Review the file. To keep your own code and add or update the managed
-section, use `rcommons::setup_personal(overwrite = TRUE)`. A changed
-file is backed up. If you previously chose custom cache or library paths,
-pass them again. Group members should use the group guide.
+If you already have a `~/.Rprofile`, the command stops without changing
+it. Review the file, then run `rcommons::setup_personal(overwrite = TRUE)`
+to add or update the rcommons section. rcommons saves a backup and keeps
+the rest of your code. If you previously specified a custom cache or
+library location, supply it again when updating the profile.
 
-## 3. Check a project
+From now on, rcommons looks for a `.Rproj` file or `.rcommons` marker
+in the starting directory or one of its parents. It puts your library
+for that project first on `.libPaths()`. When your script calls
+`library(ggplot2)`, R searches that library first. The same home
+profile serves all your projects.
 
-Quit and restart R **without** `--vanilla`. Use a new directory name.
-This creates a project without requiring Git or a package download.
+## Open a project
+
+Restart R normally, without `--vanilla`. Create a new project for a
+blood count analysis. We will open it ourselves so we can check what
+happens in a fresh session.
 
 ```r
-rcommons::init("~/workspace/counts-demo", git = FALSE, open = FALSE,
-               activate = FALSE, verbose = FALSE)
-file.exists("~/workspace/counts-demo/counts-demo.Rproj")
+p <- "~/workspace/counts-demo"
+rcommons::init(p, git = FALSE, activate = FALSE, open = FALSE)
+file.exists(file.path(p, "counts-demo.Rproj"))
 #> [1] TRUE
 ```
 
-Open the new `.Rproj` in RStudio, or start R normally in the new directory.
-Use this check **after reopening** to verify automatic activation.
+In RStudio, choose **File → Open Project** and open `counts-demo.Rproj`.
+Now run the following in the new console.
 
 ```r
 s <- rcommons::startup_status(verbose = FALSE)
+
+# Did R finish running the rcommons startup code?
 s$profile_completed
 #> [1] TRUE
+
+# Which project did it find?
 basename(s$active_project)
 #> [1] "counts-demo"
+
+# Will R look here first when you load a package?
 identical(.libPaths()[1], s$project_library)
 #> [1] TRUE
 ```
 
-If the first result is `TRUE` but the project is missing, check `getwd()`.
-If the profile did not run, check `Sys.getenv("R_PROFILE_USER")` and look
-for a local `.Rprofile`. To repair a startup error, start `R --vanilla`
-and inspect the home profile or restore its backup.
+If rcommons starts in other projects but fails to start in this one,
+look for a `.Rprofile` in the project directory. R normally reads that
+file in preference to your home profile. You do not need a separate
+`.Rprofile` for each project. If R exits during startup, use
+`R --vanilla` to inspect the profile or restore its backup.
 
-Continue with [Using rcommons in RStudio](getting-started.html).
+You can now [install your analysis packages](getting-started.html#install).

@@ -343,88 +343,127 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 <div id="TOC">
 <ul>
-<li><a href="#where-the-default-comes-from" id="toc-where-the-default-comes-from">Where the default comes
-from</a></li>
-<li><a href="#build-a-local-template" id="toc-build-a-local-template">Build a local template</a></li>
-<li><a href="#add-a-package-layout" id="toc-add-a-package-layout">Add a
-package layout</a></li>
-<li><a href="#adapt-the-files" id="toc-adapt-the-files">Adapt the
-files</a></li>
-<li><a href="#record-a-revision-in-git" id="toc-record-a-revision-in-git">Record a revision in Git</a></li>
-<li><a href="#set-a-group-default" id="toc-set-a-group-default">Set a
-group default</a></li>
+<li><a href="#does-my-lab-already-have-a-template" id="toc-does-my-lab-already-have-a-template">Does my lab already have a
+template?</a></li>
+<li><a href="#make-a-template-for-an-analysis" id="toc-make-a-template-for-an-analysis">Make a template for an
+analysis</a></li>
+<li><a href="#use-the-same-template-for-a-data-package" id="toc-use-the-same-template-for-a-data-package">Use the same template
+for a data package</a></li>
+<li><a href="#customize-the-layout" id="toc-customize-the-layout">Customize the layout</a></li>
+<li><a href="#save-a-version-you-can-use-again" id="toc-save-a-version-you-can-use-again">Save a version you can use
+again</a></li>
+<li><a href="#make-this-the-default-for-the-lab" id="toc-make-this-the-default-for-the-lab">Make this the default for the
+lab</a></li>
 </ul>
 </div>
 
-<p>A template gives new analyses a consistent starting point. For
-example, a lab might keep its sample metadata instructions in a README
-and give each project a directory for figures. The template supplies
-files once. It does not install analysis packages or update files in
-existing studies.</p>
-<div id="where-the-default-comes-from" class="section level2">
-<h2>Where the default comes from</h2>
-<p>R runs startup commands before you call <code>init()</code>. For a
-group member, <code>~/.Rprofile</code> loads the group settings,
-including the default template. A personal profile can set
-<code>options(rcommons.template = ...)</code> outside the managed block.
-Site settings can come from <code>Rprofile.site</code>. A local
-<code>.Rprofile</code> in the starting directory can prevent R from
-reading your home file. If the expected default is missing, check
-startup in the <a href="getting-started.html#setup">day-to-day
-guide</a>.</p>
+<p>Suppose each time you start an analysis you copy the directory
+structure from your last project, delete the old figures and replace the
+study description in the README. You would like everyone in the lab to
+start with the same layout, including the student who has never seen
+your previous project.</p>
+<p>An rcommons template is a directory of ordinary text files. You
+decide which files belong in a new project and which details, such as
+the study title, will change from one analysis to the next.
+<code>rcommons::init()</code> fills in those details when it creates the
+project. You can then edit the files as you would in any other
+project.</p>
+<div id="does-my-lab-already-have-a-template" class="section level2">
+<h2>Does my lab already have a template?</h2>
+<p>If you joined a group, your home <code>.Rprofile</code> loads the
+laboratory settings each time you start R. The group owner can include a
+default template in those settings. To see what your session will use,
+run</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">getOption</span>(<span class="st">&quot;rcommons.template&quot;</span>)</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="co">#&gt; NULL</span></span></code></pre></div>
-<p><code>NULL</code> means there is no default. A configured group
-typically sees a repository name or path. The examples below explicitly
-choose a local template, so they also work without a default.</p>
-<p>Run <code>rcommons::init(&quot;~/workspace/study&quot;)</code> to use the
-default or supply <code>template = NULL</code> for a plain project.
-Choose a destination that does not yet exist. A package project requires
-a template with a <code>package/</code> directory.</p>
+<p><code>NULL</code> means you have no default template. If you see a
+path or repository name,
+<code>rcommons::init(&quot;~/workspace/new_study&quot;)</code> will use that
+template. To try a different layout, supply its path as the
+<code>template</code> argument. Use <code>template = NULL</code> to
+start with a plain project. If you expected a default and got
+<code>NULL</code>, <a href="getting-started.html#setup">check which
+profile ran</a>.</p>
 </div>
-<div id="build-a-local-template" class="section level2">
-<h2>Build a local template</h2>
-<p>Start in a configured R session. The following example builds a
-template from scratch using base R. No remote repository is required.
-Use a new directory and substitute your own name and email.</p>
+<div id="make-a-template-for-an-analysis" class="section level2">
+<h2>Make a template for an analysis</h2>
+<p>Suppose you want every project to have a README describing the study
+and a directory for figures. We will also use the README in an R package
+containing the processed data. Put the README in <code>common/</code>
+and the figures directory in <code>project/</code>.</p>
+<table>
+<colgroup>
+<col width="50%" />
+<col width="50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">File in the template</th>
+<th align="left">What appears in the new project?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left"><code>common/README.md.tmpl</code></td>
+<td align="left">A README for either an analysis or a package</td>
+</tr>
+<tr class="even">
+<td align="left"><code>project/figures/README.md.tmpl</code></td>
+<td align="left">Instructions for saving figures in an analysis</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>package/DESCRIPTION.tmpl</code></td>
+<td align="left">Package metadata, including the name and version</td>
+</tr>
+<tr class="even">
+<td align="left"><code>package/NAMESPACE.tmpl</code></td>
+<td align="left">The package namespace</td>
+</tr>
+</tbody>
+</table>
+<p>You can create these files in a text editor. The following R commands
+create the first two so you can try the example without downloading a
+template. Use a new directory and have Git available for the
+examples.</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>repo <span class="ot">&lt;-</span> <span class="fu">path.expand</span>(<span class="st">&quot;~/workspace/study-templates&quot;</span>)</span>
 <span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="sc">!</span><span class="fu">file.exists</span>(repo))</span>
 <span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="fu">dir.create</span>(<span class="fu">file.path</span>(repo, <span class="st">&quot;common&quot;</span>), <span class="at">recursive =</span> <span class="cn">TRUE</span>)</span>
 <span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="fu">dir.create</span>(<span class="fu">file.path</span>(repo, <span class="st">&quot;project&quot;</span>, <span class="st">&quot;figures&quot;</span>), <span class="at">recursive =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="fu">writeLines</span>(<span class="fu">c</span>(<span class="st">&quot;# {{title}}&quot;</span>, <span class="st">&quot;&quot;</span>, <span class="st">&quot;Maintainer: {{author}}&quot;</span>,</span>
-<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>             <span class="st">&quot;Document the sample identifiers and input data source here.&quot;</span>),</span>
-<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>           <span class="fu">file.path</span>(repo, <span class="st">&quot;common&quot;</span>, <span class="st">&quot;README.md.tmpl&quot;</span>))</span>
-<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="fu">writeLines</span>(<span class="st">&quot;Save generated figures here.&quot;</span>,</span>
-<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>           <span class="fu">file.path</span>(repo, <span class="st">&quot;project&quot;</span>, <span class="st">&quot;figures&quot;</span>, <span class="st">&quot;README.md.tmpl&quot;</span>))</span>
-<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>author <span class="ot">&lt;-</span> <span class="fu">person</span>(<span class="st">&quot;Alex&quot;</span>, <span class="st">&quot;Example&quot;</span>, <span class="at">email =</span> <span class="st">&quot;alex@example.org&quot;</span>,</span>
-<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a>                 <span class="at">role =</span> <span class="fu">c</span>(<span class="st">&quot;aut&quot;</span>, <span class="st">&quot;cre&quot;</span>))</span>
-<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="fu">list.files</span>(repo)</span>
-<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="co">#&gt; [1] &quot;common&quot;  &quot;project&quot;</span></span></code></pre></div>
-<p>Create a test analysis without switching your current R session.
-Keeping <code>activate</code> and <code>open</code> off lets you inspect
-several projects in one session. Git must be installed for the default
-local repository setup.</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>study <span class="ot">&lt;-</span> <span class="st">&quot;~/workspace/counts-study&quot;</span></span>
-<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">init</span>(study, <span class="at">template =</span> repo, <span class="at">activate =</span> <span class="cn">FALSE</span>, <span class="at">open =</span> <span class="cn">FALSE</span>,</span>
-<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>               <span class="at">template_args =</span> <span class="fu">list</span>(<span class="at">title =</span> <span class="st">&quot;Blood cell counts&quot;</span>, <span class="at">author =</span> author))</span>
-<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="fu">readLines</span>(<span class="fu">file.path</span>(study, <span class="st">&quot;README.md&quot;</span>), <span class="at">n =</span> <span class="dv">1</span><span class="dt">L</span>)</span>
-<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="co">#&gt; [1] &quot;# Blood cell counts&quot;</span></span>
-<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="fu">list.files</span>(<span class="fu">file.path</span>(study, <span class="st">&quot;figures&quot;</span>))</span>
-<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="co">#&gt; [1] &quot;README.md&quot;</span></span>
-<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="fu">read.dcf</span>(<span class="fu">file.path</span>(study, <span class="st">&quot;.rcommons&quot;</span>))[<span class="dv">1</span>, <span class="st">&quot;Template-Commit&quot;</span>] <span class="sc">|&gt;</span> <span class="fu">unname</span>()</span>
-<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="co">#&gt; [1] &quot;unversioned&quot;</span></span></code></pre></div>
-<p>Check that the README contains the study title and maintainer and
-that <code>figures/README.md</code> exists. The <code>.rcommons</code>
-marker records the source, revision and kind. A directory without Git
-history is marked <code>unversioned</code>. You can now open the
-generated <code>.Rproj</code> and follow the <a href="getting-started.html">day-to-day guide</a>.</p>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="fu">writeLines</span>(<span class="fu">c</span>(<span class="st">&quot;# {{title}}&quot;</span>, <span class="st">&quot;&quot;</span>, <span class="st">&quot;Maintainer: {{author}}&quot;</span>,</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>             <span class="st">&quot;Describe the sample identifiers and the source of the counts.&quot;</span>),</span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>           <span class="fu">file.path</span>(repo, <span class="st">&quot;common&quot;</span>, <span class="st">&quot;README.md.tmpl&quot;</span>))</span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="fu">writeLines</span>(<span class="st">&quot;Save generated figures here.&quot;</span>,</span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>           <span class="fu">file.path</span>(repo, <span class="st">&quot;project&quot;</span>, <span class="st">&quot;figures&quot;</span>, <span class="st">&quot;README.md.tmpl&quot;</span>))</span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="fu">list.files</span>(repo, <span class="at">recursive =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="co">#&gt; [1] &quot;common/README.md.tmpl&quot;          &quot;project/figures/README.md.tmpl&quot;</span></span></code></pre></div>
+<p>Now use the template to start a blood count analysis. Supply your own
+name and email in place of Alex’s. We will leave the current R session
+open to inspect the new files.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>author <span class="ot">&lt;-</span> <span class="fu">person</span>(<span class="st">&quot;Alex&quot;</span>, <span class="st">&quot;Example&quot;</span>, <span class="at">email =</span> <span class="st">&quot;alex@example.org&quot;</span>,</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>                 <span class="at">role =</span> <span class="fu">c</span>(<span class="st">&quot;aut&quot;</span>, <span class="st">&quot;cre&quot;</span>))</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>study <span class="ot">&lt;-</span> <span class="st">&quot;~/workspace/counts-study&quot;</span></span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">init</span>(study, <span class="at">template =</span> repo, <span class="at">activate =</span> <span class="cn">FALSE</span>, <span class="at">open =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>               <span class="at">template_args =</span> <span class="fu">list</span>(<span class="at">title =</span> <span class="st">&quot;Blood cell counts&quot;</span>, <span class="at">author =</span> author))</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="fu">readLines</span>(<span class="fu">file.path</span>(study, <span class="st">&quot;README.md&quot;</span>), <span class="at">n =</span> <span class="dv">3</span><span class="dt">L</span>)</span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="co">#&gt; [1] &quot;# Blood cell counts&quot;      &quot;&quot;</span></span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="co">#&gt; [3] &quot;Maintainer: Alex Example&quot;</span></span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="fu">list.files</span>(<span class="fu">file.path</span>(study, <span class="st">&quot;figures&quot;</span>))</span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="co">#&gt; [1] &quot;README.md&quot;</span></span></code></pre></div>
+<p>Notice that <code>init()</code> removed the <code>.tmpl</code> suffix
+and replaced <code>{{title}}</code> and <code>{{author}}</code> with the
+values you supplied. If you change the template, use a new destination
+to try it again. Opening an existing study will never overwrite the
+README you have been editing.</p>
 </div>
-<div id="add-a-package-layout" class="section level2">
-<h2>Add a package layout</h2>
-<p>A group that distributes processed data as R packages can use the
-same repository for both kinds of project. This minimal example creates
-the package metadata and an empty namespace. Choose a license
-appropriate for your own work before distributing it.</p>
+<div id="use-the-same-template-for-a-data-package" class="section level2">
+<h2>Use the same template for a data package</h2>
+<p>Now suppose you want to distribute the processed blood counts as an R
+package. Add two files to the template. The package name will come from
+the directory name you supply to <code>init()</code>, so choose a valid
+R package name such as <code>countsData</code>.</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>pkg <span class="ot">&lt;-</span> <span class="fu">file.path</span>(repo, <span class="st">&quot;package&quot;</span>)</span>
 <span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="fu">dir.create</span>(pkg)</span>
 <span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="fu">writeLines</span>(<span class="fu">c</span>(<span class="st">&quot;Package: {{name}}&quot;</span>, <span class="st">&quot;Title: {{title}}&quot;</span>, <span class="st">&quot;Version: {{version}}&quot;</span>,</span>
@@ -432,97 +471,134 @@ appropriate for your own work before distributing it.</p>
 <span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>             <span class="st">&quot;License: GPL-3&quot;</span>, <span class="st">&quot;Encoding: UTF-8&quot;</span>),</span>
 <span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>           <span class="fu">file.path</span>(pkg, <span class="st">&quot;DESCRIPTION.tmpl&quot;</span>))</span>
 <span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="fu">writeLines</span>(<span class="fu">character</span>(), <span class="fu">file.path</span>(pkg, <span class="st">&quot;NAMESPACE.tmpl&quot;</span>))</span>
-<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a></span>
-<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a>dest <span class="ot">&lt;-</span> <span class="st">&quot;~/workspace/countsData&quot;</span></span>
-<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">init</span>(dest, <span class="at">kind =</span> <span class="st">&quot;package&quot;</span>, <span class="at">template =</span> repo,</span>
-<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a>               <span class="at">activate =</span> <span class="cn">FALSE</span>, <span class="at">open =</span> <span class="cn">FALSE</span>,</span>
-<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a>               <span class="at">template_args =</span> <span class="fu">list</span>(<span class="at">title =</span> <span class="st">&quot;Blood Cell Count Data&quot;</span>,</span>
-<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a>                                    <span class="at">author =</span> author, <span class="at">mit =</span> <span class="cn">FALSE</span>,</span>
-<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a>                                    <span class="at">fields =</span> <span class="fu">list</span>(<span class="at">Version =</span> <span class="st">&quot;0.1.0&quot;</span>)))</span>
-<span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a>metadata <span class="ot">&lt;-</span> <span class="fu">read.dcf</span>(<span class="fu">file.path</span>(dest, <span class="st">&quot;DESCRIPTION&quot;</span>))</span>
-<span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a><span class="fu">unname</span>(metadata[<span class="dv">1</span>, <span class="fu">c</span>(<span class="st">&quot;Package&quot;</span>, <span class="st">&quot;Version&quot;</span>)])</span>
-<span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a><span class="co">#&gt; [1] &quot;countsData&quot; &quot;0.1.0&quot;</span></span></code></pre></div>
-<p>The destination basename becomes the package name, so use a valid R
-package name such as <code>countsData</code>. This package inherits the
-common README. Only the analysis project gets the figures directory.</p>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="fu">list.files</span>(pkg)</span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="co">#&gt; [1] &quot;DESCRIPTION.tmpl&quot; &quot;NAMESPACE.tmpl&quot;</span></span></code></pre></div>
+<p>Use <code>{{author}}</code> for the maintainer’s name in a README and
+<code>{{authors}}</code> for the R expression in the
+<code>Authors@R</code> field. This example uses GPL-3 and turns off the
+MIT license files. Choose a license appropriate for your own
+package.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>dest <span class="ot">&lt;-</span> <span class="st">&quot;~/workspace/countsData&quot;</span></span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">init</span>(dest, <span class="at">kind =</span> <span class="st">&quot;package&quot;</span>, <span class="at">template =</span> repo,</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>               <span class="at">activate =</span> <span class="cn">FALSE</span>, <span class="at">open =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>               <span class="at">template_args =</span> <span class="fu">list</span>(<span class="at">title =</span> <span class="st">&quot;Blood Cell Count Data&quot;</span>,</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>                                    <span class="at">author =</span> author, <span class="at">mit =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>                                    <span class="at">fields =</span> <span class="fu">list</span>(<span class="at">Version =</span> <span class="st">&quot;0.1.0&quot;</span>)))</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>metadata <span class="ot">&lt;-</span> <span class="fu">read.dcf</span>(<span class="fu">file.path</span>(dest, <span class="st">&quot;DESCRIPTION&quot;</span>))</span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="fu">unname</span>(metadata[<span class="dv">1</span>, <span class="fu">c</span>(<span class="st">&quot;Package&quot;</span>, <span class="st">&quot;Version&quot;</span>)])</span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="co">#&gt; [1] &quot;countsData&quot; &quot;0.1.0&quot;</span></span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a><span class="fu">file.exists</span>(<span class="fu">file.path</span>(dest, <span class="fu">c</span>(<span class="st">&quot;README.md&quot;</span>, <span class="st">&quot;figures&quot;</span>)))</span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a><span class="co">#&gt; [1] TRUE FALSE</span></span></code></pre></div>
+<p>Both projects have a README, but only the analysis has a figures
+directory. If you want different instructions for a data package, add
+<code>package/README.md.tmpl</code>. It replaces the entire common
+README for packages. You can now add the processed data and its
+documentation.</p>
 </div>
-<div id="adapt-the-files" class="section level2">
-<h2>Adapt the files</h2>
-<ul>
-<li>Store UTF-8 text files ending in <code>.tmpl</code> under
-<code>common/</code>, <code>project/</code> or <code>package/</code>.
-The renderer removes the suffix. A kind-specific file replaces the
-entire common file at the same output path.</li>
-<li>Use <code>dot-gitignore.tmpl</code> for a top-level
-<code>.gitignore</code>. Use <code>project/results/_dir.tmpl</code> to
-create an empty directory. Add a README if Git should retain the
-directory.</li>
-<li>Leave <code>.git</code>, <code>.rcommons</code>,
-<code>library_catalogs</code>, <code>.Rprofile</code> and
-<code>.Renviron</code> to Git, rcommons or the user. Avoid symlinks,
-submodules and binary files.</li>
-<li>Built-in substitutions are <code>{{name}}</code>,
+<div id="customize-the-layout" class="section level2">
+<h2>Customize the layout</h2>
+<table>
+<colgroup>
+<col width="50%" />
+<col width="50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Goal</th>
+<th align="left">Change to the template</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Include a plotting script</td>
+<td align="left">Add <code>project/R/figs/counts.R.tmpl</code>.</td>
+</tr>
+<tr class="even">
+<td align="left">Create an empty results directory</td>
+<td align="left">Add <code>project/results/_dir.tmpl</code>. Use a
+README instead if Git should retain the directory.</td>
+</tr>
+<tr class="odd">
+<td align="left">Supply a project <code>.gitignore</code></td>
+<td align="left">Add <code>project/dot-gitignore.tmpl</code>.</td>
+</tr>
+<tr class="even">
+<td align="left">Add a cohort name to the README</td>
+<td align="left">Include <code>{{cohort}}</code> and pass
+<code>template_args = list(vars = list(cohort = &quot;Discovery&quot;))</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>The built-in fields are <code>{{name}}</code>,
 <code>{{title}}</code>, <code>{{author}}</code>,
-<code>{{authors}}</code>, <code>{{holder}}</code>, <code>{{year}}</code>
-and <code>{{version}}</code>. Use <code>{{authors}}</code> for the R
-expression in <code>Authors@R</code>. Without an explicit author, check
-the global Git identity or replace any placeholders.</li>
-<li>For <code>{{cohort}}</code>, pass
-<code>template_args = list(vars = list(cohort = &quot;Discovery&quot;))</code>.
-Missing variables stop creation. Keep group defaults usable without
-extra arguments. Values are inserted literally, so review generated
-scripts before running them.</li>
-</ul>
+<code>{{authors}}</code>, <code>{{version}}</code>,
+<code>{{year}}</code> and <code>{{holder}}</code>. Every custom field
+needs a value when you call <code>init()</code>. For a lab default that
+works without extra arguments, stick to the built-in fields.</p>
+<p>Use ordinary UTF-8 text files. Leave <code>.git</code>,
+<code>.rcommons</code>, <code>library_catalogs</code>,
+<code>.Rprofile</code> and <code>.Renviron</code> out of the template.
+The template supplies files. Install any packages used by your scripts
+in the project library.</p>
 </div>
-<div id="record-a-revision-in-git" class="section level2">
-<h2>Record a revision in Git</h2>
-<p>A local path reads the current working tree, including uncommitted
-edits. Test each edit in a fresh destination. Once satisfied, run these
-commands in a terminal with your Git identity configured.</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="bu">cd</span> ~/workspace/study-templates</span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="fu">git</span> init</span>
-<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="fu">git</span> add common project package</span>
-<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="fu">git</span> commit <span class="at">-m</span> <span class="st">&quot;Add analysis and data package templates&quot;</span></span>
-<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="fu">git</span> tag v1.0.0</span>
-<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="fu">git</span> tag <span class="at">--list</span> v1.0.0</span>
-<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="co">#&gt; v1.0.0</span></span></code></pre></div>
-<p>In the same R session as before, test the committed tag. The
-generated project has its own Git history and does not inherit the
-template remote.</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>pinned <span class="ot">&lt;-</span> <span class="fu">paste0</span>(repo, <span class="st">&quot;@v1.0.0&quot;</span>)</span>
-<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">init</span>(<span class="st">&quot;~/workspace/counts-validation&quot;</span>, <span class="at">template =</span> pinned,</span>
-<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>               <span class="at">activate =</span> <span class="cn">FALSE</span>, <span class="at">open =</span> <span class="cn">FALSE</span>, <span class="at">template_args =</span> <span class="fu">list</span>(<span class="at">author =</span> author))</span>
-<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>marker <span class="ot">&lt;-</span> <span class="fu">read.dcf</span>(<span class="st">&quot;~/workspace/counts-validation/.rcommons&quot;</span>)</span>
-<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>commit <span class="ot">&lt;-</span> <span class="fu">system2</span>(<span class="st">&quot;git&quot;</span>, <span class="fu">c</span>(<span class="st">&quot;-C&quot;</span>, <span class="fu">shQuote</span>(repo), <span class="st">&quot;rev-parse&quot;</span>, <span class="st">&quot;v1.0.0&quot;</span>), <span class="at">stdout =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="fu">identical</span>(<span class="fu">unname</span>(marker[<span class="dv">1</span>, <span class="st">&quot;Template-Commit&quot;</span>]), commit)</span>
-<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
-<p>For a GitHub repository, use <code>owner/repository@revision</code>
-with your own values. Prefix relative local paths with <code>./</code>.
-A full commit ID identifies a fixed revision. A branch can move. Remote
-and revision-specific sources are cached, so call
-<code>rcommons::template_update()</code> with the same source string to
-fetch later commits on a branch.</p>
+<div id="save-a-version-you-can-use-again" class="section level2">
+<h2>Save a version you can use again</h2>
+<p>A local directory includes your uncommitted edits. Once you are happy
+with the layout, record it in Git. Run these commands in a terminal with
+your Git name and email configured.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="bu">cd</span> ~/workspace/study-templates</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="fu">git</span> init</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="fu">git</span> add common project package</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="fu">git</span> commit <span class="at">-m</span> <span class="st">&quot;Add analysis and data package templates&quot;</span></span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="fu">git</span> tag v1.0.0</span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="fu">git</span> tag <span class="at">--list</span> v1.0.0</span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a><span class="co">#&gt; v1.0.0</span></span></code></pre></div>
+<p>Back in the same R session, create a second analysis from the tag.
+You can check the revision recorded in the new project’s
+<code>.rcommons</code> file against the commit you just tagged.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>pinned <span class="ot">&lt;-</span> <span class="fu">paste0</span>(repo, <span class="st">&quot;@v1.0.0&quot;</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">init</span>(<span class="st">&quot;~/workspace/counts-validation&quot;</span>, <span class="at">template =</span> pinned,</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>               <span class="at">activate =</span> <span class="cn">FALSE</span>, <span class="at">open =</span> <span class="cn">FALSE</span>, <span class="at">template_args =</span> <span class="fu">list</span>(<span class="at">author =</span> author))</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>marker <span class="ot">&lt;-</span> <span class="fu">read.dcf</span>(<span class="st">&quot;~/workspace/counts-validation/.rcommons&quot;</span>)</span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>commit <span class="ot">&lt;-</span> <span class="fu">system2</span>(<span class="st">&quot;git&quot;</span>, <span class="fu">c</span>(<span class="st">&quot;-C&quot;</span>, <span class="fu">shQuote</span>(repo), <span class="st">&quot;rev-parse&quot;</span>, <span class="st">&quot;v1.0.0&quot;</span>), <span class="at">stdout =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a><span class="fu">identical</span>(<span class="fu">unname</span>(marker[<span class="dv">1</span>, <span class="st">&quot;Template-Commit&quot;</span>]), commit)</span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+<p>The new analysis has its own Git history. If your lab hosts the
+template on GitHub, you can supply
+<code>&quot;owner/repository@revision&quot;</code> in place of the local path. A
+full commit ID identifies a particular revision. If you use a branch,
+call <code>rcommons::template_update()</code> with the same source
+string to fetch later commits.</p>
 </div>
-<div id="set-a-group-default" class="section level2">
-<h2>Set a group default</h2>
-<p>The <a href="setup-group.html">group owner</a> can use a local Git
-repository at a stable absolute path accessible to the owner. Use the
-same source string for the snapshot and the group configuration. For the
-template created above, run this in the owner’s configured session.</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>root <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">group_status</span>()<span class="sc">$</span>root</span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">length</span>(root) <span class="sc">==</span> <span class="dv">1</span><span class="dt">L</span>)</span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>source_repo <span class="ot">&lt;-</span> <span class="fu">normalizePath</span>(<span class="st">&quot;~/workspace/study-templates&quot;</span>, <span class="at">mustWork =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>snapshot <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">template_update</span>(source_repo, <span class="at">group =</span> root)</span>
-<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a><span class="fu">dir.exists</span>(snapshot<span class="sc">$</span>path)</span>
-<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
-<p>Add <code>template = source_repo</code> to the owner’s complete
-<code>setup_group()</code> call, preserving existing policies and using
-<code>overwrite = TRUE</code> for the change. Restart a member session
-and create a test project with the default. Members read the shared
-snapshot and do not need access to the owner’s checkout. To deploy later
-edits, commit and test them, then run
-<code>rcommons::template_update()</code> in the owner’s restarted group
-session. Only future projects use the updated files.</p>
+<div id="make-this-the-default-for-the-lab" class="section level2">
+<h2>Make this the default for the lab</h2>
+<p>The <a href="setup-group.html">group owner</a> can make a committed
+template available from the shared directory. Members do not need access
+to the owner’s home directory. In the owner’s group session, run</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>root <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">group_status</span>()<span class="sc">$</span>root</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">length</span>(root) <span class="sc">==</span> <span class="dv">1</span><span class="dt">L</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>source_repo <span class="ot">&lt;-</span> <span class="fu">normalizePath</span>(<span class="st">&quot;~/workspace/study-templates&quot;</span>, <span class="at">mustWork =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>snapshot <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">template_update</span>(source_repo, <span class="at">group =</span> root)</span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="fu">dir.exists</span>(snapshot<span class="sc">$</span>path)</span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+<p>The template is now available, but the group has yet to select it.
+Add <code>template = source_repo</code> and
+<code>overwrite = TRUE</code> to the owner’s original
+<code>setup_group()</code> call. Keep all the other arguments, including
+the cache policy and publishers. Omitted settings revert to their
+defaults.</p>
+<p>After restarting R, a colleague can check the default by creating a
+new project without specifying a template. If the template uses the
+global Git name and email, check that both are set on this machine.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="st">&quot;~/workspace/template-test&quot;</span></span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">init</span>(p, <span class="at">activate =</span> <span class="cn">FALSE</span>, <span class="at">open =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a><span class="fu">file.exists</span>(<span class="fu">file.path</span>(p, <span class="st">&quot;figures&quot;</span>, <span class="st">&quot;README.md&quot;</span>))</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+<p>To share later changes, commit them in the template repository and
+run <code>rcommons::template_update()</code> in the owner’s restarted
+group session. The changes apply to future projects. Existing analyses
+retain their original files.</p>
 </div>
 
 

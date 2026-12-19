@@ -19,7 +19,7 @@ exchange exact package selections through Git.
 
 If you are setting up rcommons, choose the guide for
 [personal use](setup-personal.html), [a research group](setup-group.html)
-or [a managed site](setup-site.html). 
+or [a managed site](setup-site.html).
 
 ## What happens when you open a project?
 
@@ -69,7 +69,7 @@ only when creating a new directory.
 
 ## Install and use a package {#install}
 
-Suppose your colleague uses a new package to update the analysis.  Your colleague cannot modify your project library, so you will need to install that package too.  
+Suppose your colleague uses a new package to update the analysis.  Your colleague cannot modify your project library, so you will need to install that package too.
 
 ```r
 rcommons::install("dplyr")
@@ -77,9 +77,17 @@ rcommons::install("dplyr")
 #> [1] TRUE
 ```
 
-Because the package has already been installed and cached by your colleague, by default, rcommons will install the package into your project library using a symlink.  This is a very fast operation.  
+If your colleague installed `dplyr` in the laboratory cache, rcommons can
+usually link your project library to that installation with a symlink.
+This is a very fast operation. If your colleague installed it in a
+personal cache, you will need your own copy.
 
-Now suppose you want to install a new package for a different analysis that is not in the laboratory cache.  `rcommons::install` will recognize it is new and use pak to install the new package from the configured repository (usually CRAN).  rcommons will cache the package so your colleague won't have to repeat that process.
+Now suppose you want to install a package for a different analysis and
+it isn't in either cache. With the default `"hybrid"` group policy,
+`rcommons::install()` uses pak to install the package from a configured
+repository (usually CRAN) and caches it for your own use. With the
+`"shared"` policy, your colleague can also reuse that installation.
+See [Shared and personal packages](#shared) below.
 
 ### Choose how to obtain a package
 
@@ -90,7 +98,7 @@ network access, prepare the cache in advance and use `"cache"` (uncommon).
 |:--|:--|
 | `"auto"` (default) | Prefer the highest compatible cached build. Use configured repositories for a missing request or dependency. |
 | `"cache"` | Stay offline. Stop if the cache cannot satisfy the request (uncommon). |
-| `"new"` | Ask pak for a fresh plan to install the requested package. Identical installed content will be reused and the remainder downloaded. |
+| `"new"` | Ask pak for a fresh plan to install the requested package. Matching installed builds can still be reused. |
 
 ## Share an analysis with a colleague
 
@@ -115,7 +123,7 @@ If you see `[ main ] >` in the console, `main` is the current Git branch.
 If a script works for Sam and fails for you, first find the user name
 in `rcommons::catalogs()`. Sam must have committed the catalog and you
 must have pulled that commit. Substitute the actual login for `sam`.
-**Restoring replaces your current package library.**
+**By default, restoring replaces your current package selection.**
 
 ```r
 rcommons::restore("sam")
@@ -137,7 +145,9 @@ the resulting files may differ.
 
 You may want to report a minimal set of packages required to perform your analysis.  This will help an external collaborator or reviewer install only what is needed -- not everything that may be in your project library.
 
-Save the scripts and reports, then scan your project dependencies:
+Suppose one of your analysis scripts contains `library(dplyr)`. Save
+the scripts and reports, then scan your project dependencies. Installing
+`dplyr` in the console alone will not cause it to appear in this list.
 
 ```r
 needed <- rcommons::scan_dependencies(full = TRUE)
@@ -158,7 +168,12 @@ Use an exact catalog restore when the original versions matter.
 
 ## Update or undo a change
 
-Choose the operation that matches your goal.  Note that packages in development on occasion can change but fail to increment their version number.  To install a specific build from the library cache use the hash argument. 
+Packages in development sometimes change without a change in the version
+number. To install a specific build from the cache, use the `hash` argument.
+Find the build in `rcommons::cache_catalog()` and substitute its hash
+for `9f7bf1` below. The printed table shows the first six characters.
+A prefix must identify a single build. For a script, use the full
+64-character value from the `hash` column.
 
 | Goal | Command |
 |:--|:--|
@@ -171,7 +186,8 @@ Choose the operation that matches your goal.  Note that packages in development 
 
 Each successful update creates a saved library selection called a
 **generation**. Rollback uses the preceding selection. Your scripts and data
-stay where they are.
+stay where they are. If you changed a package that is already loaded,
+restart R before continuing your analysis.
 
 ## If something goes wrong
 
@@ -223,7 +239,7 @@ root after the console command finishes. Use **File → Open Project** to
 switch projects. The guard cannot prevent file deletion or control
 commands inside a running script.
 
-### Shared and personal packages
+### Shared and personal packages {#shared}
 
 In the [group example](setup-group.html), an ordinary member sees
 the following after the owner shares `crayon`.
@@ -235,7 +251,13 @@ rcommons::group_status()$cache_policy
 #> [1] TRUE
 ```
 
-With the hybrid policy enforced, new installations go into your private cache.  Only the group owner can publish packages from users' private caches into the group cache.  If a colleague cannot restore your catalog, check whether the required
-build is available only to you. Ask the group owner about sharing it.
+With the `"hybrid"` policy, you can use packages from both caches.
+New installations go into your personal cache. If a colleague cannot
+restore your catalog, check whether the required build is available
+only to you. Ask a publisher to help make it available to the lab.
 
-With the shared policy, all packages are automatically published to the group cache.  With the readonly policy, private libraries are never published and the group owner controls the group library cache.  
+With the `"shared"` policy, new installations go into the laboratory
+cache. With the `"readonly"` policy, you can add packages already in the
+laboratory cache to your project library. A publisher must add any
+missing builds. In all three cases, you choose when to change your own
+project library.

@@ -361,84 +361,78 @@ colleague</a></li>
 try a newer plotting package without changing the library your colleague
 uses to regenerate a figure. In rcommons, each of you has a private
 library for this project. You can share installed packages through a
-cache and exchange exact package selections through Git.</p>
-<p>If you are setting up rcommons, choose the guide for <a href="setup-personal.html">personal use</a>, <a href="setup-group.html">a research group</a> or <a href="setup-site.html">a managed site</a>. Lines starting with
-<code>#&gt;</code> show expected results. The examples omit installation
-progress.</p>
+laboratory cache and exchange exact package selections through Git.</p>
+<p>If you are setting up rcommons, choose the guide for <a href="setup-personal.html">personal use</a>, <a href="setup-group.html">a research group</a> or <a href="setup-site.html">a managed site</a>.</p>
 <div id="what-happens-when-you-open-a-project" class="section level2">
 <h2>What happens when you open a project?</h2>
 <p>R runs startup code before you enter a command. In a personal
 installation, <code>~/.Rprofile</code> loads your settings. In a group,
-that file loads the lab’s settings for your R version. An administrator
-can instead enable rcommons for everyone through
+that file loads the lab’s settings for your R version. Alternatively, an
+administrator can enable rcommons for everyone through
 <code>Rprofile.site</code>, which runs before the user profile.</p>
 <p>rcommons looks for a <code>.Rproj</code> file or
 <code>.rcommons</code> marker in the starting directory or its parents.
 It puts your project library first on <code>.libPaths()</code>. When you
-call <code>library(dplyr)</code>, R looks there first. The first time
-you open a colleague’s project, the default setup creates your own
-library from compatible cached builds. Later starts reuse your
-selection. Opening the project does not download packages or restore a
-colleague’s catalog. Switching Git branches leaves the selection in
-place.</p>
+call <code>library(dplyr)</code>, R looks there first. If you open a
+project without an rcommons library, the default setup creates your own
+library from compatible cached packages. Later starts reuse your
+personal library. Opening the project does not download packages or
+restore a colleague’s catalog. Switching Git branches leaves your
+personal project library in place.</p>
 </div>
 <div id="start-a-project" class="section level2">
 <h2>Start a project</h2>
 <p>Create a dedicated directory for this analysis. If you want to start
 without a group template, pass <code>template = NULL</code>. The example
 assumes Git is installed and uses the default project filename.</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">init</span>(<span class="st">&quot;~/workspace/blood_counts&quot;</span>, <span class="at">activate =</span> <span class="cn">FALSE</span>, <span class="at">open =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">file.exists</span>(<span class="st">&quot;~/workspace/blood_counts/blood_counts.Rproj&quot;</span>)</span>
-<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="co"># run this single line:</span></span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">init</span>(<span class="st">&quot;~/workspace/blood_counts&quot;</span>, <span class="at">activate =</span> <span class="cn">FALSE</span>, <span class="at">open =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="co"># show that the project was initialized:</span></span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="fu">file.exists</span>(<span class="st">&quot;~/workspace/blood_counts/blood_counts.Rproj&quot;</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <p>The example leaves your current session open so you can check the new
 file. Use <strong>File → Open Project</strong> and choose the new
 <code>.Rproj</code>. For future analyses, omit both flags to request a
-project switch automatically in RStudio. In a terminal, start a fresh R
-session in the new directory. Check both the working directory and the
-active library.</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>s <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">startup_status</span>(<span class="at">verbose =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="fu">basename</span>(s<span class="sc">$</span>active_project)</span>
-<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="co">#&gt; [1] &quot;blood_counts&quot;</span></span>
-<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="fu">identical</span>(s<span class="sc">$</span>project_library, <span class="fu">.libPaths</span>()[<span class="dv">1</span>])</span>
-<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
-<p>If no project name appears or you see the wrong one, <a href="#setup">check startup</a> before installing packages.</p>
-<p>By default, a new project starts with compatible packages already
-available in the cache. An empty cache is fine. To start with an empty
-project library even when the cache has packages, pass
-<code>packages = character()</code> when you first create the
-project.</p>
+project switch automatically in RStudio. By default, a new project
+starts with compatible packages already available in the cache. An empty
+cache is fine. To start with an empty project library even when the
+cache has packages, pass <code>packages = character()</code> when you
+first create the project.</p>
 <p>For an existing analysis folder, open it in RStudio and run
 <code>rcommons::init()</code> once from its root. This sets up local Git
 if needed. Use <code>git = FALSE</code> to skip Git setup. Nothing is
 committed or pushed for you.</p>
-<p>For a standard lab layout or an R data package, see <a href="templates.html">Creating and customizing Git templates</a>.
+<p>To create a standard lab layout for analysis projects or packages,
+see <a href="templates.html">Creating and customizing Git templates</a>.
 Templates apply only when creating a new directory.</p>
 </div>
 <div id="install" class="section level2">
 <h2>Install and use a package</h2>
-<p>Install the package you need from the console. By default, rcommons
-looks for a compatible cached build first. If none is available, it asks
-pak to install from configured sources when the cache policy permits
-it.</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">install</span>(<span class="st">&quot;dplyr&quot;</span>)</span>
-<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="st">&quot;dplyr&quot;</span> <span class="sc">%in%</span> rcommons<span class="sc">::</span><span class="fu">catalog</span>()<span class="sc">$</span>package</span>
-<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
-<p>Save the following as <code>counts.R</code> in your project. The
-example counts observations per subject in a dataset included with R.
-Keep the installation command in the console so rerunning the analysis
-leaves the library unchanged.</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>observations <span class="ot">&lt;-</span> <span class="fu">count</span>(Indometh, Subject)</span>
-<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="fu">nrow</span>(observations)</span>
-<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="co">#&gt; [1] 6</span></span>
-<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="fu">unique</span>(observations<span class="sc">$</span>n)</span>
-<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="co">#&gt; [1] 11</span></span></code></pre></div>
-<p>You should see six subjects with eleven measurements each.</p>
+<p>Suppose your colleague uses a new package to update the analysis.
+Your colleague cannot modify your project library, so you will need to
+install that package too.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">install</span>(<span class="st">&quot;dplyr&quot;</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="st">&quot;dplyr&quot;</span> <span class="sc">%in%</span> rcommons<span class="sc">::</span><span class="fu">catalog</span>()<span class="sc">$</span>package</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+<p>If your colleague installed <code>dplyr</code> in the laboratory
+cache, rcommons can usually link your project library to that
+installation with a symlink. This is a very fast operation. If your
+colleague installed it in a personal cache, you will need your own
+copy.</p>
+<p>Now suppose you want to install a package for a different analysis
+and it isn’t in either cache. With the default <code>&quot;hybrid&quot;</code>
+group policy, <code>rcommons::install()</code> uses pak to install the
+package from a configured repository (usually CRAN) and caches it for
+your own use. With the <code>&quot;shared&quot;</code> policy, your colleague can
+also reuse that installation. See <a href="#shared">Shared and personal
+packages</a> below.</p>
 <div id="choose-how-to-obtain-a-package" class="section level3">
 <h3>Choose how to obtain a package</h3>
-<p>Choose one mode according to your goal. On a compute node without
-network access, prepare the cache in advance and use
-<code>&quot;cache&quot;</code>.</p>
+<p>rcommons provides three modes for installing packages. Choose one
+mode according to your goal. On a compute node without network access,
+prepare the cache in advance and use <code>&quot;cache&quot;</code>
+(uncommon).</p>
 <table>
 <colgroup>
 <col width="50%" />
@@ -459,41 +453,15 @@ configured repositories for a missing request or dependency.</td>
 <tr class="even">
 <td align="left"><code>&quot;cache&quot;</code></td>
 <td align="left">Stay offline. Stop if the cache cannot satisfy the
-request.</td>
+request (uncommon).</td>
 </tr>
 <tr class="odd">
 <td align="left"><code>&quot;new&quot;</code></td>
-<td align="left">Ask pak for a fresh repository plan for the requested
-package. Matching installed content can still be reused.</td>
+<td align="left">Ask pak for a fresh plan to install the requested
+package. Matching installed builds can still be reused.</td>
 </tr>
 </tbody>
 </table>
-<p>For example, to check whether you could work offline, use the cache
-mode in the same project after installing <code>dplyr</code>.</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">install</span>(<span class="st">&quot;dplyr&quot;</span>, <span class="at">mode =</span> <span class="st">&quot;cache&quot;</span>)</span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">subset</span>(rcommons<span class="sc">::</span><span class="fu">status</span>(), package <span class="sc">==</span> <span class="st">&quot;dplyr&quot;</span>)</span>
-<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>x<span class="sc">$</span>present</span>
-<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
-<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>x<span class="sc">$</span>loaded</span>
-<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
-<p><code>present</code> means the package is available in the library.
-<code>loaded</code> is true if you ran the analysis in this session. It
-can be false immediately after reopening the project. If an install
-changes a loaded package, restart R before using the new version.</p>
-</div>
-<div id="reuse-one-exact-build" class="section level3">
-<h3>Reuse one exact build</h3>
-<p>A version number can refer to more than one installed build. If
-another initialized project needs this specific build, use its full
-content hash. Replace the destination with your second project path. The
-last line checks the selection without switching projects.</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>dest <span class="ot">&lt;-</span> <span class="st">&quot;~/workspace/counts_validation&quot;</span></span>
-<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>row <span class="ot">&lt;-</span> <span class="fu">subset</span>(rcommons<span class="sc">::</span><span class="fu">catalog</span>(), package <span class="sc">==</span> <span class="st">&quot;dplyr&quot;</span>)</span>
-<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">install</span>(<span class="st">&quot;dplyr&quot;</span>, <span class="at">project =</span> dest, <span class="at">mode =</span> <span class="st">&quot;cache&quot;</span>,</span>
-<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>                  <span class="at">version =</span> row<span class="sc">$</span>version, <span class="at">hash =</span> row<span class="sc">$</span>hash)</span>
-<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>other <span class="ot">&lt;-</span> <span class="fu">subset</span>(rcommons<span class="sc">::</span><span class="fu">catalog</span>(<span class="at">project =</span> dest), package <span class="sc">==</span> <span class="st">&quot;dplyr&quot;</span>)</span>
-<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="fu">identical</span>(row<span class="sc">$</span>hash, other<span class="sc">$</span>hash)</span>
-<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 </div>
 </div>
 <div id="share-an-analysis-with-a-colleague" class="section level2">
@@ -541,11 +509,11 @@ in the console, <code>main</code> is the current Git branch.</p>
 <p>If a script works for Sam and fails for you, first find the user name
 in <code>rcommons::catalogs()</code>. Sam must have committed the
 catalog and you must have pulled that commit. Substitute the actual
-login for <code>sam</code>. <strong>Restoring replaces your current
-selection by default.</strong></p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">restore</span>(<span class="st">&quot;sam&quot;</span>)</span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="st">&quot;dplyr&quot;</span> <span class="sc">%in%</span> rcommons<span class="sc">::</span><span class="fu">catalog</span>()<span class="sc">$</span>package</span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+login for <code>sam</code>. <strong>By default, restoring replaces your
+current package selection.</strong></p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">restore</span>(<span class="st">&quot;sam&quot;</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="st">&quot;dplyr&quot;</span> <span class="sc">%in%</span> rcommons<span class="sc">::</span><span class="fu">catalog</span>()<span class="sc">$</span>package</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <p>The check assumes Sam’s catalog includes <code>dplyr</code>. A
 successful restore selects the entire recorded package set. An exact
 restore needs a compatible R environment and access to the recorded
@@ -558,17 +526,23 @@ analysis again because the resulting files may differ.</p>
 </div>
 <div id="help-someone-outside-the-lab-install-a-smaller-set" class="section level3">
 <h3>Help someone outside the lab install a smaller set</h3>
-<p>Save the scripts and reports, then run a fresh scan before
-sharing.</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>needed <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">scan_dependencies</span>(<span class="at">full =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="st">&quot;dplyr&quot;</span> <span class="sc">%in%</span> needed<span class="sc">$</span>package</span>
-<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+<p>You may want to report a minimal set of packages required to perform
+your analysis. This will help an external collaborator or reviewer
+install only what is needed – not everything that may be in your project
+library.</p>
+<p>Suppose one of your analysis scripts contains
+<code>library(dplyr)</code>. Save the scripts and reports, then scan
+your project dependencies. Installing <code>dplyr</code> in the console
+alone will not cause it to appear in this list.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>needed <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">scan_dependencies</span>(<span class="at">full =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="st">&quot;dplyr&quot;</span> <span class="sc">%in%</span> needed<span class="sc">$</span>package</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <p>Review <code>library_catalogs/required_packages.tsv</code>. The scan
 looks for package names in saved R code and R chunks without executing
-the analysis. If your code constructs a package name at runtime, add it
-to <code>required_packages.txt</code> at the project root, one name per
-line. Run the scan again and commit both files if you used the manual
-list.</p>
+the analysis. If your code constructs a package name at runtime
+(uncommon), add it to <code>required_packages.txt</code> at the project
+root, one name per line. Run the scan again and commit both files if you
+used the manual list.</p>
 <p>After initializing a fresh checkout, a collaborator can run
 <code>rcommons::restore(&quot;minimal&quot;)</code>. It scans the code and
 installs the detected packages and their required dependencies. This is
@@ -578,7 +552,13 @@ original versions matter.</p>
 </div>
 <div id="update-or-undo-a-change" class="section level2">
 <h2>Update or undo a change</h2>
-<p>Choose the operation that matches your goal.</p>
+<p>Packages in development sometimes change without a change in the
+version number. To install a specific build from the cache, use the
+<code>hash</code> argument. Find the build in
+<code>rcommons::cache_catalog()</code> and substitute its hash for
+<code>9f7bf1</code> below. The printed table shows the first six
+characters. A prefix must identify a single build. For a script, use the
+full 64-character value from the <code>hash</code> column.</p>
 <table>
 <colgroup>
 <col width="50%" />
@@ -596,18 +576,22 @@ original versions matter.</p>
 <td align="left"><code>rcommons::install(&quot;dplyr@1.2.1&quot;)</code></td>
 </tr>
 <tr class="even">
+<td align="left">Install a specific cached build by hash</td>
+<td align="left"><code>rcommons::install(&quot;dplyr&quot;, hash = &quot;9f7bf1&quot;, mode = &quot;cache&quot;)</code></td>
+</tr>
+<tr class="odd">
 <td align="left">Use only packages already cached</td>
 <td align="left"><code>rcommons::install(&quot;dplyr&quot;, mode = &quot;cache&quot;)</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">Refresh current packages from the cache</td>
 <td align="left"><code>rcommons::restore(&quot;new&quot;)</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">Also check repositories for updates</td>
 <td align="left"><code>rcommons::restore(&quot;new&quot;, upgrade = TRUE)</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">Return to the previous library selection</td>
 <td align="left"><code>rcommons::rollback()</code></td>
 </tr>
@@ -615,7 +599,8 @@ original versions matter.</p>
 </table>
 <p>Each successful update creates a saved library selection called a
 <strong>generation</strong>. Rollback uses the preceding selection. Your
-scripts and data stay where they are.</p>
+scripts and data stay where they are. If you changed a package that is
+already loaded, restart R before continuing your analysis.</p>
 </div>
 <div id="if-something-goes-wrong" class="section level2">
 <h2>If something goes wrong</h2>
@@ -642,11 +627,11 @@ command.</p>
 <p>Run these checks in the affected session. The first checks whether
 the managed startup block finished. The second checks whether it found
 and activated a project.</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>s <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">startup_status</span>(<span class="at">verbose =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>s<span class="sc">$</span>profile_completed</span>
-<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
-<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="sc">!</span><span class="fu">is.null</span>(s<span class="sc">$</span>active_project)</span>
-<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>s <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">startup_status</span>(<span class="at">verbose =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>s<span class="sc">$</span>profile_completed</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="sc">!</span><span class="fu">is.null</span>(s<span class="sc">$</span>active_project)</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <p>Outside a project, <code>TRUE</code> followed by <code>FALSE</code>
 is normal. If startup was not observed, the first value can be
 <code>NA</code>. A <code>.Rprofile</code> in R’s starting directory
@@ -666,19 +651,25 @@ return you to the project root after the console command finishes. Use
 cannot prevent file deletion or control commands inside a running
 script.</p>
 </div>
-<div id="shared-and-personal-packages" class="section level3">
+<div id="shared" class="section level3">
 <h3>Shared and personal packages</h3>
 <p>In the <a href="setup-group.html">group example</a>, an ordinary
 member sees the following after the owner shares
 <code>crayon</code>.</p>
-<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">group_status</span>()<span class="sc">$</span>cache_policy</span>
-<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a><span class="co">#&gt; [1] &quot;hybrid&quot;</span></span>
-<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a><span class="st">&quot;crayon&quot;</span> <span class="sc">%in%</span> rcommons<span class="sc">::</span><span class="fu">cache_catalog</span>(<span class="at">scope =</span> <span class="st">&quot;shared&quot;</span>)<span class="sc">$</span>package</span>
-<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
-<p>With the hybrid policy, new installations go into your private cache.
-If a colleague cannot restore your catalog, check whether the required
-build is available only to you. Ask the group owner about sharing
-it.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">group_status</span>()<span class="sc">$</span>cache_policy</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="co">#&gt; [1] &quot;hybrid&quot;</span></span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="st">&quot;crayon&quot;</span> <span class="sc">%in%</span> rcommons<span class="sc">::</span><span class="fu">cache_catalog</span>(<span class="at">scope =</span> <span class="st">&quot;shared&quot;</span>)<span class="sc">$</span>package</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+<p>With the <code>&quot;hybrid&quot;</code> policy, you can use packages from both
+caches. New installations go into your personal cache. If a colleague
+cannot restore your catalog, check whether the required build is
+available only to you. Ask a publisher to help make it available to the
+lab.</p>
+<p>With the <code>&quot;shared&quot;</code> policy, new installations go into the
+laboratory cache. With the <code>&quot;readonly&quot;</code> policy, you can add
+packages already in the laboratory cache to your project library. A
+publisher must add any missing builds. In all three cases, you choose
+when to change your own project library.</p>
 </div>
 </div>
 
