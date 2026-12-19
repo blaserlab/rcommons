@@ -15,11 +15,12 @@ Project activation uses one generated startup block in either the user's
 created.** The same block works in interactive R, RStudio, and ordinary Rscript
 startup. This release does not implement a renv backend or Quarto integration.
 
-For groups without sudo, see [OSC setup](vignettes/setup.Rmd#osc). The owner runs `setup_group()` and members join through their home profiles.
-
 ## Which guide should I read?
 
-* [Setting up rcommons for one user or a lab](vignettes/setup.Rmd) covers installation, startup and cache permissions. In R use `vignette("setup", package = "rcommons")`.
+* [Personal setup](vignettes/setup-personal.Rmd) uses `setup_personal()` for one researcher.
+* [Group setup](vignettes/setup-group.Rmd) uses `setup_group()` for a shared server or cluster. Members join individually.
+* [Site setup](vignettes/setup-site.Rmd) uses `setup_site()` to prepare a site profile for review.
+* [Project templates](vignettes/templates.Rmd) shows how to create and share a standard layout.
 * [Using rcommons in RStudio](vignettes/getting-started.Rmd) covers daily work, linking packages and restoring a catalog. Use `vignette("getting-started", package = "rcommons")`.
 
 Use `verbose = TRUE` on any public function for operation details in scripts.
@@ -42,10 +43,10 @@ site library. `pak >= 0.11.2` is needed for repository installations and is
 optional for cache-only use. `type = "source"` above installs the distributed
 pure-R rcommons tarball; it does not set the policy for analysis packages.
 
-For a single user, add the managed block to the user profile once:
+For a single user, install in a dedicated tools library and enable startup once:
 
 ```r
-rcommons::write_profile("~/.Rprofile", overwrite = TRUE)
+rcommons::setup_personal()
 ```
 
 The writer preserves text outside its managed block and backs up an existing
@@ -490,7 +491,7 @@ Existing generations remain unchanged. Project copies can shadow site tools.
 
 ## 9018 cache consolidation
 
-See the [setup guide](vignettes/setup.Rmd) for offline
+See the [administration guide](inst/ADMINISTRATION.md) for offline
 `cache_consolidate()`, backups and per-user link repair. New cache entries
 contain the named package and its .rcommons metadata. Keep full build
 hashes in snapshots. Use `cache_verify()` for on-demand integrity checks.
@@ -500,14 +501,14 @@ hashes in snapshots. Use `cache_verify()` for on-demand integrity checks.
 After upgrading an existing cache, run `rcommons::cache_reindex(cache)`
 once as its owner, passing the cache root. On OSC use
 `rcommons::cache_reindex(rcommons::group_status()$shared_cache)`.
-New caches are indexed on publication. See the setup vignette for recovery,
+New caches are indexed on publication. See the administration guide for recovery,
 shared and personal cache scope, and the explicit content audit.
 
 ## Group policies in 9016
 
 Use `setup_group(root, cache_policy = "hybrid", publishers = "blas02")`
 for personal installs by default and direct shared publication by the owner.
-See the setup vignette for shared and readonly policies and permission setup.
+See [group setup](vignettes/setup-group.Rmd) for cache policies and permissions.
 Inspect both caches with `cache_catalog(scope = "all")`, preview personal
 promotion with `promote(dry_run = TRUE)` and enable optional stage timings
 with `options(rcommons.timing = TRUE)`.
@@ -535,4 +536,4 @@ runs. Paths containing `..`, absolute paths, terminals, and sessions
 that bypass the managed startup profile remain outside its protection.
 Use `rcommons::group_status()$guard_active` to check an interactive session.
 
-See the setup vignette for guard settings, compact identifiers and migration.
+See the administration guide for migration procedures.

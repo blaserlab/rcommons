@@ -28,7 +28,7 @@ Home, the filesystem root, the workspace root, private state, caches and tools
 receive built-in checks. Parents of protected trees are also reserved.}
 \item{verbose}{Print a brief profile or group message.}
 \item{root}{Trusted shared rcommons directory. Install the tools first under
-\code{tools/R-major.minor} as described in the setup vignette.}
+\code{tools/R-major.minor} as described in the group setup vignette.}
 \item{personal_cache}{Legacy argument. TRUE selects hybrid and FALSE selects readonly.
 Do not combine with an explicit cache policy.}
 \item{cache_policy}{Hybrid reads shared then personal and writes privately.
@@ -51,7 +51,7 @@ in a separate R process before replacement. Existing profiles are backed up.
 A conflicting managed block must be removed manually first.
 Leaving removes only the group block and keeps caches and project libraries.
 Restart R after joining or leaving. Local startup profiles may take precedence.
-Use \code{R --vanilla} for recovery. See \code{vignette("setup", package="rcommons")}.
+Use \code{R --vanilla} for recovery. See \code{vignette("setup-group", package="rcommons")}.
 }
 \value{
 Setup invisibly returns a read-only configuration. Joining and leaving

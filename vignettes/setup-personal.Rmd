@@ -1,0 +1,109 @@
+---
+title: "Personal setup for rcommons"
+author: "Brad Blaser"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{Personal setup for rcommons}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+Use this guide when you manage your own packages. If your lab already
+provides rcommons, [join the group](setup-group.html#join) instead.
+For a centrally managed installation, see [site setup](setup-site.html).
+
+## What changes when R starts?
+
+`~/.Rprofile` is a text file of R commands in your home directory.
+R normally runs it before you see the console. `setup_personal()` adds
+a marked section that tells R where to find rcommons and how to start it.
+You run setup once. R runs the section at each normal startup.
+
+When you open a study, rcommons looks in the starting directory and its
+parents for a `.Rproj` file or `.rcommons` marker. It puts your library
+for that study first on `.libPaths()`, the list of directories R searches
+for packages. Outside a project the settings can load without activating
+a library. A `.Rprofile` in the starting directory takes precedence over
+the home file. rcommons does not create a profile in each project.
+
+## 1. Install the tools
+
+If the current rcommons is already installed in a dedicated tools library
+and visible in R, go to step 2.
+
+Start `R --vanilla` in a directory containing one rcommons source tarball.
+This skips existing startup code during installation. Use R 4.1.3 or later
+and the R version you will use for analysis. If you have a source checkout,
+make the tarball first with `R CMD build .` from its root.
+
+```r
+root <- "~/.rcommons"
+lib <- file.path(path.expand(root), "tools", paste0("R-", getRversion()[1, 1:2]))
+dir.create(lib, recursive = TRUE, showWarnings = FALSE, mode = "2750")
+.libPaths(c(lib, .Library), include.site = FALSE)
+archive <- list.files(pattern = "^rcommons_[0-9.]+[.]tar[.]gz$")
+stopifnot(length(archive) == 1L)
+install.packages(c("digest", "filelock", "fs", "pak", "rstudioapi"),
+                 lib = lib, repos = "https://cloud.r-project.org")
+install.packages(archive, lib = lib, repos = NULL, type = "source")
+all(c("rcommons", "digest", "filelock", "fs", "pak", "rstudioapi") %in%
+    rownames(installed.packages(lib.loc = lib))) &&
+  packageVersion("pak", lib.loc = lib) >= "0.11.2" &&
+  packageVersion("rstudioapi", lib.loc = lib) >= "0.13"
+#> [1] TRUE
+```
+
+If the check fails, review installation warnings and use an approved
+repository containing the required versions. Keep this library for
+management tools. Analysis packages go in project libraries.
+
+## 2. Enable automatic startup
+
+In the same session, run the following.
+
+```r
+profile <- rcommons::setup_personal()
+basename(profile)
+#> [1] ".Rprofile"
+```
+
+If you already have `~/.Rprofile`, the first call stops without changing it.
+Review the file. To keep your own code and add or update the managed
+section, use `rcommons::setup_personal(overwrite = TRUE)`. A changed
+file is backed up. If you previously chose custom cache or library paths,
+pass them again. Group members should use the group guide.
+
+## 3. Check a project
+
+Quit and restart R **without** `--vanilla`. Use a new directory name.
+This creates a project without requiring Git or a package download.
+
+```r
+rcommons::init("~/workspace/counts-demo", git = FALSE, open = FALSE,
+               activate = FALSE, verbose = FALSE)
+file.exists("~/workspace/counts-demo/counts-demo.Rproj")
+#> [1] TRUE
+```
+
+Open the new `.Rproj` in RStudio, or start R normally in the new directory.
+Use this check **after reopening** to verify automatic activation.
+
+```r
+s <- rcommons::startup_status(verbose = FALSE)
+s$profile_completed
+#> [1] TRUE
+basename(s$active_project)
+#> [1] "counts-demo"
+identical(.libPaths()[1], s$project_library)
+#> [1] TRUE
+```
+
+If the first result is `TRUE` but the project is missing, check `getwd()`.
+If the profile did not run, check `Sys.getenv("R_PROFILE_USER")` and look
+for a local `.Rprofile`. To repair a startup error, start `R --vanilla`
+and inspect the home profile or restore its backup.
+
+Continue with [Using rcommons in RStudio](getting-started.html).

@@ -1,0 +1,136 @@
+---
+title: "Group setup for rcommons"
+author: "Brad Blaser"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{Group setup for rcommons}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+Use this guide for a lab on a Unix server or cluster. One owner maintains
+the tools and a shared cache of installed packages. Each person gets a
+private library for each analysis. **If the owner already sent you a
+setup script, skip to [Join the group](#join).** No administrator access
+is required.
+
+## How members get the group settings
+
+`~/.Rprofile` is a file of R commands that runs at startup. Joining
+adds a short instruction to your home file that loads the group's
+`config/Rprofile.R`. This loader picks the tools and settings for your
+R version. The owner can update group settings centrally. Members get
+them when they restart R.
+
+R normally reads just one user profile. A `.Rprofile` in the directory
+where R starts takes precedence over the home file, so the group loader
+may be skipped. Inside a project, rcommons puts your own library first in
+R's package search path. Opening a colleague's project does not adopt
+their catalog or change their library.
+
+## 1. Owner only — install the tools
+
+Choose a persistent, absolute path visible on login and compute nodes.
+Replace `/shared/lab/rcommons` throughout. Use an owner-controlled
+parent with the correct Unix group and setgid inheritance. Set
+`umask 0027` in the shell before starting R. Check that members can
+read files and traverse directories but cannot replace the tools, cache
+root or startup code. Use a filesystem supporting locks and symlinks.
+
+Start `R --vanilla` in a directory containing one rcommons source tarball.
+This skips existing startup code during installation. Use R 4.1.3 or later
+and the R version you will use for analysis. If you have a source checkout,
+make the tarball first with `R CMD build .` from its root.
+
+```r
+root <- "/shared/lab/rcommons"
+lib <- file.path(path.expand(root), "tools", paste0("R-", getRversion()[1, 1:2]))
+dir.create(lib, recursive = TRUE, showWarnings = FALSE, mode = "2750")
+.libPaths(c(lib, .Library), include.site = FALSE)
+archive <- list.files(pattern = "^rcommons_[0-9.]+[.]tar[.]gz$")
+stopifnot(length(archive) == 1L)
+install.packages(c("digest", "filelock", "fs", "pak", "rstudioapi"),
+                 lib = lib, repos = "https://cloud.r-project.org")
+install.packages(archive, lib = lib, repos = NULL, type = "source")
+all(c("rcommons", "digest", "filelock", "fs", "pak", "rstudioapi") %in%
+    rownames(installed.packages(lib.loc = lib))) &&
+  packageVersion("pak", lib.loc = lib) >= "0.11.2" &&
+  packageVersion("rstudioapi", lib.loc = lib) >= "0.13"
+#> [1] TRUE
+```
+
+If the check fails, review installation warnings and use an approved
+repository containing the required versions. Keep this library for
+management tools. Analysis packages go in project libraries.
+
+## 2. Owner only — prepare the group
+
+Run this in the same session for each supported R major/minor version.
+
+```r
+owner <- unname(Sys.info()[["user"]])
+rcommons::setup_group(root, publishers = owner)
+file.exists(file.path(root, c("config/Rprofile.R", "bootstrap/setup_user.R")))
+#> [1] TRUE TRUE
+```
+
+The first file loads group settings. Give members the full path to the
+second file. The owner must also join. The default `hybrid` policy lets
+members use shared packages and install missing ones privately. The
+named owner installs into the shared cache. Naming a publisher does
+not grant Unix permissions. Use `cache_policy = "readonly"` if members
+should only select cached packages.
+
+## 3. Join the group {#join}
+
+Each user runs the owner's script once in `R --vanilla`. Review it first.
+It tests the proposed home profile in another R process and backs up an
+existing profile before changing it.
+
+```r
+source("/shared/lab/rcommons/bootstrap/setup_user.R")
+any(readLines("~/.Rprofile") == "# rcommons group membership")
+#> [1] TRUE
+```
+
+Restart R normally. Check that startup loaded the shared settings.
+
+```r
+g <- rcommons::group_status()
+c(active = g$active, readable = g$shared_readable)
+#>   active readable
+#>     TRUE     TRUE
+g$cache_policy
+#> [1] "hybrid"
+```
+
+The owner should see `"shared"`. If `active` is false, check for a local
+profile and confirm that the group supports your R version. If R fails
+to start, use `R --vanilla` to inspect the home profile and check access
+to the shared directory. To leave a working group, run
+`rcommons::leave_group()` and restart. Your project files remain in place.
+
+## 4. Verify a shared package
+
+The owner runs this first in a new project. A second user then runs
+the same example in their own home directory with `mode = "cache"`.
+This checks that a member can use the owner's build offline.
+
+```r
+p <- "~/workspace/counts-demo"
+rcommons::init(p, packages = character(), template = NULL, git = FALSE,
+               activate = TRUE, open = FALSE, verbose = FALSE)
+rcommons::install("crayon", project = p, mode = "auto", verbose = FALSE)
+x <- subset(rcommons::catalog(project = p), package == "crayon")
+nrow(x) == 1L && x$cache == rcommons::group_status()$shared_cache
+#> [1] TRUE
+```
+
+Compare `x$hash` across accounts. The hashes should agree and the
+private paths in `.libPaths()[1]` should differ. If the member cannot
+find the package, compare `g$runtime` and check read permissions on
+the installed files. Continue with [daily use](getting-started.html) or
+[set a group template](templates.html).

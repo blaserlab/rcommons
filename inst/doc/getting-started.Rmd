@@ -11,81 +11,60 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-Use this guide for **day-to-day work** after rcommons is installed.
-If you're preparing a personal installation or a lab server, start with
-[Setting up rcommons for one user or a lab](setup.html) or run
-`vignette("setup", package = "rcommons")`.
+Suppose you and a colleague are analyzing blood counts. You want to try
+a newer plotting package without changing the library your colleague uses
+to regenerate a figure. In rcommons, each of you has a private library
+for this project. You can share installed packages through a cache and
+exchange exact package selections through Git.
 
-**Returning to an existing project?** Open its `.Rproj` file and start work.
-With startup configured, rcommons selects your project library automatically.
-You can switch Git branches without changing your installed packages.
-There is no catalog question to answer when you open the project.
+If you are setting up rcommons, choose the guide for
+[personal use](setup-personal.html), [a research group](setup-group.html)
+or [a managed site](setup-site.html). Lines starting with `#>` show
+expected results. The examples omit installation progress.
 
-**Starting a new analysis?** The examples below follow a project called
-`blood_counts`. Run the commands you need in the RStudio console.
-The restore examples are separate choices. Each can change your library.
+## What happens when you open a project?
 
-## Existing projects after a 9018 group upgrade
+R runs startup code before you enter a command. In a personal installation,
+`~/.Rprofile` loads your settings. In a group, that file loads the lab's
+settings for your R version. An administrator can instead enable rcommons
+for everyone through `Rprofile.site`, which runs before the user profile.
 
-If you used the group cache before consolidation, wait for the owner to
-finish. Run the supplied member repair utility from a terminal with the
-same R version before opening an existing project. It previews by default
-when invoked with `preview`. Use `apply` to repair your private libraries.
-New members can skip this step.
-
-Project libraries still use symlinks. Each points directly to a named
-package directory under the compact build identifier. The old extra
-`package` symlink inside a build is gone. To inspect your current selection,
-run the following after restarting.
-
-```r
-x <- rcommons::catalog()
-head(x[c("package", "version", "hash", "link_mode")])
-stopifnot(all(dir.exists(x$path)))
-```
-
-## Working inside a protected session
-
-On PAS2413, opening interactive R outside a project takes you to your own
-`~/workspace/baseproject`. The first start initializes it from the cache.
-Use it for exploratory work. Open a named project for an analysis.
-When RStudio's API is available and no project is open, rcommons requests
-that RStudio open the fallback project. If the window still shows no
-project, use **File → Open Project** to select its `.Rproj`.
-
-The prompt shows the project and, when available, its Git branch, for
-example `[ test8 | main ] >`. Check `getwd()` before deleting files.
-Subdirectories are allowed. If you leave the active project with
-`setwd()`, the guard returns to its root after the console task completes.
-Use **Open Project** to switch, or call `rcommons::activate(path)` for an
-initialized project in plain R. A new session is safest when package
-versions differ.
-
-**This guard cannot prevent deletion.** Code within one expression or
-sourced script can change directory and delete files before the callback
-runs. Paths containing `..`, absolute paths, terminals, and sessions
-that bypass the managed startup profile remain outside its protection.
-Use `rcommons::group_status()$guard_active` to check an interactive session.
+rcommons looks for a `.Rproj` file or `.rcommons` marker in the starting
+directory or its parents. It puts your project library first on
+`.libPaths()`. When you call `library(dplyr)`, R looks there first.
+The first time you open a colleague's project, the default setup creates
+your own library from compatible cached builds. Later starts reuse your
+selection. Opening the project does not download packages or restore a
+colleague's catalog. Switching Git branches leaves the selection in place.
 
 ## Start a project
 
-If your administrator configured rcommons or you ran the personal installer,
-restart R once after setup. Check which version RStudio sees.
+Create a dedicated directory for this analysis. If you want to start
+without a group template, pass `template = NULL`. The example assumes
+Git is installed and uses the default project filename.
 
 ```r
-packageVersion("rcommons")
+rcommons::init("~/workspace/blood_counts", activate = FALSE, open = FALSE)
+file.exists("~/workspace/blood_counts/blood_counts.Rproj")
+#> [1] TRUE
 ```
 
-If R cannot find the package, see [Check your setup](#setup) below.
-Create a project in a dedicated subdirectory.
+The example leaves your current session open so you can check the
+new file. Use **File → Open Project** and choose the new `.Rproj`.
+For future analyses, omit both flags to request a project switch
+automatically in RStudio. In a terminal, start a fresh R session in the
+new directory. Check both the working directory and the active library.
 
 ```r
-rcommons::init("~/workspace/blood_counts")
+s <- rcommons::startup_status(verbose = FALSE)
+basename(s$active_project)
+#> [1] "blood_counts"
+identical(s$project_library, .libPaths()[1])
+#> [1] TRUE
 ```
 
-In an interactive RStudio session this asks RStudio to open the new project.
-If it stays in the old window, use **File → Open Project** and choose the
-`.Rproj` file inside `blood_counts`. Check `getwd()` before continuing.
+If no project name appears or you see the wrong one, [check startup](#setup)
+before installing packages.
 
 By default, a new project starts with compatible packages already available
 in the cache. An empty cache is fine. To start with an empty project library
@@ -96,75 +75,42 @@ For an existing analysis folder, open it in RStudio and run
 `rcommons::init()` once from its root. This sets up local Git if needed.
 Use `git = FALSE` to skip Git setup. Nothing is committed or pushed for you.
 
-### Start with your lab's template
+For a standard lab layout or an R data package, see
+[Creating and customizing Git templates](templates.html). Templates apply
+only when creating a new directory.
 
-With a group template configured, use a new directory for each example.
+## Install and use a package {#install}
 
-```r
-rcommons::init("~/workspace/new_study")
-rcommons::init("~/workspace/study.data", kind = "package",
-               template_args = list(title = "Study Data", news = TRUE))
-rcommons::init("~/workspace/plain", template = NULL)
-```
-
-To try edits directly, pass `template = "~/workspace/lab-templates"`.
-The template is applied once. Existing projects retain their files.
-See `vignette("templates", package = "rcommons")` for customization and Git revisions.
-
-## Install and use a package
-
-Suppose your analysis uses the tidyverse. Run this once in the project.
+Install the package you need from the console. By default, rcommons looks
+for a compatible cached build first. If none is available, it asks pak
+to install from configured sources when the cache policy permits it.
 
 ```r
-rcommons::install("tidyverse")
+rcommons::install("dplyr")
+"dplyr" %in% rcommons::catalog()$package
+#> [1] TRUE
 ```
 
-When it finishes, load packages in your analysis script as usual.
+Save the following as `counts.R` in your project. The example counts
+observations per subject in a dataset included with R. Keep the
+installation command in the console so rerunning the analysis leaves
+the library unchanged.
 
 ```r
 library(dplyr)
-
-starwars |>
-  count(species, sort = TRUE) |>
-  head()
+observations <- count(Indometh, Subject)
+nrow(observations)
+#> [1] 6
+unique(observations$n)
+#> [1] 11
 ```
 
-Keep the installation command out of the analysis script. Reopening the
-project tomorrow selects the same library. You only need to load the packages
-you want to use in that R session.
-
-### Why is there more work after pak finishes?
-
-There are two caches. **pak** can reuse downloaded archives. **rcommons**
-stores installed packages that projects can use directly. Even if pak says
-everything is cached, rcommons may still need to copy and check the installed
-files the first time.
-
-With `verbose = TRUE`, a progress line might look like this.
-
-```text
-Caching [======          ] 38/100  17.2s  purrr
-```
-
-Here 38 packages have been processed and `purrr` is next. The time is for
-this stage. The bar measures packages, so a large package can take longer
-than several small ones together.
-
-| Stage | What is happening |
-|:--|:--|
-| Caching | Check installed files and store or reuse matching builds. |
-| Checking dependencies | Validate indexed requirements against the proposed library. |
-| Linking | Create the new library using links to the cache or copies if necessary. |
-| Saving | Save the library selection and update your catalog. |
-
-The counts can differ between stages. A completed cache bar alone does
-not mean the project switched libraries. Look for the final project path,
-the package receipt and any restart warning.
+You should see six subjects with eleven measurements each.
 
 ### Choose how to obtain a package
 
-Use `install()` for all three policies. Existing calls to `link()` should use
-`install(..., mode = "cache")`. The former `source` argument is retired.
+Choose one mode according to your goal. On a compute node without
+network access, prepare the cache in advance and use `"cache"`.
 
 | Mode | Behavior |
 |:--|:--|
@@ -172,76 +118,45 @@ Use `install()` for all three policies. Existing calls to `link()` should use
 | `"cache"` | Stay offline. Stop if the cache cannot satisfy the request. |
 | `"new"` | Ask pak for a fresh repository plan for the requested package. Matching installed content can still be reused. |
 
-```{r install-choices, eval=FALSE}
-rcommons::install("patchwork")
-rcommons::install("patchwork", mode = "new")
-rcommons::install("patchwork", mode = "new", upgrade = TRUE)
-rcommons::install("patchwork", mode = "cache", version = "1.3.2")
-rcommons::install(c("patchwork", "ggplot2"), version = c(patchwork = "1.3.2"))
-```
-
-Use `upgrade = TRUE` with `mode = "new"` if the newest release takes priority
-over binary preference. Use `type = "source"` for a deliberate source build.
-A specific version can also be written as `"patchwork@1.3.2"`.
-
-### Reuse the exact build from another project
-
-In the original project, obtain the full content hash from `catalog()`.
-Use the selected row in the other project, or supply its project path.
-
-```{r exact-build, eval=FALSE}
-row <- subset(rcommons::catalog(), package == "patchwork")
-stopifnot(nrow(row) == 1L)
-rcommons::install("patchwork", project = "~/workspace/test8",
-                  version = row$version, hash = row$hash, mode = "cache")
-```
-
-Printed catalog hash columns show six digits. Extract `row$hash` to see all
-64. A unique prefix of 6 to 64 hexadecimal digits also works, for example
-`rcommons::install("patchwork", hash = "9f7bf1", mode = "cache")` if that
-prefix identifies your build. Ambiguous prefixes require more digits.
-For scripts and reproducibility, use the complete value. The version and hash must agree. A hash identifies a single cached build
-and cannot be combined with a new build, source compilation or upgrade.
-Use named character vectors to pin a subset of requested names. Unnamed
-vectors must have one entry per package. Pins apply to package names.
-Explicit remote or local references specify their own sources.
-
-Each successful change commits a complete library generation. Existing
-compatible packages outside the requested dependency closure stay pinned.
-Use `dependencies = FALSE` to preserve all existing dependency builds.
-If a loaded package changes, restart R before using the new selection.
-
-### Control console output
-
-Every public function accepts `verbose`. Interactive installs show a short summary.
-Use `rcommons::install("patchwork", verbose = TRUE)` for the full receipt.
-Scripts can opt in. These settings affect progress messages.
-Warnings and errors still appear.
+For example, to check whether you could work offline, use the cache
+mode in the same project after installing `dplyr`.
 
 ```r
-rcommons::status(verbose = TRUE)
-options(rcommons.verbose = FALSE)  # quieter for this session
-rcommons::catalog(verbose = TRUE)  # override for one call
-options(rcommons.verbose = NULL)   # restore the default
+rcommons::install("dplyr", mode = "cache")
+x <- subset(rcommons::status(), package == "dplyr")
+x$present
+#> [1] TRUE
+x$loaded
+#> [1] TRUE
 ```
 
-### Check which version you are using
+`present` means the package is available in the library. `loaded` is
+true if you ran the analysis in this session. It can be false immediately
+after reopening the project. If an install changes a loaded package,
+restart R before using the new version.
+
+### Reuse one exact build
+
+A version number can refer to more than one installed build. If another
+initialized project needs this specific build, use its full content hash.
+Replace the destination with your second project path. The last line
+checks the selection without switching projects.
 
 ```r
-x <- rcommons::status()
-x[x$package == "dplyr", c("package", "version", "present", "loaded")]
+dest <- "~/workspace/counts_validation"
+row <- subset(rcommons::catalog(), package == "dplyr")
+rcommons::install("dplyr", project = dest, mode = "cache",
+                  version = row$version, hash = row$hash)
+other <- subset(rcommons::catalog(project = dest), package == "dplyr")
+identical(row$hash, other$hash)
+#> [1] TRUE
 ```
-
-`present` means the package is in the project library. `loaded` means its
-namespace is already in memory. If rcommons reports a restart is required,
-choose **Session → Restart R** before continuing the analysis. Then check
-`packageVersion("dplyr")`.
 
 ## Share an analysis with a colleague
 
-Imagine you and Shelby each have a checkout of the same repository.
+Suppose you and Sam each have a checkout of the same repository.
 You share the code through Git. Each of you has a separate project library.
-Installing a package in your checkout leaves Shelby's library alone.
+Installing a package in your checkout leaves Sam's library alone.
 
 After a successful library change, rcommons writes your package list under
 `library_catalogs/`. You can commit the TSV files with the code. The local
@@ -257,18 +172,22 @@ If you see `[ main ] >` in the console, `main` is the current Git branch.
 
 ### Reproduce a colleague's environment
 
-If a script works for Shelby and fails for you, first find the user name
-in `rcommons::catalogs()`. Then use that name to adopt her selection.
+If a script works for Sam and fails for you, first find the user name
+in `rcommons::catalogs()`. Sam must have committed the catalog and you
+must have pulled that commit. Substitute the actual login for `sam`.
+**Restoring replaces your current selection by default.**
 
 ```r
-rcommons::restore("shelby")
+rcommons::restore("sam")
+"dplyr" %in% rcommons::catalog()$package
+#> [1] TRUE
 ```
 
-**Restore replaces your selected package set by default.** An exact restore
-needs a compatible R environment and access to the recorded builds in the
+The check assumes Sam's catalog includes `dplyr`. A successful restore
+selects the entire recorded package set. An exact restore needs a compatible R environment and access to the recorded builds in the
 cache. A catalog contains identifiers, so sharing the file alone cannot supply
 the installed packages. If you need a previous commit, use
-`rcommons::restore("shelby", ref = "HEAD~5")`.
+`rcommons::restore("sam", ref = "HEAD~5")`.
 
 If the original builds are unavailable, `rebuild = TRUE` requests a new build
 from recorded sources where possible. Validate the analysis again because
@@ -279,7 +198,9 @@ the resulting files may differ.
 Save the scripts and reports, then run a fresh scan before sharing.
 
 ```r
-rcommons::scan_dependencies(full = TRUE)
+needed <- rcommons::scan_dependencies(full = TRUE)
+"dplyr" %in% needed$package
+#> [1] TRUE
 ```
 
 Review `library_catalogs/required_packages.tsv`. The scan looks for package
@@ -288,7 +209,7 @@ code constructs a package name at runtime, add it to `required_packages.txt`
 at the project root, one name per line. Run the scan again and commit both
 files if you used the manual list.
 
-In a fresh checkout with the analysis code, a collaborator can run
+After initializing a fresh checkout, a collaborator can run
 `rcommons::restore("minimal")`. It scans the code and installs the detected
 packages and their required dependencies. This is useful for getting started.
 Use an exact catalog restore when the original versions matter.
@@ -330,62 +251,47 @@ running either command.
 
 ## Check your setup {#setup}
 
-Run these commands **inside the RStudio session you use for analysis**.
-A terminal on the same server may run a different R installation.
+Run these checks in the affected session. The first checks whether the
+managed startup block finished. The second checks whether it found and
+activated a project.
 
 ```r
-R.version.string
-.libPaths()
-find.package("rcommons", quiet = TRUE)
+s <- rcommons::startup_status(verbose = FALSE)
+s$profile_completed
+#> [1] TRUE
+!is.null(s$active_project)
+#> [1] TRUE
 ```
 
-If the last command returns `character(0)`, run your site's installer in
-that session or ask the administrator where the management library is.
-If rcommons is available, inspect the startup configuration.
+Outside a project, `TRUE` followed by `FALSE` is normal. If startup was
+not observed, the first value can be `NA`. A `.Rprofile` in R's starting
+directory normally takes precedence over `~/.Rprofile`. Check that file
+and `R_PROFILE_USER`. Batch jobs started with `--vanilla` skip both user
+and site profiles. If R cannot find rcommons, compare `R.home()` with
+the R installation used during setup.
+
+### Working outside a project
+
+Some groups enable an interactive project guard. Check
+`rcommons::group_status()` for the policy and fallback project. In
+enforcement mode, starting R outside a project can open the fallback
+directory. Leaving a project with `setwd()` can return you to the project
+root after the console command finishes. Use **File → Open Project** to
+switch projects. The guard cannot prevent file deletion or control
+commands inside a running script.
+
+### Shared and personal packages
+
+In the [group example](setup-group.html), an ordinary member sees
+the following after the owner shares `crayon`.
 
 ```r
-rcommons::startup_status()
+rcommons::group_status()$cache_policy
+#> [1] "hybrid"
+"crayon" %in% rcommons::cache_catalog(scope = "shared")$package
+#> [1] TRUE
 ```
 
-Check the project path, library and cache. A project-specific `.Rprofile`
-can prevent R from reading your home profile. If you need to activate the
-current initialized project for this session, run `rcommons::activate()`.
-
-For a manual installation without a managed startup profile, see
-`?rcommons::write_profile`. If you already used the personal installer or
-your site manages startup, keep its configuration.
-
-## Shared and personal packages
-
-In group sessions check `rcommons::group_status()$cache_policy`.
-With shared publication, ordinary `install()` writes new builds directly
-to the group cache. Hybrid writes privately. Readonly can use cached packages.
-A project keeps its own selection until you change it.
-
-```{r cache-scopes, eval=FALSE}
-rcommons::group_status()
-table(rcommons::cache_catalog(scope = "all")$cache)
-rcommons::cache_catalog(scope = "personal")
-rcommons::cache_catalog(scope = "shared")
-```
-
-The default catalog shows one row per effective build. The all view
-retains both locations of a duplicate. An authorized publisher can copy
-trusted personal builds and their dependencies without changing existing
-projects. Review the plan first. Omit the package names to consider all
-personal versions. Keep the personal copies for older project generations.
-
-```{r publish, eval=FALSE}
-rcommons::promote("ggrepel", dry_run = TRUE)
-rcommons::promote("ggrepel")
-rcommons::promote(dry_run = TRUE)
-```
-
-To measure an operation, turn on stage timing. Some timings include
-nested work, so avoid summing them.
-
-```{r timing, eval=FALSE}
-options(rcommons.timing = TRUE)
-rcommons::install("ggrepel", verbose = TRUE)
-options(rcommons.timing = NULL)
-```
+With the hybrid policy, new installations go into your private cache.
+If a colleague cannot restore your catalog, check whether the required
+build is available only to you. Ask the group owner about sharing it.

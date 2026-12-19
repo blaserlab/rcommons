@@ -1,0 +1,120 @@
+---
+title: "Site setup for rcommons"
+author: "Brad Blaser"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{Site setup for rcommons}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+Use this guide if you administer an R installation for multiple users.
+This example gives analysts read access to a centrally maintained cache.
+For an opt-in lab installation, use [group setup](setup-group.html).
+
+## How site startup works
+
+`Rprofile.site` contains R code that runs for everyone using that R
+installation. R reads it before the user profile, normally `.Rprofile`
+in the starting directory or, if absent, `~/.Rprofile`. A local profile
+can override library paths set by the site. Users do not need a second
+rcommons setup in their home files.
+
+The site block loads rcommons, looks for a project in the starting
+directory or its parents and puts the user's project library first on
+`.libPaths()`. Each user selects packages independently. The site supplies
+the installed builds. Only trusted administrators should have write
+access to the cache, startup code, tools and parent directories.
+
+## 1. Install the tools
+
+Replace `/srv/rcommons` with a persistent directory that users can read
+and traverse. Use a separate root for incompatible platforms. Run the
+following as the maintainer, with permissions appropriate for all readers.
+
+Start `R --vanilla` in a directory containing one rcommons source tarball.
+This skips existing startup code during installation. Use R 4.1.3 or later
+and the R version you will use for analysis. If you have a source checkout,
+make the tarball first with `R CMD build .` from its root.
+
+```r
+root <- "/srv/rcommons"
+lib <- file.path(path.expand(root), "tools", paste0("R-", getRversion()[1, 1:2]))
+dir.create(lib, recursive = TRUE, showWarnings = FALSE, mode = "2750")
+.libPaths(c(lib, .Library), include.site = FALSE)
+archive <- list.files(pattern = "^rcommons_[0-9.]+[.]tar[.]gz$")
+stopifnot(length(archive) == 1L)
+install.packages(c("digest", "filelock", "fs", "pak", "rstudioapi"),
+                 lib = lib, repos = "https://cloud.r-project.org")
+install.packages(archive, lib = lib, repos = NULL, type = "source")
+all(c("rcommons", "digest", "filelock", "fs", "pak", "rstudioapi") %in%
+    rownames(installed.packages(lib.loc = lib))) &&
+  packageVersion("pak", lib.loc = lib) >= "0.11.2" &&
+  packageVersion("rstudioapi", lib.loc = lib) >= "0.13"
+#> [1] TRUE
+```
+
+If the check fails, review installation warnings and use an approved
+repository containing the required versions. Keep this library for
+management tools. Analysis packages go in project libraries.
+
+## 2. Seed the cache and prepare startup
+
+In the same session, import a small package built with the target R.
+When importing larger packages include their required dependencies.
+
+```r
+shared <- file.path(root, "cache")
+dir.create(shared, showWarnings = FALSE)
+build <- tempfile()
+dir.create(build)
+install.packages("crayon", lib = build, repos = "https://cloud.r-project.org")
+rcommons::cache_import(build, packages = "crayon", config = list(cache = shared))
+proposal <- rcommons::setup_site(shared)
+basename(proposal)
+#> [1] "Rprofile.site.proposed"
+```
+
+This writes a proposal in the current directory. The live site profile
+is unchanged. Review the block and merge it into a test copy of your
+existing site profile. Make the tools library visible to readers, for
+example through `R_LIBS_SITE`. Check permissions from an ordinary account.
+
+## 3. Test before deployment
+
+In a terminal as a test user, point `R_PROFILE` at that merged copy for
+one session. Replace the example path with the actual file.
+
+```bash
+R_PROFILE=/srv/rcommons/Rprofile.site.test R --no-init-file
+```
+
+`--no-init-file` skips the user's own `.Rprofile`, isolating the site
+settings. `--vanilla` would skip the site profile too. In R, run the check
+below in a fresh directory.
+
+```r
+s <- rcommons::startup_status(verbose = FALSE)
+s$profile_completed
+#> [1] TRUE
+p <- "~/workspace/counts-demo"
+rcommons::init(p, packages = character(), git = FALSE, open = FALSE,
+               activate = TRUE, verbose = FALSE)
+rcommons::install("crayon", project = p, mode = "cache", verbose = FALSE)
+"crayon" %in% rcommons::catalog(project = p)$package
+#> [1] TRUE
+```
+
+Repeat with a second account. Both should see the same package hash
+and different `.libPaths()[1]` values. Test again with normal user
+profiles enabled. If the results change, check for later changes to
+`.libPaths()` or a duplicate rcommons startup block in a user profile.
+
+Back up the live profile before deploying the reviewed copy. By default
+the target is `file.path(R.home("etc"), "Rprofile.site")`. Check for
+a site-specific `R_PROFILE` override. If startup fails, launch
+`R --vanilla` and restore the backup. Direct analysts to the
+[day-to-day guide](getting-started.html).
