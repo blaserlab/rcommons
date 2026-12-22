@@ -5,6 +5,28 @@ rc_policy <- function(policy, publishers, login = unname(Sys.info()[["user"]])) 
   if (login %in% publishers) "shared" else policy
 }
 
+# Apply the reader's policy before commons_config() resolves user defaults.
+rc_apply_cache_policy <- function(args, effective) {
+  args$write_cache <- FALSE
+  if (effective == "hybrid") {
+    private <- path.expand("~/.rcommons/cache")
+    if (!dir.exists(private) &&
+        !dir.create(private, recursive = TRUE, mode = "0700") && !dir.exists(private))
+      stop("Cannot create ", private)
+    if (file.access(private, 3L) != 0L) stop("Cannot write ", private)
+    if (rc_normalize(private) %in% rc_normalize(args$cache))
+      stop("Hybrid mode requires a separate personal cache.")
+    args$cache <- c(args$cache, private)
+    args$write_cache <- private
+  } else if (effective == "shared") {
+    args$write_cache <- args$cache[[1L]]
+    args$lock_timeout <- 120000
+    if (!rc_can_publish(args$write_cache, commons_config(verbose = FALSE)$runtime))
+      stop("Shared publication unavailable. Ask the cache administrator to check permissions.")
+  }
+  args
+}
+
 rc_can_publish <- function(cache, runtime) {
   ns <- file.path(cache, runtime)
   if (!dir.exists(ns)) return(unname(file.access(cache, 3L) == 0L))

@@ -111,10 +111,38 @@ basename(proposal)
 ```
 
 `setup_site()` writes R code to a file in your working directory.
-It leaves the running installation alone. The proposed code gives
-users read-only access to the cache through rcommons. They can add a
-cached package to their own project library. If a package is missing
-from the cache, a maintainer must add it.
+It leaves the running installation alone. By default, everyone can add
+cached packages to a project library. A maintainer must add missing
+builds to the site cache.
+
+### Choose who can add packages
+
+Suppose you want to add packages from your normal R session while
+investigators use only approved builds. Generate this proposal instead
+of the one above. Use the login you will publish under.
+
+```r
+owner <- unname(Sys.info()[["user"]])
+proposal <- rcommons::setup_site(shared, publishers = owner,
+                                 path = "Rprofile.site.publishers")
+```
+
+At each startup rcommons checks the login against `publishers`. Listed
+users get `"shared"`. Everyone else uses `cache_policy`, just as in
+[group setup](setup-group.html).
+
+| Site policy | Where can other users install missing builds? |
+|:--|:--|
+| `"readonly"` (site default) | A publisher must add them to the site cache. |
+| `"hybrid"` (group default) | In their own `~/.rcommons/cache`. R searches the site cache first. |
+| `"shared"` | In the site cache. Every user needs write access. |
+
+For example, add `cache_policy = "hybrid"` to the second call to let
+investigators try new packages privately. Keep the tools and profile
+protected. Grant publishers write access to the cache for this R runtime,
+including its staging directory, metadata and lock file. Listing a login
+does not change filesystem permissions. If the shared cache is unwritable,
+startup reports a publication error for users assigned `"shared"`.
 
 Review the proposed code and merge it into a **copy** of your current
 site profile. If you have no existing profile, use the proposal as
@@ -146,6 +174,11 @@ rcommons::install("crayon", project = p, mode = "cache")
 "crayon" %in% rcommons::catalog(project = p)$package
 #> [1] TRUE
 ```
+
+If you designated publishers, repeat the startup test under a publisher
+login. Inspect `getOption("rcommons.config")$write_cache` in each session.
+Expect the site cache for the publisher, a personal path for a hybrid
+user and `character(0)` for a read-only user.
 
 Quit R and start it again from the new project directory. This time,
 allow R to read the user's `.Rprofile` as well.

@@ -17,14 +17,28 @@ setup_personal <- function(overwrite = FALSE, repos = NULL, cache = NULL,
 }
 
 setup_site <- function(cache, path = "Rprofile.site.proposed", repos = NULL,
-                       overwrite = FALSE, verbose = interactive()) {
+                       overwrite = FALSE, verbose = interactive(),
+                       cache_policy = c("readonly", "hybrid", "shared"),
+                       publishers = character()) {
+  cache_policy <- match.arg(cache_policy)
+  rc_policy(cache_policy, publishers)
   verbose <- rc_scalar_flag(verbose, "verbose")
   cache <- rc_normalize(rc_scalar_text(cache, "cache"), mustWork = TRUE)
   if (!dir.exists(cache) || file.access(cache, 5L) != 0L)
     stop("Supply a readable shared cache directory.")
   cfg <- commons_config(site_library = rc_tools_library(), cache = cache,
                         write_cache = FALSE, repos = repos, verbose = FALSE)
-  result <- write_profile(path, config = cfg, overwrite = overwrite, verbose = FALSE)
+  path <- rc_normalize(rc_scalar_text(path, "path"))
+  overwrite <- rc_scalar_flag(overwrite, "overwrite")
+  policy <- c(
+    paste0('    .rcommons_default <- "', cache_policy, '"'),
+    paste0("    .rcommons_publishers <- ",
+           paste(utils::capture.output(dput(unname(publishers))), collapse = "\n")),
+    '    .rcommons_effective <- get("rc_policy", .rcommons_ns)(.rcommons_default, .rcommons_publishers)',
+    '    .rcommons_args <- get("rc_apply_cache_policy", .rcommons_ns)(.rcommons_args, .rcommons_effective)'
+  )
+  block <- rc_profile_lines(cfg, policy_lines = policy)
+  result <- rc_profile_save(path, block, overwrite, verbose = FALSE)
   if (verbose)
     message("Review the site startup block in ", result, " before deployment.")
   invisible(result)

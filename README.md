@@ -101,9 +101,15 @@ That depends on where you installed it. In a group installation, run
 
 | Policy | Where does rcommons look? | Where do new builds go? |
 |:--|:--|:--|
-| `"hybrid"` (default) | Laboratory and personal caches | Your personal cache |
+| `"hybrid"` (group default) | Laboratory and personal caches | Your personal cache |
 | `"shared"` | Laboratory cache | The laboratory cache |
-| `"readonly"` | Laboratory cache | A publisher must add missing builds. |
+| `"readonly"` (site default) | Laboratory cache | A publisher must add missing builds. |
+
+Both `setup_site()` and `setup_group()` accept `cache_policy` and
+`publishers`. At startup, listed logins use `"shared"` and everyone else
+uses the selected policy. Publishers also need filesystem write access.
+To restrict publication to listed users, choose `"readonly"` or `"hybrid"`
+and grant write access only to those users.
 
 A package in your personal cache is available to your other projects.
 A package in the laboratory cache is also available to Sam. In either

@@ -10,7 +10,9 @@ setup_personal(overwrite = FALSE, repos = NULL, cache = NULL,
                library_root = NULL, verbose = interactive())
 
 setup_site(cache, path = "Rprofile.site.proposed", repos = NULL,
-           overwrite = FALSE, verbose = interactive())
+           overwrite = FALSE, verbose = interactive(),
+           cache_policy = c("readonly", "hybrid", "shared"),
+           publishers = character())
 }
 \arguments{
 \item{overwrite}{Allow a managed block to be added to or updated in an
@@ -21,6 +23,12 @@ by specifying them again.}
 cache directory that readers can access.}
 \item{library_root}{Optional location for private project libraries.}
 \item{verbose}{Print a message about the generated file.}
+\item{cache_policy}{Site default for logins outside \code{publishers}.
+\code{"readonly"} uses only cached builds. \code{"hybrid"} searches the shared
+cache first and installs missing builds in \file{~/.rcommons/cache}.
+\code{"shared"} directs all users to publish to the shared cache.}
+\item{publishers}{Login names assigned \code{"shared"} at startup.
+Grant filesystem write access separately.}
 \item{path}{Destination for the site profile. By default a proposal in
 the working directory.}
 }
@@ -28,8 +36,10 @@ the working directory.}
 Personal setup writes \file{~/.Rprofile}. It refuses a linked profile,
 a different \env{R_PROFILE_USER} target or an existing group membership.
 Restart R normally after setup. The default site proposal must be reviewed
-and deployed by an administrator. It disables cache writes and resolves
-user identity and private library paths at startup. Neither function
+and deployed by an administrator. By default, the site cache is
+read-only. Both site and group profiles resolve the login and private paths
+at startup. Use a read-only or hybrid default to designate specific publishers.
+A shared default requires write access for every user. Neither function
 installs packages. See \code{vignette("setup-personal", package = "rcommons")}
 and \code{vignette("setup-site", package = "rcommons")}.
 }

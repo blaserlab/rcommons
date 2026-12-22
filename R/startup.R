@@ -189,7 +189,7 @@ rc_profile_arguments <- function(config) {
   args
 }
 
-rc_profile_lines <- function(config, dynamic = NULL) {
+rc_profile_lines <- function(config, dynamic = NULL, policy_lines = NULL) {
   args <- rc_profile_arguments(config)
   serialized <- if (!is.null(dynamic)) dynamic else paste(utils::capture.output(dput(args)), collapse = "\n")
   c(
@@ -228,6 +228,7 @@ rc_profile_lines <- function(config, dynamic = NULL) {
     "        stop(\"A different rcommons build is already loaded; restart R with the intended bootstrap library.\", call. = FALSE)",
     "      }",
     "    }",
+    policy_lines,
     "    .rcommons_args$verbose <- FALSE",
     "    .rcommons_config <- do.call(get(\"commons_config\", .rcommons_ns), .rcommons_args)",
     "    get(\"startup\", .rcommons_ns)(config = .rcommons_config, verbose = FALSE)",

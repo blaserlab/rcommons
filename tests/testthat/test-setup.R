@@ -28,3 +28,48 @@ test_that("site setup prepares a read-only proposal and respects existing files"
   expect_error(setup_site(cache), "already exists")
   expect_error(setup_site(result, path = "other"), "directory")
 })
+
+test_that("site profiles choose the cache for the login at startup", {
+  skip_on_os("windows")
+  home <- withr::local_tempdir()
+  withr::local_dir(home)
+  withr::local_envvar(c(HOME = home, RCOMMONS_BOOTSTRAP_LIBRARY = ""))
+  withr::local_options(list(rcommons.config = NULL, rcommons.profile_loaded = NULL,
+                            rcommons.profile_state = NULL, rcommons.startup_error = NULL,
+                            repos = getOption("repos")))
+  shared <- file.path(home, "shared")
+  dir.create(shared)
+  login <- unname(Sys.info()[["user"]])
+  read_config <- function(...) {
+    path <- setup_site(shared, path = tempfile(), verbose = FALSE, ...)
+    options(rcommons.config = NULL)
+    sys.source(path, envir = new.env(parent = baseenv()))
+    expect_true(getOption("rcommons.profile_state")$completed)
+    getOption("rcommons.config")
+  }
+  reader <- read_config(publishers = paste0(login, "-other"))
+  expect_identical(reader$write_cache, character())
+  expect_identical(reader$cache, normalizePath(shared))
+  expect_false(dir.exists(file.path(home, ".rcommons", "cache")))
+  hybrid <- read_config(cache_policy = "hybrid")
+  private <- normalizePath(file.path(home, ".rcommons", "cache"), mustWork = TRUE)
+  expect_identical(hybrid$cache, c(reader$cache, private))
+  expect_identical(hybrid$write_cache, private)
+  for (cfg in list(read_config(publishers = login),
+                   read_config(cache_policy = "hybrid", publishers = login),
+                   read_config(cache_policy = "shared"))) {
+    expect_identical(cfg$cache, reader$cache)
+    expect_identical(cfg$write_cache, reader$cache)
+    expect_equal(cfg$lock_timeout, 120000)
+    expect_identical(cfg$library_root, reader$library_root)
+  }
+  expect_error(setup_site(shared, publishers = NA_character_), "login names")
+  expect_error(setup_site(shared, cache_policy = "unknown"), "arg")
+})
+
+test_that("shared publication requires filesystem access", {
+  apply_policy <- rc_test_ns("rc_apply_cache_policy")
+  missing <- tempfile()
+  expect_error(apply_policy(list(cache = missing), "shared"),
+               "Shared publication unavailable")
+})

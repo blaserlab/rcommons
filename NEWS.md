@@ -1,3 +1,8 @@
+# Development version
+
+* Add `cache_policy` and `publishers` to `setup_site()`. Site profiles default
+  to read-only access and group profiles continue to default to hybrid access.
+
 # rcommons 0.1.0.9019
 
 * Create projects and packages directly from local or GitHub templates in init().

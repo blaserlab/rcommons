@@ -72,7 +72,9 @@ later and rstudioapi 0.13 or later. Continue in the same R session.
 The most common decision is whether a package that Sam installs today
 should be available to everyone else tomorrow. The `cache_policy`
 argument to `setup_group()` controls where rcommons looks for packages
-and where it puts new installations.
+and where it puts new installations. [Site setup](setup-site.html) uses
+the same policies and publisher rules, with a read-only default.
+Choosing `"shared"` applies to every member, even when you list publishers.
 
 | Policy | Where does rcommons look for a package? | What if the package is missing? |
 |:--|:--|:--|

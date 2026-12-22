@@ -31,7 +31,8 @@ receive built-in checks. Parents of protected trees are also reserved.}
 \code{tools/R-major.minor} as described in the group setup vignette.}
 \item{personal_cache}{Legacy argument. TRUE selects hybrid and FALSE selects readonly.
 Do not combine with an explicit cache policy.}
-\item{cache_policy}{Hybrid reads shared then personal and writes privately.
+\item{cache_policy}{The group default is hybrid. The site default is readonly.
+Hybrid reads shared then personal and writes privately.
 Shared reads and publishes directly to the shared cache. Readonly uses the
 shared cache without a write destination.}
 \item{publishers}{Unix login names assigned the shared policy regardless

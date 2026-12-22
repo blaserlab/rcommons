@@ -442,14 +442,59 @@ changing the site profile.</p>
 <span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="fu">basename</span>(proposal)</span>
 <span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Rprofile.site.proposed&quot;</span></span></code></pre></div>
 <p><code>setup_site()</code> writes R code to a file in your working
-directory. It leaves the running installation alone. The proposed code
-gives users read-only access to the cache through rcommons. They can add
-a cached package to their own project library. If a package is missing
-from the cache, a maintainer must add it.</p>
+directory. It leaves the running installation alone. By default,
+everyone can add cached packages to a project library. A maintainer must
+add missing builds to the site cache.</p>
+<div id="choose-who-can-add-packages" class="section level3">
+<h3>Choose who can add packages</h3>
+<p>Suppose you want to add packages from your normal R session while
+investigators use only approved builds. Generate this proposal instead
+of the one above. Use the login you will publish under.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>owner <span class="ot">&lt;-</span> <span class="fu">unname</span>(<span class="fu">Sys.info</span>()[[<span class="st">&quot;user&quot;</span>]])</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>proposal <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">setup_site</span>(shared, <span class="at">publishers =</span> owner,</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>                                 <span class="at">path =</span> <span class="st">&quot;Rprofile.site.publishers&quot;</span>)</span></code></pre></div>
+<p>At each startup rcommons checks the login against
+<code>publishers</code>. Listed users get <code>&quot;shared&quot;</code>.
+Everyone else uses <code>cache_policy</code>, just as in <a href="setup-group.html">group setup</a>.</p>
+<table>
+<colgroup>
+<col width="50%" />
+<col width="50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Site policy</th>
+<th align="left">Where can other users install missing builds?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left"><code>&quot;readonly&quot;</code> (site default)</td>
+<td align="left">A publisher must add them to the site cache.</td>
+</tr>
+<tr class="even">
+<td align="left"><code>&quot;hybrid&quot;</code> (group default)</td>
+<td align="left">In their own <code>~/.rcommons/cache</code>. R searches
+the site cache first.</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>&quot;shared&quot;</code></td>
+<td align="left">In the site cache. Every user needs write access.</td>
+</tr>
+</tbody>
+</table>
+<p>For example, add <code>cache_policy = &quot;hybrid&quot;</code> to the second
+call to let investigators try new packages privately. Keep the tools and
+profile protected. Grant publishers write access to the cache for this R
+runtime, including its staging directory, metadata and lock file.
+Listing a login does not change filesystem permissions. If the shared
+cache is unwritable, startup reports a publication error for users
+assigned <code>&quot;shared&quot;</code>.</p>
 <p>Review the proposed code and merge it into a <strong>copy</strong> of
 your current site profile. If you have no existing profile, use the
 proposal as your test copy. In this example the copy is saved as
 <code>/srv/rcommons/Rprofile.site.test</code>.</p>
+</div>
 </div>
 <div id="test-the-installation-as-an-investigator" class="section level2">
 <h2>Test the installation as an investigator</h2>
@@ -458,30 +503,35 @@ project, start R with the test copy of the site profile.
 <code>R_PROFILE</code> selects that copy for this session.
 <code>--no-init-file</code> skips the user’s own <code>.Rprofile</code>
 so you can see what the site settings do on their own.</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="va">R_PROFILE</span><span class="op">=</span>/srv/rcommons/Rprofile.site.test <span class="ex">R</span> <span class="at">--no-init-file</span></span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="va">R_PROFILE</span><span class="op">=</span>/srv/rcommons/Rprofile.site.test <span class="ex">R</span> <span class="at">--no-init-file</span></span></code></pre></div>
 <p>In the new R session, check that startup completed and that you can
 use the package you installed as the administrator.</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">startup_status</span>(<span class="at">verbose =</span> <span class="cn">FALSE</span>)<span class="sc">$</span>profile_completed</span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
-<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a></span>
-<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="st">&quot;~/workspace/site-test&quot;</span></span>
-<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">init</span>(p, <span class="at">packages =</span> <span class="fu">character</span>(), <span class="at">template =</span> <span class="cn">NULL</span>,</span>
-<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>               <span class="at">git =</span> <span class="cn">FALSE</span>, <span class="at">activate =</span> <span class="cn">TRUE</span>, <span class="at">open =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">install</span>(<span class="st">&quot;crayon&quot;</span>, <span class="at">project =</span> p, <span class="at">mode =</span> <span class="st">&quot;cache&quot;</span>)</span>
-<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="st">&quot;crayon&quot;</span> <span class="sc">%in%</span> rcommons<span class="sc">::</span><span class="fu">catalog</span>(<span class="at">project =</span> p)<span class="sc">$</span>package</span>
-<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">startup_status</span>(<span class="at">verbose =</span> <span class="cn">FALSE</span>)<span class="sc">$</span>profile_completed</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a></span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="st">&quot;~/workspace/site-test&quot;</span></span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">init</span>(p, <span class="at">packages =</span> <span class="fu">character</span>(), <span class="at">template =</span> <span class="cn">NULL</span>,</span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>               <span class="at">git =</span> <span class="cn">FALSE</span>, <span class="at">activate =</span> <span class="cn">TRUE</span>, <span class="at">open =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">install</span>(<span class="st">&quot;crayon&quot;</span>, <span class="at">project =</span> p, <span class="at">mode =</span> <span class="st">&quot;cache&quot;</span>)</span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a><span class="st">&quot;crayon&quot;</span> <span class="sc">%in%</span> rcommons<span class="sc">::</span><span class="fu">catalog</span>(<span class="at">project =</span> p)<span class="sc">$</span>package</span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+<p>If you designated publishers, repeat the startup test under a
+publisher login. Inspect
+<code>getOption(&quot;rcommons.config&quot;)$write_cache</code> in each session.
+Expect the site cache for the publisher, a personal path for a hybrid
+user and <code>character(0)</code> for a read-only user.</p>
 <p>Quit R and start it again from the new project directory. This time,
 allow R to read the user’s <code>.Rprofile</code> as well.</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="bu">cd</span> ~/workspace/site-test</span>
-<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="va">R_PROFILE</span><span class="op">=</span>/srv/rcommons/Rprofile.site.test <span class="ex">R</span></span></code></pre></div>
-<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>s <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">startup_status</span>(<span class="at">verbose =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="fu">basename</span>(s<span class="sc">$</span>active_project)</span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="co">#&gt; [1] &quot;site-test&quot;</span></span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="fu">identical</span>(<span class="fu">.libPaths</span>()[<span class="dv">1</span>], s<span class="sc">$</span>project_library)</span>
-<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
-<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a><span class="fu">library</span>(crayon)</span>
-<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a><span class="st">&quot;crayon&quot;</span> <span class="sc">%in%</span> <span class="fu">loadedNamespaces</span>()</span>
-<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="bu">cd</span> ~/workspace/site-test</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="va">R_PROFILE</span><span class="op">=</span>/srv/rcommons/Rprofile.site.test <span class="ex">R</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>s <span class="ot">&lt;-</span> rcommons<span class="sc">::</span><span class="fu">startup_status</span>(<span class="at">verbose =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="fu">basename</span>(s<span class="sc">$</span>active_project)</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="co">#&gt; [1] &quot;site-test&quot;</span></span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="fu">identical</span>(<span class="fu">.libPaths</span>()[<span class="dv">1</span>], s<span class="sc">$</span>project_library)</span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a><span class="fu">library</span>(crayon)</span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a><span class="st">&quot;crayon&quot;</span> <span class="sc">%in%</span> <span class="fu">loadedNamespaces</span>()</span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <p>If the first test succeeds and the second fails, look for a second
 rcommons setup or a change to the library paths in the user profile.
 Repeat the test with a second account. Both investigators should see the
