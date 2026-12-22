@@ -1,5 +1,7 @@
 # rcommons
 
+rcommons is a user-centered R computational environment.  It provides package binary caching, a dependency catalog, and an interface for initializing projects and packages using custom templates.  It is designed for the small research group.  rcommons aims to conserve computational resources, improve reproducibility, and enhance the user experience while remaining in the background.  rcommons will never ask you to synchronize your project dependencies with another user -- it leaves that up to you.
+
 Suppose you and Sam are revising a manuscript. Sam is regenerating the
 figures you submitted last year. You want to try a newer version of a
 plotting package to address a reviewer's comments. Can you both work
@@ -12,7 +14,7 @@ reproduce the other's package selection.
 
 | What does rcommons maintain? | How do you use it? |
 |:--|:--|
-| A **cache** of installed packages | Reuse an installed package across projects and, on a shared server, across users. The cache can hold several builds of the same package. |
+| A **cache** of installed packages | Reuse an installed package across projects and, on a shared server, across users. The cache can hold many builds of the same package. |
 | A **project library** | Choose which build of each package R will load for your analysis. The library usually contains symbolic links to the cache. |
 | A **catalog** | Record the packages, versions and build identifiers in your project library. Commit the catalog alongside the code when you want to share that selection. |
 
