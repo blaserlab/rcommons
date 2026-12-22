@@ -241,7 +241,7 @@ commands inside a running script.
 
 ### Shared and personal packages {#shared}
 
-In the [group example](setup-group.html), an ordinary member sees
+In the [group example](setup-group.html), an ordinary member with a `"hybrid"` cache policy sees
 the following after the owner shares `crayon`.
 
 ```r
@@ -252,12 +252,11 @@ rcommons::group_status()$cache_policy
 ```
 
 With the `"hybrid"` policy, you can use packages from both caches.
-New installations go into your personal cache. If a colleague cannot
+New package installations go into your personal cache. If a colleague cannot
 restore your catalog, check whether the required build is available
 only to you. Ask a publisher to help make it available to the lab.
 
-With the `"shared"` policy, new installations go into the laboratory
+With the `"shared"` policy, new package installations automatically go into the laboratory
 cache. With the `"readonly"` policy, you can add packages already in the
-laboratory cache to your project library. A publisher must add any
-missing builds. In all three cases, you choose when to change your own
+laboratory cache to your project library. Only a publisher can add new package builds to the lab cache. In all three cases, you choose when to change your own
 project library.

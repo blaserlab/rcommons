@@ -54,8 +54,13 @@ comparing blood counts in three treatment groups. Create a new project
 and check that rcommons created the RStudio project file.
 
 ```r
+# set the path to the new project
 p <- "~/workspace/blood_counts"
+
+# initialize the new project
 rcommons::init(p, template = NULL, activate = FALSE, open = FALSE)
+
+# confirm that it initialized
 file.exists(file.path(p, "blood_counts.Rproj"))
 #> [1] TRUE
 ```
@@ -106,9 +111,9 @@ That depends on where you installed it. In a group installation, run
 | `"readonly"` (site default) | Laboratory cache | A publisher must add missing builds. |
 
 Both `setup_site()` and `setup_group()` accept `cache_policy` and
-`publishers`. At startup, listed logins use `"shared"` and everyone else
+`publishers`. At startup, users designated as publishers use `"shared"` and everyone else
 uses the selected policy. Publishers also need filesystem write access.
-To restrict publication to listed users, choose `"readonly"` or `"hybrid"`
+To restrict publication to specific users, choose `"readonly"` or `"hybrid"`
 and grant write access only to those users.
 
 A package in your personal cache is available to your other projects.

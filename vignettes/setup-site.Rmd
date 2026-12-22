@@ -66,9 +66,9 @@ dir.create(lib, recursive = TRUE, showWarnings = FALSE, mode = "2750")
 # Install rcommons and the packages it uses.
 tools <- c("digest", "filelock", "fs", "pak", "rstudioapi")
 install.packages(tools, lib = lib, repos = "https://cloud.r-project.org")
-archive <- list.files(pattern = "^rcommons_[0-9.]+[.]tar[.]gz$")
-stopifnot(length(archive) == 1L)
-install.packages(archive, lib = lib, repos = NULL, type = "source")
+rcommons_archive <- list.files(pattern = "^rcommons_[0-9.]+[.]tar[.]gz$")
+stopifnot(length(rcommons_archive) == 1L)
+install.packages(rcommons_archive, lib = lib, repos = NULL, type = "source")
 
 # Which packages, if any, failed to install?
 setdiff(c(tools, "rcommons"), rownames(installed.packages(lib.loc = lib)))
@@ -110,9 +110,9 @@ basename(proposal)
 #> [1] "Rprofile.site.proposed"
 ```
 
-`setup_site()` writes R code to a file in your working directory.
+`setup_site()` writes a proposed Rprofile.site file in your working directory.
 It leaves the running installation alone. By default, everyone can add
-cached packages to a project library. A maintainer must add missing
+cached packages only to their private project libraries. Only a maintainer can add new
 builds to the site cache.
 
 ### Choose who can add packages
