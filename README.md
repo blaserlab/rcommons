@@ -156,6 +156,27 @@ and their required dependencies. This is a convenient way to get started
 when the laboratory cache is unavailable. The versions may differ from
 the ones used to prepare the manuscript.
 
+## Collaborate through Git
+
+Use system Git from R to work on a short-lived branch. In a clone with
+one remote and an existing main branch, you can start here.
+
+```r
+rcommons::git_easy_branch("sam")
+# Edit and save the analysis.
+rcommons::git_status()
+rcommons::git_add("R/analysis.R")
+rcommons::git_diff(staged = TRUE)
+rcommons::git_commit("Adjust counts for the number of images")
+rcommons::git_finish()
+```
+
+`git_finish()` rebases the committed work, advances trunk, pushes to
+the configured repositories and deletes the working branch after verification.
+[Working together with Git](vignettes/git-workflow.Rmd) explains how to
+use a lab repository and a student fork, check for differences and recover
+from interrupted updates.
+
 ## Learn more
 
 [Using rcommons in RStudio](vignettes/getting-started.Rmd) covers

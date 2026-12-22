@@ -1,0 +1,99 @@
+\name{git_workflow}
+\alias{git_setup}
+\alias{git_status}
+\alias{git_add}
+\alias{git_unstage}
+\alias{git_commit}
+\alias{git_restore}
+\alias{git_diff}
+\alias{git_log}
+\alias{git_easy_branch}
+\alias{git_update_branch}
+\alias{git_safe_merge}
+\alias{git_branch_delete}
+\alias{git_push_all}
+\alias{git_finish}
+\alias{git_fork}
+\alias{git_checkpoint}
+\title{Work on short-lived branches and synchronize Git repositories}
+\description{Use the system Git executable for local changes, rebasing,
+fast-forward integration and verified publication to approved repositories.
+See \code{vignette("git-workflow", package = "rcommons")} for recovery examples.}
+\usage{
+git_setup(primary = NULL, collaborators = character(), trunk = "main",
+                      project = getwd(), share = FALSE, approve = FALSE, verbose = TRUE)
+git_status(fetch = FALSE, project = getwd(), verbose = TRUE)
+git_add(files, project = getwd())
+git_unstage(files, project = getwd())
+git_commit(message, project = getwd())
+git_restore(files, project = getwd(), confirm = FALSE)
+git_diff(files = NULL, staged = FALSE, project = getwd(), verbose = TRUE)
+git_log(n = 10L, project = getwd())
+git_easy_branch(branch = NULL, project = getwd())
+git_update_branch(project = getwd())
+git_safe_merge(branch = NULL, project = getwd())
+git_branch_delete(branch, project = getwd())
+git_push_all(project = getwd(), verbose = TRUE)
+git_finish(project = getwd(), verbose = TRUE)
+git_fork(repo, confirm = FALSE)
+git_checkpoint(tag, message = tag, project = getwd(), config = NULL,
+                           retry = FALSE, verbose = TRUE)
+}
+\arguments{
+\item{project}{Directory inside the Git working tree. All paths are relative to its root.}
+\item{primary}{Existing remote name, GitHub owner/repository, Git URL or local
+directory. NULL previews a shared plan if present, otherwise selects origin.}
+\item{collaborators}{Additional destinations in the same formats. Supply the
+complete list when changing the local plan.}
+\item{trunk}{Local and remote integration branch.}
+\item{share}{Write a new \file{rcommons-git.dcf} proposal using GitHub names.
+Stage and commit the file explicitly.}
+\item{approve}{Apply the reviewed proposal to this clone.}
+\item{verbose}{Print a summary or diff.}
+\item{fetch}{Refresh remote information over the network. The default uses
+the last rcommons observations, which may be missing or stale.}
+\item{files}{Paths relative to the repository root. Git pathspecs are allowed
+except for restore, which uses literal paths. A single \code{"*"} in
+\code{git_add} stages all changes including deletions. NULL in a diff means all files.}
+\item{message}{Commit or annotated tag message.}
+\item{confirm}{Explicitly allow discarding unstaged changes or creating a GitHub fork.}
+\item{staged}{Compare staged content to HEAD instead of the working tree to the index.}
+\item{n}{Positive number of commits to show.}
+\item{branch}{Local branch. With NULL, report the current branch or merge it into trunk.}
+\item{repo}{GitHub owner/repository to fork under the authenticated account.}
+\item{tag}{New annotated checkpoint tag name.}
+\item{config}{Optional rcommons configuration for checking the local library catalog.}
+\item{retry}{Resume an incomplete checkpoint with the identical local tag at HEAD.}
+}
+\details{
+Git 2.23 or newer is recommended. Only \code{git_fork} requires the GitHub
+CLI. It creates a remote fork without cloning or changing remotes.
+\code{git_setup} records approval in local Git configuration. A single remote
+without a shared proposal works automatically, using its local remote HEAD
+or main. Each approved remote must have a single matching fetch and push URL.
+
+\code{git_easy_branch} switches to an existing branch or creates one from
+updated trunk. \code{git_update_branch} rebases the active working branch
+and temporarily stashes tracked and untracked edits. On trunk, divergent
+local commits are rebased onto the primary. Use only for unpublished work.
+\code{git_safe_merge} requires clean files and leaves trunk checked out.
+\code{git_branch_delete} requires the branch to be integrated into trunk.
+
+\code{git_push_all} sends only trunk, primary first, without force.
+Remote updates are independent. After a partial failure correct the
+problem and repeat the push. \code{git_finish} merges, pushes, verifies and
+then deletes the original local branch. \code{git_checkpoint} checks the
+project catalog and clean synchronized trunk before tagging all destinations.
+It does not configure server protections or archive the underlying data.
+}
+\value{
+\code{git_log} returns a data frame. \code{git_easy_branch()} returns the
+current branch. \code{git_fork} returns GitHub CLI output. Other results
+are invisible. Setup returns a plan or proposal, status returns a list
+with changes, ahead and behind counts and remote details. File operations
+return status lines or diff lines. Commit and merge return commit IDs.
+Branch operations return the branch name. Publication, finish and checkpoint
+return a verification data frame. A partial push raises an
+\code{rcommons_push_error} with a \code{results} data frame.
+}
+\seealso{\code{\link{clone}}, \code{\link{sync_catalog}}}

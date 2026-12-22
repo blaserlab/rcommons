@@ -1,0 +1,445 @@
+# Keep credentials and approval local. A checked-in DCF is only a proposal.
+rc_git_root <- function(project) {
+  p <- rc_normalize(rc_scalar_text(project, "project"), mustWork = TRUE)
+  rc_normalize(rc_git(p, "rev-parse", "--show-toplevel"), mustWork = TRUE)
+}
+
+rc_git_name <- function(p, name, kind = "heads") {
+  name <- rc_scalar_text(name, "name")
+  if (startsWith(name, "-") || name == "HEAD") stop("Invalid Git name.")
+  rc_git(p, "check-ref-format", paste0("refs/", kind, "/", name))
+  name
+}
+
+rc_git_ref <- function(p, ref) {
+  x <- rc_git(p, "for-each-ref", "--format=%(refname) %(objectname)", ref)
+  hit <- x[startsWith(x, paste0(ref, " "))]
+  if (length(hit)) substring(hit[1], nchar(ref) + 2L) else NA_character_
+}
+
+rc_git_current <- function(p) {
+  x <- rc_git(p, "rev-parse", "--abbrev-ref", "HEAD")
+  if (x == "HEAD") stop("Detached HEAD. Finish any rebase or switch to a branch.")
+  x
+}
+
+rc_git_changes <- function(p) rc_git(p, "status", "--porcelain=v1", "--untracked-files=all")
+
+rc_git_ready <- function(p, clean = FALSE) {
+  for (state in c("rebase-merge", "rebase-apply", "MERGE_HEAD", "CHERRY_PICK_HEAD",
+                  "REVERT_HEAD", "sequencer", "BISECT_LOG")) {
+    path <- rc_git(p, "rev-parse", "--git-path", state)
+    if (file.exists(file.path(p, path)) || (grepl("^/|^[A-Za-z]:", path) && file.exists(path)))
+      stop("Unfinished Git operation (", state, "). Resolve or abort it first.")
+  }
+  if (clean && length(rc_git_changes(p))) stop("Commit or stash all changes first.")
+}
+
+rc_git_targets <- function(p, remotes) {
+  vapply(remotes, function(r) {
+    if (!grepl("^[A-Za-z0-9_][A-Za-z0-9_.-]*$", r)) stop("Invalid remote name.")
+    url <- rc_git(p, "remote", "get-url", "--all", r)
+    push <- rc_git(p, "remote", "get-url", "--push", "--all", r)
+    if (length(url) != 1L || !identical(url, push) ||
+        identical(rc_git(p, "config", "--default=false", "--bool", "--get",
+                         paste0("remote.", r, ".mirror")), "true"))
+      stop("Use one matching fetch and push URL per non-mirror remote: ", r)
+    url
+  }, character(1), USE.NAMES = FALSE)
+}
+
+rc_git_signature <- function(trunk, remotes, urls) {
+  digest::digest(paste(c(trunk, remotes, urls), collapse = "\n"), algo = "sha256", serialize = FALSE)
+}
+
+git_setup <- function(primary = NULL, collaborators = character(), trunk = "main",
+                      project = getwd(), share = FALSE, approve = FALSE, verbose = TRUE) {
+  p <- rc_git_root(project)
+  proposal <- file.path(p, "rcommons-git.dcf")
+  from_file <- is.null(primary) && file.exists(proposal)
+  if (from_file) {
+    d <- read.dcf(proposal, fields = c("Primary", "Collaborators", "Trunk"))
+    if (nrow(d) != 1L) stop("Expected one repository plan.")
+    primary <- d[1, 1]
+    trunk <- d[1, 3]
+    collaborators <- if (is.na(d[1, 2])) character() else strsplit(d[1, 2], "[ ,]+")[[1]]
+    if (!isTRUE(approve)) {
+      message("Review this proposal. Run git_setup(approve = TRUE) to accept it locally.")
+      return(invisible(print(d)))
+    }
+    if (!all(grepl("^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$", c(primary, collaborators))))
+      stop("Shared proposals require GitHub owner/repository names.")
+  }
+  if (is.null(primary)) primary <- "origin"
+  trunk <- rc_git_name(p, trunk)
+  if (!is.character(collaborators) || anyNA(collaborators) || any(!nzchar(collaborators)))
+    stop("Supply collaborator names or URLs.")
+  specs <- c(rc_scalar_text(primary, "primary"), collaborators)
+  known <- rc_git(p, "remote")
+  github <- grepl("^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$", specs) & !specs %in% known
+  if (from_file && !all(github)) stop("Ambiguous remote names in proposal.")
+  if (share && (!all(github) || file.exists(proposal) || isTRUE(nzchar(Sys.readlink(proposal), keepNA=TRUE))))
+    stop("Sharing requires GitHub owner/repository names and a new rcommons-git.dcf.")
+  remotes <- character()
+  for (i in seq_along(specs)) {
+    s <- specs[i]
+    if (s %in% known) {
+      r <- s
+    } else {
+      url <- if (github[i]) paste0("https://github.com/", s) else if (dir.exists(s))
+        rc_normalize(s, mustWork = TRUE) else s
+      if (!dir.exists(url) && !grepl("^(https://|ssh://|git@)", url))
+        stop("Use an existing remote, GitHub owner/repository, URL or directory.")
+      existing <- vapply(known, function(x) rc_git(p, "remote", "get-url", x), character(1))
+      key <- function(x) sub("[.]git$", "", sub("^git@github.com:", "https://github.com/", x))
+      match_url <- match(key(url), key(existing))
+      if (!is.na(match_url)) r <- known[match_url] else {
+        r <- if (github[i]) sub("/.*", "", s) else paste0("rc", i)
+        if (r %in% known) stop("Remote already points elsewhere: ", r)
+        rc_git(p, "remote", "add", r, url)
+        known <- c(known, r)
+      }
+    }
+    remotes <- c(remotes, r)
+  }
+  urls <- rc_git_targets(p, remotes)
+  if (anyDuplicated(urls)) stop("Duplicate Git destination.")
+  signature <- rc_git_signature(trunk, remotes, urls)
+  rc_git(p, "config", "--local", "rcommons.workflow", paste(c(signature, trunk, remotes), collapse = " "))
+  if (share) write.dcf(data.frame(Primary = primary, Collaborators = paste(collaborators, collapse = ","),
+                                  Trunk = trunk), file = proposal)
+  if (verbose) message("Trunk ", trunk, " | primary ", remotes[1], " | push to ", paste(remotes, collapse=", "))
+  invisible(list(trunk = trunk, remotes = remotes))
+}
+
+rc_git_plan <- function(p) {
+  entries <- rc_git(p, "config", "--local", "--list")
+  entry <- entries[startsWith(entries, "rcommons.workflow=")]
+  if (!length(entry)) {
+    remotes <- rc_git(p, "remote")
+    if (length(remotes) > 1L || file.exists(file.path(p, "rcommons-git.dcf")))
+      stop("Review destinations with git_setup() first.")
+    trunk <- "main"
+    if (length(remotes)) {
+      head <- rc_git(p, "for-each-ref", "--format=%(symref)", paste0("refs/remotes/", remotes, "/HEAD"))
+      if (length(head) && nzchar(head)) trunk <- substring(head, nchar(remotes) + 15L)
+    }
+  } else {
+    fields <- strsplit(sub("^rcommons.workflow=", "", entry), " ", fixed = TRUE)[[1]]
+    trunk <- fields[2]
+    remotes <- fields[-(1:2)]
+  }
+  urls <- rc_git_targets(p, remotes)
+  sig <- rc_git_signature(trunk, remotes, urls)
+  if (length(entry) && !identical(sig, fields[1])) stop("Remote URL changed. Review with git_setup().")
+  list(p = p, trunk = trunk, remotes = remotes, ref = paste0("refs/heads/", trunk),
+       cache = if (length(remotes)) paste0("refs/rcommons/", sig, "/", remotes) else character())
+}
+
+rc_git_relation <- function(p, x, y) {
+  if (anyNA(c(x, y))) return("unknown")
+  if (x == y) return("equal")
+  n <- strsplit(rc_git(p, "rev-list", "--left-right", "--count", paste0(x, "...", y)), "[[:space:]]+")[[1]]
+  if (n[1] == "0") "behind" else if (n[2] == "0") "ahead" else "diverged"
+}
+
+rc_git_inspect <- function(plan, fetch = TRUE, strict = TRUE, allow_empty = FALSE) {
+  p <- plan$p
+  errors <- rep("", length(plan$remotes))
+  empty <- rep(FALSE, length(plan$remotes))
+  ids <- vapply(seq_along(plan$remotes), function(i) {
+    tryCatch({
+      if (fetch && allow_empty && !length(rc_git(p, "ls-remote", "--heads", plan$remotes[i]))) {
+        empty[i] <<- TRUE
+        return(NA_character_)
+      }
+      if (fetch) rc_git(p, "fetch", "--no-tags", "--no-recurse-submodules", plan$remotes[i],
+                        paste0("+", plan$ref, ":", plan$cache[i]))
+      rc_git_ref(p, plan$cache[i])
+    }, error = function(e) {
+      errors[i] <<- conditionMessage(e)
+      NA_character_
+    })
+  }, character(1))
+  state <- vapply(ids, function(x) rc_git_relation(p, x, ids[1]), character(1), USE.NAMES = FALSE)
+  state[empty] <- "empty"
+  out <- data.frame(remote = plan$remotes, commit = ids, vs_primary = state, error = errors)
+  bad <- which(!state %in% c("equal", "behind", "empty"))
+  if (strict && length(bad)) stop("Check remote ", out$remote[bad[1]], " (", state[bad[1]],
+                                  "). ", errors[bad[1]], " Run git_status(fetch = TRUE).")
+  out
+}
+
+git_status <- function(fetch = FALSE, project = getwd(), verbose = TRUE) {
+  p <- rc_git_root(project)
+  plan <- rc_git_plan(p)
+  info <- rc_git_inspect(plan, rc_scalar_flag(fetch, "fetch"), FALSE)
+  local <- rc_git_ref(p, plan$ref)
+  branch <- rc_git(p, "branch", "--show-current")
+  changes <- rc_git_changes(p)
+  head <- rc_git(p, "rev-parse", "--revs-only", "HEAD")
+  counts <- if (length(head) && !is.na(local)) {
+    as.integer(strsplit(rc_git(p, "rev-list", "--left-right", "--count", paste0(head, "...", local)), "[[:space:]]+")[[1]])
+  } else c(NA_integer_, NA_integer_)
+  result <- list(branch = branch, ahead = counts[1], behind = counts[2], trunk = plan$trunk, local = local, changes = changes,
+                 vs_primary = rc_git_relation(p, local, info$commit[1]), remotes = info, fetched = fetch)
+  if (verbose) {
+    message("Branch ", paste(branch, collapse=""), " | ", plan$trunk, " vs primary: ", result$vs_primary,
+            if (!fetch) " (cached)" else "")
+    message("Working branch vs trunk: ", counts[1], " ahead, ", counts[2], " behind")
+    if (length(changes)) message(paste(changes, collapse="\n")) else message("Working tree clean.")
+    if (nrow(info)) print(info, row.names = FALSE)
+  }
+  invisible(result)
+}
+
+rc_git_paths <- function(files) {
+  if (!is.character(files) || !length(files) || anyNA(files) || any(!nzchar(files)))
+    stop("Supply one or more paths relative to the repository root.")
+  files
+}
+
+git_add <- function(files, project = getwd()) {
+  p <- rc_git_root(project)
+  files <- rc_git_paths(files)
+  if (identical(files, "*")) rc_git(p, "add", "--all", "--", ".") else
+    rc_git(p, "add", "--", files)
+  invisible(rc_git_changes(p))
+}
+
+git_unstage <- function(files, project = getwd()) {
+  p <- rc_git_root(project)
+  files <- rc_git_paths(files)
+  if (length(rc_git(p, "rev-parse", "--revs-only", "HEAD")))
+    rc_git(p, "restore", "--staged", "--", files) else
+    rc_git(p, "rm", "--cached", "-r", "--", files)
+  invisible(rc_git_changes(p))
+}
+
+git_commit <- function(message, project = getwd()) {
+  p <- rc_git_root(project)
+  rc_git(p, "commit", "-m", rc_scalar_text(message, "message"))
+  invisible(rc_git(p, "rev-parse", "HEAD"))
+}
+
+git_restore <- function(files, project = getwd(), confirm = FALSE) {
+  if (!isTRUE(confirm)) stop("Discard unstaged edits only with confirm = TRUE.")
+  p <- rc_git_root(project)
+  rc_git_ready(p)
+  rc_git(p, "--literal-pathspecs", "restore", "--worktree", "--", rc_git_paths(files))
+  invisible(rc_git_changes(p))
+}
+
+git_diff <- function(files = NULL, staged = FALSE, project = getwd(), verbose = TRUE) {
+  x <- rc_git(rc_git_root(project), "diff", "--no-ext-diff", "--no-textconv",
+              if (rc_scalar_flag(staged, "staged")) "--cached", "--",
+              if (!is.null(files)) rc_git_paths(files))
+  if (verbose) cat(x, sep = "\n")
+  invisible(x)
+}
+
+git_log <- function(n = 10L, project = getwd()) {
+  if (!is.numeric(n) || length(n) != 1L || !is.finite(n) || n < 1 || n > .Machine$integer.max || n != floor(n))
+    stop("n must be a positive integer.")
+  x <- rc_git(rc_git_root(project), "log", "-n", as.character(as.integer(n)),
+              "--format=%H%x09%aI%x09%an%x09%s")
+  data.frame(commit = sub("\t.*", "", x), date = sub("^[^\t]*\t([^\t]*).*", "\\1", x),
+             author = sub("^([^\t]*\t){2}([^\t]*).*", "\\2", x),
+             subject = sub("^([^\t]*\t){3}", "", x))
+}
+
+# Preserve the exact stash across failures. Never pop a pre-existing stash.
+rc_git_save <- function(p) {
+  if (!length(rc_git_changes(p))) return(NULL)
+  old <- rc_git_ref(p, "refs/stash")
+  rc_git(p, "stash", "push", "--include-untracked", "-m", "rcommons update")
+  id <- rc_git_ref(p, "refs/stash")
+  if (is.na(id) || identical(old, id)) stop("Could not save local changes.")
+  id
+}
+
+rc_git_reapply <- function(p, id) {
+  if (is.null(id)) return(invisible(NULL))
+  rc_git(p, "stash", "apply", "--index", id)
+  if (identical(rc_git_ref(p, "refs/stash"), id)) rc_git(p, "stash", "drop", "stash@{0}")
+}
+
+rc_git_refresh <- function(plan, create = NULL) {
+  p <- plan$p
+  rc_git_ready(p)
+  branch <- rc_git_current(p)
+  trunk <- plan$trunk
+  local <- rc_git_ref(p, plan$ref)
+  if (is.na(local)) stop("Create or check out local trunk ", trunk, " first.")
+  remote <- rc_git_inspect(plan)
+  target <- if (nrow(remote)) remote$commit[1] else local
+  direction <- rc_git_relation(p, local, target)
+  if (direction == "diverged" && branch != trunk)
+    stop("Local trunk diverged. Review it and run git_update_branch() on ", trunk, " first.")
+  id <- rc_git_save(p)
+  tryCatch({
+    rc_git_ready(p, TRUE)
+    if (direction == "behind") {
+      if (branch != trunk) rc_git(p, "switch", trunk)
+      rc_git(p, "merge", "--ff-only", target)
+    } else if (direction == "diverged") {
+      rc_git(p, "-c", "rebase.updateRefs=false", "rebase", target)
+    }
+    if (!is.null(create)) {
+      rc_git(p, "switch", "-c", create, plan$ref)
+    } else if (branch != trunk) {
+      if (rc_git_current(p) != branch) rc_git(p, "switch", branch)
+      rc_git(p, "-c", "rebase.updateRefs=false", "rebase", plan$ref)
+    }
+  }, error = function(e) {
+    stop(conditionMessage(e), "\nCheck git status. For a rebase, resolve and stage files, then run ",
+         "git rebase --continue or git rebase --abort.",
+         if (!is.null(id)) paste0("\nAfter returning to ", branch,
+           ", recover saved edits with git stash apply --index ", id), call. = FALSE)
+  })
+  tryCatch(rc_git_reapply(p, id), error = function(e)
+    stop("Stash restoration incomplete. Inspect git status before retrying. Saved stash ", id,
+         "\n", conditionMessage(e), call. = FALSE))
+  invisible(rc_git_current(p))
+}
+
+git_easy_branch <- function(branch = NULL, project = getwd()) {
+  p <- rc_git_root(project)
+  if (is.null(branch)) return(rc_git_current(p))
+  rc_git_ready(p)
+  branch <- rc_git_name(p, branch)
+  if (!is.na(rc_git_ref(p, paste0("refs/heads/", branch)))) {
+    rc_git(p, "switch", branch)
+    return(invisible(branch))
+  }
+  rc_git_refresh(rc_git_plan(p), branch)
+}
+
+git_update_branch <- function(project = getwd()) {
+  rc_git_refresh(rc_git_plan(rc_git_root(project)))
+}
+
+git_safe_merge <- function(branch = NULL, project = getwd()) {
+  p <- rc_git_root(project)
+  rc_git_ready(p, TRUE)
+  plan <- rc_git_plan(p)
+  if (is.null(branch)) branch <- rc_git_current(p)
+  branch <- rc_git_name(p, branch)
+  if (branch == plan$trunk || is.na(rc_git_ref(p, paste0("refs/heads/", branch))))
+    stop("Select an existing working branch distinct from trunk.")
+  if (rc_git_current(p) != branch) rc_git(p, "switch", branch)
+  rc_git_refresh(plan)
+  rc_git_ready(p, TRUE)
+  rc_git(p, "switch", plan$trunk)
+  rc_git(p, "merge", "--ff-only", paste0("refs/heads/", branch))
+  invisible(rc_git(p, "rev-parse", "HEAD"))
+}
+
+git_branch_delete <- function(branch, project = getwd()) {
+  p <- rc_git_root(project)
+  rc_git_ready(p)
+  plan <- rc_git_plan(p)
+  branch <- rc_git_name(p, branch)
+  if (branch == plan$trunk || rc_git_current(p) != plan$trunk)
+    stop("Delete only working branches from trunk.")
+  if (!rc_git_relation(p, rc_git_ref(p, paste0("refs/heads/", branch)),
+                       rc_git_ref(p, plan$ref)) %in% c("equal", "behind"))
+    stop("Branch is missing or has unmerged commits. Keeping it.")
+  rc_git(p, "branch", "-d", "--", branch)
+  invisible(branch)
+}
+
+rc_git_remote_id <- function(p, remote, ref) {
+  x <- rc_git(p, "ls-remote", "--refs", remote, ref)
+  x <- x[endsWith(x, paste0("\t", ref))]
+  if (length(x)) sub("\t.*", "", x[1]) else NA_character_
+}
+
+rc_git_publish <- function(plan, id, ref, verbose) {
+  result <- data.frame(remote = plan$remotes, verified = FALSE, error = "Skipped")
+  for (i in seq_along(plan$remotes)) {
+    r <- plan$remotes[i]
+    result$error[i] <- tryCatch({
+      if (!identical(rc_git_remote_id(plan$p, r, ref), id))
+        rc_git(plan$p, "-c", "push.followTags=false", "push", "--no-recurse-submodules",
+               r, paste0(id, ":", ref))
+      if (!identical(rc_git_remote_id(plan$p, r, ref), id)) stop("Verification failed.")
+      result$verified[i] <- TRUE
+      ""
+    }, error = conditionMessage)
+    if (verbose) message(r, if (result$verified[i]) " verified" else paste0(" failed: ", result$error[i]))
+    if (!result$verified[i] && i == 1L) break
+  }
+  if (!all(result$verified)) {
+    msg <- paste0("Incomplete push. Verified: ", paste(result$remote[result$verified], collapse=", "),
+                  ". Unverified: ", paste(result$remote[!result$verified], collapse=", "),
+                  ". Fix access or divergence and retry. ", paste(result$error, collapse=" "))
+    stop(errorCondition(msg, class = "rcommons_push_error", results = result))
+  }
+  invisible(result)
+}
+
+git_push_all <- function(project = getwd(), verbose = TRUE) {
+  p <- rc_git_root(project)
+  rc_git_ready(p, TRUE)
+  plan <- rc_git_plan(p)
+  if (!length(plan$remotes)) stop("Configure a remote first.")
+  if (rc_git_current(p) != plan$trunk) stop("Switch to trunk before pushing.")
+  info <- rc_git_inspect(plan, allow_empty = TRUE)
+  id <- rc_git_ref(p, plan$ref)
+  if (info$vs_primary[1] != "empty" && !rc_git_relation(p, id, info$commit[1]) %in% c("equal", "ahead"))
+    stop("Update trunk with git_update_branch() before pushing.")
+  result <- rc_git_publish(plan, id, plan$ref, verbose)
+  final <- rc_git_inspect(plan)
+  if (!all(final$commit == id)) stop("Remote changed during verification. Inspect git_status(fetch = TRUE).")
+  invisible(result)
+}
+
+git_finish <- function(project = getwd(), verbose = TRUE) {
+  p <- rc_git_root(project)
+  branch <- rc_git_current(p)
+  if (!length(rc_git_plan(p)$remotes)) stop("Configure a remote first.")
+  id <- git_safe_merge(branch, p)
+  result <- git_push_all(p, verbose)
+  if (!identical(rc_git(p, "rev-parse", "HEAD"), id) ||
+      !identical(rc_git_ref(p, paste0("refs/heads/", branch)), id))
+    stop("Branch moved. Keeping the working branch.")
+  git_branch_delete(branch, p)
+  invisible(result)
+}
+
+git_fork <- function(repo, confirm = FALSE) {
+  repo <- rc_scalar_text(repo, "repo")
+  if (!grepl("^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$", repo)) stop("Specify GitHub owner/repository.")
+  if (!isTRUE(confirm)) stop("Creating a GitHub fork requires confirm = TRUE.")
+  rc_command("gh", c("repo", "fork", repo, "--clone=false", "--remote=false"))
+}
+
+git_checkpoint <- function(tag, message = tag, project = getwd(), config = NULL,
+                           retry = FALSE, verbose = TRUE) {
+  p <- rc_git_root(project)
+  rc_git_ready(p, TRUE)
+  plan <- rc_git_plan(p)
+  tag <- rc_git_name(p, tag, "tags")
+  ref <- paste0("refs/tags/", tag)
+  if (!length(plan$remotes) || rc_git_current(p) != plan$trunk)
+    stop("Checkpoints require trunk and configured remotes.")
+  head <- rc_git_ref(p, plan$ref)
+  if (!all(rc_git_inspect(plan)$commit == head)) stop("Synchronize all trunks first.")
+  paths <- rc_project_paths(p, rc_config(config))
+  check <- rc_project_catalog_check(paths)
+  if (!check$ok) stop(check$message)
+  rc_git(p, "ls-files", "--error-unmatch", "--", paths$project_catalog, paths$project_dependencies)
+  id <- rc_git_ref(p, ref)
+  remote <- vapply(plan$remotes, function(r) rc_git_remote_id(p, r, ref), character(1))
+  if (isTRUE(retry)) {
+    if (is.na(id) || rc_git(p, "cat-file", "-t", id) != "tag" ||
+        rc_git(p, "rev-parse", paste0(id, "^{}")) != head || any(!is.na(remote) & remote != id))
+      stop("Retry requires the original annotated tag at HEAD and no conflicting tags.")
+  } else {
+    if (!is.na(id) || any(!is.na(remote))) stop("Tag already exists. Choose a new name.")
+    rc_git(p, "tag", "-a", tag, "-m", rc_scalar_text(message, "message"), head)
+    id <- rc_git_ref(p, ref)
+  }
+  rc_git_publish(plan, id, ref, verbose)
+}

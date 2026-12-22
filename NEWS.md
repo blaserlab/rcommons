@@ -1,5 +1,8 @@
 # Development version
 
+* Add optional system Git commands for staging, committing, rebasing,
+  verified pushes to multiple repositories and annotated checkpoints.
+
 * Add `cache_policy` and `publishers` to `setup_site()`. Site profiles default
   to read-only access and group profiles continue to default to hybrid access.
 

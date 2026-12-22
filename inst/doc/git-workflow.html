@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<meta name="author" content="Brad Blaser" />
+
+
+<title>Working together with Git</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; }
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; }
+code span.at { color: #7d9029; }
+code span.bn { color: #40a070; }
+code span.bu { color: #008000; }
+code span.cf { color: #007020; font-weight: bold; }
+code span.ch { color: #4070a0; }
+code span.cn { color: #880000; }
+code span.co { color: #60a0b0; font-style: italic; }
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; }
+code span.do { color: #ba2121; font-style: italic; }
+code span.dt { color: #902000; }
+code span.dv { color: #40a070; }
+code span.er { color: #ff0000; font-weight: bold; }
+code span.ex { }
+code span.fl { color: #40a070; }
+code span.fu { color: #06287e; }
+code span.im { color: #008000; font-weight: bold; }
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; }
+code span.kw { color: #007020; font-weight: bold; }
+code span.op { color: #666666; }
+code span.ot { color: #007020; }
+code span.pp { color: #bc7a00; }
+code span.sc { color: #4070a0; }
+code span.ss { color: #bb6688; }
+code span.st { color: #4070a0; }
+code span.va { color: #19177c; }
+code span.vs { color: #4070a0; }
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; }
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap;
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; }
+code > span.dt { color: #902000; }
+code > span.dv { color: #40a070; }
+code > span.bn { color: #d14; }
+code > span.fl { color: #d14; }
+code > span.ch { color: #d14; }
+code > span.st { color: #d14; }
+code > span.co { color: #888888; font-style: italic; }
+code > span.ot { color: #007020; }
+code > span.al { color: #ff0000; font-weight: bold; }
+code > span.fu { color: #900; font-weight: bold; }
+code > span.er { color: #a61717; background-color: #e3d2d2; }
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Working together with Git</h1>
+<h4 class="author">Brad Blaser</h4>
+
+
+<div id="TOC">
+<ul>
+<li><a href="#set-up-a-clone" id="toc-set-up-a-clone">Set up a
+clone</a></li>
+<li><a href="#work-on-an-analysis" id="toc-work-on-an-analysis">Work on
+an analysis</a></li>
+<li><a href="#bring-in-a-colleagues-work" id="toc-bring-in-a-colleagues-work">Bring in a colleague’s work</a></li>
+<li><a href="#finish-the-day" id="toc-finish-the-day">Finish the
+day</a></li>
+<li><a href="#recover-after-an-interruption" id="toc-recover-after-an-interruption">Recover after an
+interruption</a></li>
+<li><a href="#record-a-manuscript-milestone" id="toc-record-a-manuscript-milestone">Record a manuscript
+milestone</a></li>
+</ul>
+</div>
+
+<p>Sam and a lab colleague are revising the same analysis. Each has a
+copy of the repository on GitHub. They want to work independently during
+the day and finish with the same version of the analysis in both
+repositories.</p>
+<p>The lab’s main branch is the starting point for new work. Each
+investigator uses a short-lived local branch. After reviewing and
+committing the changes, one command updates both repositories.</p>
+<div id="set-up-a-clone" class="section level2">
+<h2>Set up a clone</h2>
+<p>Use Git 2.23 or later on your PATH and configure your Git identity
+and credentials. Each investigator needs permission to push to both
+repositories. The examples use fictitious accounts. Substitute your own
+names.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">clone</span>(<span class="st">&quot;lab/counts&quot;</span>)</span></code></pre></div>
+<p>In the project, run the following once on each computer. Either
+investigator can clone either copy and designate the lab as primary.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">git_setup</span>(</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>  <span class="at">primary =</span> <span class="st">&quot;lab/counts&quot;</span>,</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>  <span class="at">collaborators =</span> <span class="st">&quot;sam/counts&quot;</span>,</span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>  <span class="at">trunk =</span> <span class="st">&quot;main&quot;</span></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>)</span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>rcommons<span class="sc">::</span><span class="fu">git_status</span>(<span class="at">fetch =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+<p>If the remotes are already named <code>origin</code> and
+<code>student</code> and origin is the lab, use
+<code>rcommons::git_setup(&quot;origin&quot;, &quot;student&quot;)</code>. Existing remotes
+with matching GitHub URLs are reused. New GitHub names use HTTPS. You
+can also pass SSH URLs or local directories. Use one matching fetch and
+push URL per remote. For an ordinary single-remote clone you can skip
+setup. The default trunk follows the remote HEAD recorded locally or
+falls back to <code>main</code>. To publish the first commit of an empty
+repository, commit on trunk and run <code>git_push_all()</code> before
+starting a working branch.</p>
+<p>To share a proposed configuration, add <code>share = TRUE</code> to
+the first setup call with GitHub names. Review and commit
+<code>rcommons-git.dcf</code> yourself. In a new clone, run
+<code>git_setup()</code> to display the proposal, check both accounts,
+then run <code>git_setup(approve = TRUE)</code>. Approval lives in the
+clone’s Git configuration. Editing the proposal cannot redirect an
+approved push. Run setup again to change the approved list. Supply the
+complete list of remaining collaborators when someone leaves. This does
+not revoke their GitHub permissions or remove their remote.</p>
+<p>If Sam needs a fork, Sam can first run
+<code>rcommons::git_fork(&quot;lab/counts&quot;, confirm = TRUE)</code> with an
+authenticated GitHub CLI. This creates the fork on GitHub. Cloning and
+selecting the destinations remain separate steps.</p>
+</div>
+<div id="work-on-an-analysis" class="section level2">
+<h2>Work on an analysis</h2>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">library</span>(rcommons)</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="fu">git_easy_branch</span>(<span class="st">&quot;sam&quot;</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="fu">git_easy_branch</span>()             <span class="co"># Report the current branch</span></span></code></pre></div>
+<p>An existing branch is checked out directly. A new one starts from
+updated trunk. If you forgot to branch before editing, saved,
+uncommitted changes can travel with you. Save your editor buffers before
+switching branches. Git can only see files on disk.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">git_status</span>()</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="fu">git_diff</span>()</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="fu">git_add</span>(<span class="fu">c</span>(<span class="st">&quot;R/counts.R&quot;</span>, <span class="st">&quot;reports/counts.Rmd&quot;</span>))</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="fu">git_diff</span>(<span class="at">staged =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="fu">git_commit</span>(<span class="st">&quot;Use the number of images as the denominator&quot;</span>)</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="fu">git_log</span>(<span class="dv">3</span>)</span></code></pre></div>
+<p>Paths start at the repository root even when R is in a subdirectory.
+<code>git_add(&quot;*&quot;)</code> stages all changes, including deletions and
+new files outside the current subdirectory. Inspect the staged diff for
+private data or large outputs. To keep edits but remove them from the
+next commit, use <code>git_unstage(&quot;R/counts.R&quot;)</code>. The separate
+command <code>git_restore(&quot;R/counts.R&quot;, confirm = TRUE)</code> discards
+unstaged edits to the named file and restores the staged version.</p>
+</div>
+<div id="bring-in-a-colleagues-work" class="section level2">
+<h2>Bring in a colleague’s work</h2>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">git_status</span>(<span class="at">fetch =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="fu">git_update_branch</span>()</span></code></pre></div>
+<p>Without <code>fetch = TRUE</code>, status uses the last observations
+made by rcommons. A missing observation is unknown. The working branch
+counts compare to local trunk. Remote rows compare to the primary.</p>
+<p>An update fetches both trunks, advances local trunk when possible and
+rebases the active working branch. It saves tracked and untracked edits
+in a temporary Git stash and reapplies them with their staging state.
+Ignored files are outside the stash. On trunk itself, an update can
+rebase local commits onto the primary. Review divergence first and only
+rebase unpublished commits. If local trunk has diverged while you are on
+a working branch, the update stops so you can inspect trunk
+separately.</p>
+</div>
+<div id="finish-the-day" class="section level2">
+<h2>Finish the day</h2>
+<p>Commit all remaining work. From the working branch run one
+command.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">git_finish</span>()</span></code></pre></div>
+<p>For more control, these are the individual steps.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">git_safe_merge</span>()               <span class="co"># Refresh, rebase and fast-forward main</span></span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="fu">git_push_all</span>()                 <span class="co"># Push main and verify each destination</span></span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="fu">git_branch_delete</span>(<span class="st">&quot;sam&quot;</span>)       <span class="co"># Remove the integrated local branch</span></span></code></pre></div>
+<p>The push sends only the configured trunk. The primary goes first. A
+student fork that is simply behind can catch up. If the fork has unique
+commits, inspect those changes together before proceeding. For example,
+fetch the student’s branch in a terminal and compare the two histories
+with <code>git log --oneline --left-right main...student/main</code>.
+Integrate the missing work intentionally. No helper force-pushes.</p>
+</div>
+<div id="recover-after-an-interruption" class="section level2">
+<h2>Recover after an interruption</h2>
+<p><strong>Rebase conflict.</strong> Run <code>git status</code> in the
+terminal. Edit the conflicted files and stage them with
+<code>git_add()</code>. Run <code>git rebase --continue</code> in the
+terminal. Repeat as needed, or use <code>git rebase --abort</code> to
+return to the pre-rebase branch state. If the error reported a saved
+stash, return to the intended working branch and apply the exact stash
+ID shown with <code>git stash apply --index &lt;id&gt;</code>. Check the
+files before removing that stash. If the conflict occurred during stash
+restoration itself, inspect the partially restored files first. Applying
+the stash again can duplicate edits.</p>
+<p><strong>One push failed.</strong> The first repository may already
+have accepted the commit. The working branch remains available. Fix the
+reported problem, then run these commands from trunk.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">git_status</span>(<span class="at">fetch =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="fu">git_push_all</span>()</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="fu">git_branch_delete</span>(<span class="st">&quot;sam&quot;</span>)</span></code></pre></div>
+<p>The retry skips repositories already at the target commit. If a
+colleague advanced trunk in the meantime, review the changes and update
+before retrying. An application can catch
+<code>rcommons_push_error</code> and inspect its <code>results</code>
+data frame.</p>
+</div>
+<div id="record-a-manuscript-milestone" class="section level2">
+<h2>Record a manuscript milestone</h2>
+<p>On synchronized trunk, check that the current user’s exported package
+catalog matches the project library. If needed, run
+<code>sync_catalog()</code>, review the resulting files, commit the
+portable changes and push again.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">git_checkpoint</span>(<span class="st">&quot;submission-v1&quot;</span>, <span class="st">&quot;Initial manuscript submission&quot;</span>)</span></code></pre></div>
+<p>The annotated tag points to the same commit in both repositories. If
+a transfer failed, use
+<code>git_checkpoint(&quot;submission-v1&quot;, retry = TRUE)</code> from the same
+commit. A conflicting tag is never replaced. Protect the tags on the
+server and archive the source and versioned analysis data separately.
+The tag alone cannot preserve external data or cached package
+builds.</p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
