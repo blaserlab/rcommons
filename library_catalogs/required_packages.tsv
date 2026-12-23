@@ -10,4 +10,4 @@
 "rcommons"	14	"library,loadNamespace,namespace"
 "rstudioapi"	2	"namespace,requireNamespace"
 "testthat"	9	"library,namespace"
-"withr"	27	"namespace"
+"withr"	26	"namespace"
