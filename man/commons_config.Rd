@@ -112,7 +112,7 @@ generation.
 root <- tempfile("rcommons-example-")
 cfg <- commons_config(cache = file.path(root, "cache"),
                       library_root = file.path(root, "user_project"))
-shared <- commons_config(cache = "/srv/rcommons/cache", write_cache = FALSE)
+shared <- commons_config(cache = "/opt/rcommons/cache", write_cache = FALSE)
 }
 }
 \seealso{\code{\link{write_profile}}, \code{\link{cache_catalog}}}

@@ -44,7 +44,7 @@ startup before deploying the site profile.
 ## Install rcommons
 
 Choose a permanent directory for the tools and cache. Substitute your
-own path for `/srv/rcommons`. All users need to read these files and
+own path for `/opt/rcommons`. All users need to read these files and
 traverse the directories. Limit write access to trusted maintainers,
 since investigators will run the installed code under their own
 accounts. The example assumes a Unix server and a common group for
@@ -58,7 +58,7 @@ from its root to make the archive first.
 
 ```r
 # Create a tools library for this version of R.
-root <- "/srv/rcommons"
+root <- "/opt/rcommons"
 lib <- file.path(root, "tools", paste0("R-", getRversion()[1, 1:2]))
 dir.create(lib, recursive = TRUE, showWarnings = FALSE, mode = "2750")
 .libPaths(c(lib, .Library), include.site = FALSE)
@@ -161,8 +161,8 @@ proposal <- rcommons::setup_site(
 )
 ```
 
-With `shared` set to `/srv/rcommons/cache`, the default template store is
-`/srv/rcommons/templates`. For another location, choose a protected
+With `shared` set to `/opt/rcommons/cache`, the default template store is
+`/opt/rcommons/templates`. For another location, choose a protected
 directory and pass that same directory to `site` in `template_update()`
 and `template_root` in `setup_site()`. Both use its `templates/` subdirectory.
 Keep the root and template store writable only by the administrator.
@@ -181,7 +181,7 @@ tell the user to contact the administrator.
 Review the proposed code and merge it into a **copy** of your current
 site profile. If you have no existing profile, use the proposal as
 your test copy. In this example the copy is saved as
-`/srv/rcommons/Rprofile.site.test`.
+`/opt/rcommons/Rprofile.site.test`.
 
 ## Test the installation as an investigator
 
@@ -191,7 +191,7 @@ that copy for this session. `--no-init-file` skips the user's own
 `.Rprofile` so you can see what the site settings do on their own.
 
 ```bash
-R_PROFILE=/srv/rcommons/Rprofile.site.test R --no-init-file
+R_PROFILE=/opt/rcommons/Rprofile.site.test R --no-init-file
 ```
 
 In the new R session, check that startup completed and that you can
@@ -219,7 +219,7 @@ allow R to read the user's `.Rprofile` as well.
 
 ```bash
 cd ~/workspace/site-test
-R_PROFILE=/srv/rcommons/Rprofile.site.test R
+R_PROFILE=/opt/rcommons/Rprofile.site.test R
 ```
 
 ```r

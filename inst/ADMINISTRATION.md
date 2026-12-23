@@ -66,7 +66,7 @@ cache, its ancestors, or artifacts. On a typical Unix host, an administrator mig
 start with:
 
 ```sh
-sudo install -d -o rpublisher -g rusers -m 0755 /srv/rcommons/cache
+sudo install -d -o rpublisher -g rusers -m 0755 /opt/rcommons/cache
 ```
 
 Replace account names and paths with those already provisioned at your site.
@@ -78,7 +78,7 @@ Use a site-wide read-only configuration for routine users:
 
 ```r
 site_policy <- list(
-  cache = "/srv/rcommons/cache",
+  cache = "/opt/rcommons/cache",
   write_cache = FALSE,
   repos = NULL
 )
@@ -89,10 +89,10 @@ The publisher uses an explicit configuration for import or installation:
 
 ```r
 publisher <- rcommons::commons_config(
-  cache = "/srv/rcommons/cache",
-  write_cache = "/srv/rcommons/cache"
+  cache = "/opt/rcommons/cache",
+  write_cache = "/opt/rcommons/cache"
 )
-rcommons::cache_import("/srv/rcommons/build-library", config = publisher)
+rcommons::cache_import("/opt/rcommons/build-library", config = publisher)
 ```
 
 Build-library contents must be installed R packages for the current compatible
@@ -108,7 +108,7 @@ to the shared root:
 ```r
 personal <- path.expand("~/.rcommons/cache")
 cfg <- rcommons::commons_config(
-  cache = c("/srv/rcommons/cache", personal),
+  cache = c("/opt/rcommons/cache", personal),
   write_cache = personal
 )
 options(rcommons.config = cfg)
@@ -832,11 +832,11 @@ Older generations keep their original targets, so retain the personal files.
 
 ## Optional site templates
 
-For a Unix site using `/srv/rcommons/cache`, publish a reviewed snapshot
-under `/srv/rcommons/templates` and keep the source in the generated profile.
+For a Unix site using `/opt/rcommons/cache`, publish a reviewed snapshot
+under `/opt/rcommons/templates` and keep the source in the generated profile.
 
 ```r
-root <- "/srv/rcommons"
+root <- "/opt/rcommons"
 repo <- "blaserlab/lab-templates"
 rcommons::template_update(repo, site = root)
 rcommons::setup_site(file.path(root, "cache"), template = repo)

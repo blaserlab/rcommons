@@ -129,7 +129,7 @@ the inferred source filenames. \code{configured}, \code{active_project},
 startup_status()
 
 profile <- tempfile("Rprofile-proposed-")
-write_profile(profile, config = list(cache = "/srv/rcommons/cache",
+write_profile(profile, config = list(cache = "/opt/rcommons/cache",
                                     write_cache = FALSE))
 # Review the proposed file before deploying its block at user or site scope.
 unlink(profile)
