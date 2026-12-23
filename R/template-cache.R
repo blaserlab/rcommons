@@ -1,6 +1,43 @@
-# A group default is read from a reviewed snapshot. Only the owner updates it.
+# A group profile loaded after a site profile takes precedence.
+rc_template_site <- function(spec) {
+  if (!is.null(spec) && is.null(getOption("rcommons.group")) &&
+      identical(spec, getOption("rcommons.site_template")))
+    getOption("rcommons.site_template_root")
+}
+
+# Resolve home-relative and relative Git sources on the administrator's machine.
+rc_shared_template <- function(template) {
+  if (is.null(template)) return(NULL)
+  s <- rc_template_spec(template)
+  if (s$remote) return(s$spec)
+  paste0(s$url, if (s$pinned) paste0("@", s$ref) else "")
+}
+
+rc_site_template_root <- function(site) {
+  if (.Platform$OS.type != "unix") stop("Shared site templates require Unix.")
+  root <- rc_normalize(rc_scalar_text(site, "site"), mustWork = TRUE)
+  if (!dir.exists(root) || dirname(root) == root ||
+      bitwAnd(as.integer(file.info(root)$mode), 18L) != 0L)
+    stop("Use a protected site directory without group or other write access: ", root)
+  root
+}
+
+rc_site_template_options <- function(template, root) {
+  previous <- getOption("rcommons.site_template")
+  if (!is.null(template) || (!is.null(previous) &&
+      identical(previous, getOption("rcommons.template"))))
+    options(rcommons.template = template)
+  options(rcommons.site_template = template, rcommons.site_template_root = root)
+}
+
 rc_template_group <- function(spec) {
-  if (identical(spec,getOption("rcommons.group_template"))) getOption("rcommons.group")
+  if (!is.null(spec) && identical(spec, getOption("rcommons.group_template")))
+    getOption("rcommons.group")
+}
+
+rc_template_root <- function(spec) {
+  group <- rc_template_group(spec)
+  if (length(group)) group else rc_template_site(spec)
 }
 
 rc_template_spec <- function(x) {
@@ -23,8 +60,8 @@ rc_template_spec <- function(x) {
   list(spec=x, source=source, url=url, ref=ref, remote=remote, pinned=length(parts)==2L)
 }
 
-rc_template_location <- function(s,group) {
-  base <- if (length(group)) file.path(group,"templates") else
+rc_template_location <- function(s,root) {
+  base <- if (length(root)) file.path(root,"templates") else
     getOption("rcommons.template_cache",rc_user_path("templates"))
   # Separate each source/ref pair from both the package cache and other pins.
   key <- paste0(rc_safe_component(basename(s$source),"template",48L),"-",
@@ -84,18 +121,26 @@ rc_template_validate <- function(root) {
 
 template_update <- function(template = getOption("rcommons.template"),
                             group = rc_template_group(template),
-                            verbose = TRUE) {
+                            verbose = TRUE, site = NULL) {
   rc_scalar_flag(verbose,"verbose")
   s <- rc_template_spec(template)
-  if (length(group)) group <- rc_group_dir(group)
-  dest <- rc_template_location(s,group)
+  # Explicit destinations override session defaults, including group = NULL
+  # for a personal update. Preserve the original positional arguments.
+  if (missing(group)) {
+    if (missing(site)) site <- rc_template_site(template)
+    else group <- NULL
+  }
+  if (!is.null(group) && !is.null(site)) stop("Specify only one of group and site.")
+  root <- if (!is.null(site)) rc_site_template_root(site) else if (length(group)) rc_group_dir(group)
+  shared <- length(root) > 0L
+  dest <- rc_template_location(s,root)
   base <- dirname(dest)
   for (d in c(base,dest)) {
-    if (!dir.exists(d)) dir.create(d,recursive=TRUE,mode=if(length(group)) "2750" else "0700")
+    if (!dir.exists(d)) dir.create(d,recursive=TRUE,mode=if(shared) "2750" else "0700")
     if (!dir.exists(d) || isTRUE(nzchar(Sys.readlink(d),keepNA=TRUE)) ||
-        file.access(d,3L)!=0L || (length(group) && bitwAnd(as.integer(file.info(d)$mode),18L)!=0L))
+        file.access(d,3L)!=0L || (shared && bitwAnd(as.integer(file.info(d)$mode),18L)!=0L))
       stop("Template cache must be writable by its owner and protected: ",d)
-    if (length(group) && !Sys.chmod(d,"2750",use_umask=FALSE)) stop("Cannot set group access on ",d)
+    if (shared && !Sys.chmod(d,"2750",use_umask=FALSE)) stop("Cannot set shared access on ",d)
   }
   rc_with_lock(file.path(dest,".update.lock"), {
     stage <- tempfile(".stage-",tmpdir=dest)
@@ -103,7 +148,7 @@ template_update <- function(template = getOption("rcommons.template"),
     on.exit(unlink(stage,recursive=TRUE),add=TRUE)
     id <- rc_template_fetch(s,stage)
     target <- file.path(dest,id)
-    if (length(group)) {
+    if (shared) {
       dirs <- list.dirs(stage,full.names=TRUE)
       files <- list.files(stage,recursive=TRUE,all.files=TRUE,full.names=TRUE)
       if (!all(Sys.chmod(dirs,"2750",use_umask=FALSE)) ||
@@ -114,7 +159,7 @@ template_update <- function(template = getOption("rcommons.template"),
     tmp <- tempfile(".current-",tmpdir=dest)
     on.exit(unlink(tmp),add=TRUE)
     writeLines(id,tmp)
-    if (!Sys.chmod(tmp,if(length(group)) "0640" else "0600",use_umask=FALSE) ||
+    if (!Sys.chmod(tmp,if(shared) "0640" else "0600",use_umask=FALSE) ||
         !file.rename(tmp,file.path(dest,"CURRENT"))) stop("Cannot activate template.")
     if (verbose) message("Template ",s$spec," at ",id)
     invisible(list(template=s$spec,commit=id,path=target))
@@ -123,8 +168,8 @@ template_update <- function(template = getOption("rcommons.template"),
 
 rc_template_resolve <- function(spec,verbose) {
   s <- rc_template_spec(spec)
-  group <- rc_template_group(spec)
-  if (!length(group) && !s$remote && !s$pinned) {
+  root <- rc_template_root(spec)
+  if (!length(root) && !s$remote && !s$pinned) {
     path <- rc_normalize(s$url,mustWork=TRUE)
     id <- "unversioned"
     if (file.exists(file.path(path,".git")) && nzchar(Sys.which("git"))) {
@@ -134,10 +179,11 @@ rc_template_resolve <- function(spec,verbose) {
     }
     return(list(template=path,commit=id,path=path))
   }
-  dir <- rc_template_location(s,group)
+  dir <- rc_template_location(s,root)
   id <- rc_template_commit(dir)
   if (is.null(id)) {
-    if (length(group)) stop("Group template is unavailable. Ask the owner to run template_update().")
+    if (length(rc_template_group(spec))) stop("Group template is unavailable. Ask the owner to run template_update().")
+    if (length(root)) stop("Site template is unavailable. Ask the administrator to run template_update().")
     return(template_update(spec,group=NULL,verbose=verbose))
   }
   list(template=s$spec,commit=id,path=file.path(dir,id))

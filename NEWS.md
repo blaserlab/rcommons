@@ -1,5 +1,9 @@
 # Development version
 
+* Add shared offline Git templates to `setup_site()`. Administrators can
+  publish a reviewed revision with `template_update(repo, site = root)`.
+  `startup_status()` reports the active template and shared root.
+
 * Use `~/.rcommons/user_project` for private libraries in personal, group
   and site installations. Personal builds share `~/.rcommons/cache`.
   Regenerate older group profiles to pick up the new path. Existing

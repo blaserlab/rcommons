@@ -19,13 +19,22 @@ setup_personal <- function(overwrite = FALSE, repos = NULL, cache = NULL,
 setup_site <- function(cache, path = "Rprofile.site.proposed", repos = NULL,
                        overwrite = FALSE, verbose = TRUE,
                        cache_policy = c("readonly", "hybrid", "shared"),
-                       publishers = character()) {
+                       publishers = character(), template = NULL,
+                       template_root = dirname(cache)) {
   cache_policy <- match.arg(cache_policy)
   rc_policy(cache_policy, publishers)
   verbose <- rc_scalar_flag(verbose, "verbose")
   cache <- rc_normalize(rc_scalar_text(cache, "cache"), mustWork = TRUE)
   if (!dir.exists(cache) || file.access(cache, 5L) != 0L)
     stop("Supply a readable shared cache directory.")
+  template <- rc_shared_template(template)
+  root <- if (!is.null(template)) rc_site_template_root(template_root)
+  if (length(root)) {
+    store <- file.path(root, "templates")
+    if (store == cache || startsWith(store, paste0(cache, "/")) ||
+        startsWith(cache, paste0(store, "/")))
+      stop("Keep the site template directory separate from the package cache.")
+  }
   cfg <- commons_config(site_library = rc_tools_library(), cache = cache,
                         write_cache = FALSE, repos = repos, verbose = FALSE)
   path <- rc_normalize(rc_scalar_text(path, "path"))
@@ -37,7 +46,10 @@ setup_site <- function(cache, path = "Rprofile.site.proposed", repos = NULL,
     '    .rcommons_effective <- get("rc_policy", .rcommons_ns)(.rcommons_default, .rcommons_publishers)',
     '    .rcommons_args <- get("rc_apply_cache_policy", .rcommons_ns)(.rcommons_args, .rcommons_effective)'
   )
-  block <- rc_profile_lines(cfg, policy_lines = policy)
+  literal <- function(x) if (is.null(x)) "NULL" else encodeString(x, quote = '"')
+  settings <- paste0('    get("rc_site_template_options", .rcommons_ns)(',
+                     literal(template), ", ", literal(root), ")")
+  block <- rc_profile_lines(cfg, policy_lines = policy, after_startup = settings)
   result <- rc_profile_save(path, block, overwrite, verbose = FALSE)
   if (verbose)
     message("Review the site startup block in ", result, " before deployment.")

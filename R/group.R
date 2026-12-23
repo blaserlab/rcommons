@@ -48,7 +48,7 @@ setup_group <- function(root, personal_cache = NULL, repos = NULL, overwrite = F
                         cache_policy = c("hybrid", "shared", "readonly"), publishers = character(),
   project_guard = c("off", "warn", "enforce"),
   base_project = "~/workspace/baseproject", protected_paths = character(), template = NULL) {
-  if (!is.null(template)) rc_template_spec(template)
+  template <- rc_shared_template(template)
   rc_scalar_flag(verbose, "verbose")
   if (!is.null(personal_cache)) {
     rc_scalar_flag(personal_cache, "personal_cache")

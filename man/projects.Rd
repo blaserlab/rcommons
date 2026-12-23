@@ -120,7 +120,9 @@ Use \code{rcommons::remove()} explicitly to distinguish package removal from
 \code{base::remove()}, which removes R objects.
 }
 \section{Git and local templates}{
-Use a new destination. The native renderer combines common files with project or package files.
+Use a new destination. Omit \code{template} to use the active group or site
+default. Pass \code{template = NULL} for a plain project or supply a
+different source for this creation only. The native renderer combines common files with project or package files.
 Supported arguments in \code{template_args} include title, author, holder, fields, roxygen,
 mit, news and vars. See \code{vignette("templates", package = "rcommons")} and
 \code{\link{template_update}}. The source and revision are recorded in \file{.rcommons}.

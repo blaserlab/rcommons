@@ -594,3 +594,34 @@ test_that("preexisting R_PROFILE_USER and project profiles can bypass a home pro
   expect_false(dir.exists(config$library_root))
   expect_false(file.exists(file.path(project, ".rcommons")))
 })
+
+test_that("site startup resolves an administrator's local template for an offline reader", {
+  skip_on_os("windows")
+  skip_if_not(nzchar(Sys.which("git")))
+  rc_startup_candidate()
+  root <- withr::local_tempdir()
+  withr::local_dir(root)
+  for (d in c("cache", "reader", "source/project")) dir.create(d, recursive = TRUE)
+  writeLines("Approved layout", "source/project/README.md.tmpl")
+  git <- function(...) rc_test_ns("rc_git")("source", ...)
+  git("init", "--quiet")
+  git("add", ".")
+  git("-c", "user.name=Admin", "-c", "user.email=admin@example.org",
+      "-c", "commit.gpgsign=false", "commit", "-qm", "layout")
+  snap <- template_update("./source", site = root, verbose = FALSE)
+  profile <- setup_site("cache", template = "./source", verbose = FALSE)
+  expect_true(file.rename("source", "offline"))
+  reader <- file.path(root, "reader")
+  result <- rc_run_profile(profile, reader, "site",
+    extra_env = c(HOME = reader, R_USER = reader, GIT_ALLOW_PROTOCOL = "none"),
+    probe_lines = c(
+      'author <- utils::person("Test", "Reader", email="reader@example.org", role=c("aut","cre"))',
+      'rcommons::init("demo", character(), activate=FALSE, git=FALSE, template_args=list(author=author))',
+      'answer$commit <- read.dcf("demo/.rcommons")[1, "Template-Commit"][[1]]',
+      'answer$contents <- readLines("demo/README.md")'
+    ))
+  expect_identical(result$diagnostic$template_root, normalizePath(root))
+  expect_identical(result$commit, snap$commit)
+  expect_identical(result$contents, "Approved layout")
+  expect_false(dir.exists(file.path(reader, ".rcommons", "templates")))
+})

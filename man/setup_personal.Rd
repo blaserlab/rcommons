@@ -12,7 +12,8 @@ setup_personal(overwrite = FALSE, repos = NULL, cache = NULL,
 setup_site(cache, path = "Rprofile.site.proposed", repos = NULL,
            overwrite = FALSE, verbose = TRUE,
            cache_policy = c("readonly", "hybrid", "shared"),
-           publishers = character())
+           publishers = character(), template = NULL,
+           template_root = dirname(cache))
 }
 \arguments{
 \item{overwrite}{Allow a managed block to be added to or updated in an
@@ -29,6 +30,12 @@ cache first and installs missing builds in \file{~/.rcommons/cache}.
 \code{"shared"} directs all users to publish to the shared cache.}
 \item{publishers}{Login names assigned \code{"shared"} at startup.
 Grant filesystem write access separately.}
+\item{template}{Optional site default for new projects and packages.
+Supply a GitHub owner/repository or local Git directory, optionally followed
+by @ and a branch, tag or full commit ID. NULL omits the site default.}
+\item{template_root}{Existing protected Unix directory containing the
+shared \file{templates/} directory. Defaults to the parent of the normalized
+package cache. Used only when a template is specified.}
 \item{path}{Destination for the site profile. By default a proposal in
 the working directory.}
 }
@@ -39,10 +46,15 @@ Restart R normally after setup. The default site proposal must be reviewed
 and deployed by an administrator. By default, the site cache is
 read-only. Both site and group profiles resolve the login and private paths
 at startup. Use a read-only or hybrid default to designate specific publishers.
-A shared default requires write access for every user. Neither function
+A shared default requires write access for every user.
+
+Publish the reviewed snapshot with \code{template_update(template, site = root)}
+where \code{root} is the same directory as \code{template_root}. Setup and
+startup do not fetch the template. The owner maintains the template directory
+independently of package publishers. Neither function
 installs packages. See \code{vignette("setup-personal", package = "rcommons")}
 and \code{vignette("setup-site", package = "rcommons")}.
 }
 \value{The file path invisibly, with a backup attribute after replacement.}
-\seealso{\code{\link{setup_group}}, \code{\link{startup_status}},
+\seealso{\code{\link{template_update}}, \code{\link{setup_group}}, \code{\link{startup_status}},
 \code{\link{write_profile}}, \code{\link{commons_config}}}

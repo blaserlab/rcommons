@@ -159,6 +159,8 @@ startup_status <- function(verbose = TRUE) {
     project_library = if (is.list(active)) active$project_library else NULL,
     runtime = if (is.list(config)) config$runtime else NULL,
     site_library = config$site_library,
+    template = getOption("rcommons.template"),
+    template_root = rc_template_root(getOption("rcommons.template")),
     pak_worker = tryCatch(
       rc_subprocess("rc_load_pak", list(context_library = active$project_library), config),
       error = function(e) list(ok = FALSE, error = conditionMessage(e))),
@@ -189,7 +191,7 @@ rc_profile_arguments <- function(config) {
   args
 }
 
-rc_profile_lines <- function(config, dynamic = NULL, policy_lines = NULL) {
+rc_profile_lines <- function(config, dynamic = NULL, policy_lines = NULL, after_startup = NULL) {
   args <- rc_profile_arguments(config)
   serialized <- if (!is.null(dynamic)) dynamic else paste(utils::capture.output(dput(args)), collapse = "\n")
   c(
@@ -232,6 +234,7 @@ rc_profile_lines <- function(config, dynamic = NULL, policy_lines = NULL) {
     "    .rcommons_args$verbose <- FALSE",
     "    .rcommons_config <- do.call(get(\"commons_config\", .rcommons_ns), .rcommons_args)",
     "    get(\"startup\", .rcommons_ns)(config = .rcommons_config, verbose = FALSE)",
+    after_startup,
     "    .rcommons_observed$completed <- TRUE",
     "    options(rcommons.startup_error = NULL, rcommons.profile_state = .rcommons_observed)",
     "    if (interactive() && !isTRUE(getOption(\"rcommons.startup.quiet\", FALSE))) {",

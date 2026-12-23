@@ -25,9 +25,9 @@ You can then edit the files as you would in any other project.
 
 ## Does my lab already have a template?
 
-If you joined a group, your home `.Rprofile` loads the laboratory
-settings each time you start R. The group owner can include a default
-template in those settings. To see what your session will use, run
+A site administrator or group owner can choose a default template.
+If both profiles run, the later group profile controls the default.
+To see what your session will use, run
 
 ```r
 getOption("rcommons.template")
@@ -194,6 +194,25 @@ on GitHub, you can supply `"owner/repository@revision"` in place of the
 local path. A full commit ID identifies a particular revision. If you
 use a branch, call `rcommons::template_update()` with the same source
 string to fetch later commits.
+
+## Make this the default for a site
+
+In a [site installation](setup-site.html), use the same committed repository
+from the example above. The administrator runs the following commands
+before deploying the proposed profile.
+
+```r
+root <- "/srv/rcommons"
+source_repo <- normalizePath("~/workspace/study-templates", mustWork = TRUE)
+snapshot <- rcommons::template_update(source_repo, site = root)
+rcommons::setup_site(file.path(root, "cache"), template = source_repo)
+```
+
+Readers need access only to the published files under `root/templates`.
+They can create a project or package without access to the Git repository.
+Inspect `rcommons::startup_status()$template_root` to check the shared root.
+To update the selected revision, the administrator runs the first update
+command again. An unsuccessful update leaves the previous revision available.
 
 ## Make this the default for the lab
 

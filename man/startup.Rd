@@ -10,7 +10,9 @@ ancestor. Generate the same managed startup block for a user profile or
 Inspect startup selection and recorded activation without changing the session.
 \code{startup_status()} also probes pak in a clean worker. Its \code{pak_worker}
 field contains \code{ok} and either version and path or an error message.
-Ordinary startup does not run this probe.
+Ordinary startup does not run this probe. The status fields \code{template}
+and \code{template_root} report the default source and its shared root.
+The latter is NULL for a personal source or when no default is selected.
 }
 \usage{
 startup(config = NULL, project = NULL,

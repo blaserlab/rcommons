@@ -144,6 +144,40 @@ including its staging directory, metadata and lock file. Listing a login
 does not change filesystem permissions. If the shared cache is unwritable,
 startup reports a publication error for users assigned `"shared"`.
 
+### Offer a default project and package template
+
+Suppose all investigators should start with the same analysis layout.
+Choose a Git repository with the [template structure](templates.html).
+In the administrator's session, publish the reviewed revision and
+generate a proposal with that source. Replace the example repository
+with your own.
+
+```r
+repo <- "blaserlab/lab-templates"
+snapshot <- rcommons::template_update(repo, site = root)
+snapshot$commit
+proposal <- rcommons::setup_site(
+  shared, template = repo, path = "Rprofile.site.templates"
+)
+```
+
+With `shared` set to `/srv/rcommons/cache`, the default template store is
+`/srv/rcommons/templates`. For another location, choose a protected
+directory and pass that same directory to `site` in `template_update()`
+and `template_root` in `setup_site()`. Both use its `templates/` subdirectory.
+Keep the root and template store writable only by the administrator.
+Check that all readers belong to the Unix group that can read the files
+and traverse the directories. The package cache policy and publisher
+list are independent of template permissions.
+
+Keep any existing `publishers` and `cache_policy` arguments when regenerating
+a proposal. For a fixed revision append `@tag` or `@commit` to the repository
+name in both calls. Neither profile generation nor startup fetches a template.
+If the snapshot is missing, a new project requesting it will stop and
+tell the user to contact the administrator.
+
+### Review the proposal
+
 Review the proposed code and merge it into a **copy** of your current
 site profile. If you have no existing profile, use the proposal as
 your test copy. In this example the copy is saved as
@@ -203,6 +237,22 @@ If the first test succeeds and the second fails, look for a second
 rcommons setup or a change to the library paths in the user profile.
 Repeat the test with a second account. Both investigators should see
 the same build of `crayon` through different private libraries.
+
+If you selected a template, also test a new directory with the template
+argument omitted. Use a reader account without access to the source repository.
+
+```r
+s <- rcommons::startup_status()
+s$template
+s$template_root
+demo <- "~/workspace/site-template-test"
+rcommons::init(demo, packages = character(), activate = FALSE, open = FALSE)
+read.dcf(file.path(demo, ".rcommons"))[1, "Template-Commit"]
+```
+
+Compare the recorded commit with `snapshot$commit`. For later updates,
+the owner can run `rcommons::template_update()` in a session using the
+site default. Existing projects retain their original files.
 
 Back up the live site profile before installing the reviewed copy.
 The default location is `file.path(R.home("etc"), "Rprofile.site")`

@@ -26,7 +26,7 @@ or [a managed site](setup-site.html).
 All three setups put your private project libraries under
 `~/.rcommons/user_project`. The package cache for personal use and
 hybrid installations is `~/.rcommons/cache`. Your own template snapshots
-go under `~/.rcommons/templates`. Shared packages and group templates
+go under `~/.rcommons/templates`. Shared packages and site or group templates
 stay in the directories your administrator selected.
 
 To inspect the configuration actually loaded by your profile, run
@@ -57,7 +57,7 @@ colleague's catalog. Switching Git branches leaves your personal project library
 ## Start a project
 
 Create a dedicated directory for this analysis. If you want to start
-without a group template, pass `template = NULL`. The example assumes
+without the site or group template, pass `template = NULL`. The example assumes
 Git is installed and uses the default project filename.
 
 ```r

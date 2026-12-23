@@ -830,6 +830,33 @@ Before switching, review any personal-only builds needed for future restores.
 Use `promote()` on trusted personal copies as an authorized publisher.
 Older generations keep their original targets, so retain the personal files.
 
+## Optional site templates
+
+For a Unix site using `/srv/rcommons/cache`, publish a reviewed snapshot
+under `/srv/rcommons/templates` and keep the source in the generated profile.
+
+```r
+root <- "/srv/rcommons"
+repo <- "blaserlab/lab-templates"
+rcommons::template_update(repo, site = root)
+rcommons::setup_site(file.path(root, "cache"), template = repo)
+```
+
+Both site and group stores use owner-managed directories (2750) and
+files (0640). Check group ownership, inherited ACLs and traversal access
+for ordinary users. The site root must already exist and must not be
+group- or world-writable. If the parent of the package cache is unsuitable,
+use a protected directory as both `site` and `template_root`. Package
+publishers do not acquire template write access. Retain the original cache
+policy and publishers when regenerating profiles.
+
+Test the proposal with a reader account. Compare the template commit in
+a new project's `.rcommons` file with the published commit. The reader
+does not fetch missing revisions. Publish updates from an administrator
+session with the site default or repeat the explicit update above.
+Omit `template` from a replacement profile to remove the default at the
+next restart. Existing snapshots and projects remain on disk.
+
 ## Optional group templates
 
 Choose an absolute path to a reviewed Git repository or a GitHub source.
