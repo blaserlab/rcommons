@@ -1,6 +1,6 @@
 "package"	"files"	"methods"
 "callr"	5	"namespace"
-"digest"	1	"namespace"
+"digest"	2	"namespace"
 "filelock"	1	"namespace"
 "fs"	3	"loadNamespace,namespace"
 "pak"	3	"loadNamespace,namespace,requireNamespace"
@@ -10,4 +10,4 @@
 "rcommons"	14	"library,loadNamespace,namespace"
 "rstudioapi"	2	"namespace,requireNamespace"
 "testthat"	9	"library,namespace"
-"withr"	26	"namespace"
+"withr"	27	"namespace"
