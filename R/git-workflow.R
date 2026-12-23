@@ -64,8 +64,11 @@ git_setup <- function(primary = NULL, collaborators = character(), trunk = "main
     trunk <- d[1, 3]
     collaborators <- if (is.na(d[1, 2])) character() else strsplit(d[1, 2], "[ ,]+")[[1]]
     if (!isTRUE(approve)) {
-      message("Review this proposal. Run git_setup(approve = TRUE) to accept it locally.")
-      return(invisible(print(d)))
+      if (verbose) {
+        message("Review this proposal. Run git_setup(approve = TRUE) to accept it locally.")
+        print(d)
+      }
+      return(invisible(d))
     }
     if (!all(grepl("^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$", c(primary, collaborators))))
       stop("Shared proposals require GitHub owner/repository names.")
@@ -199,34 +202,43 @@ rc_git_paths <- function(files) {
   files
 }
 
-git_add <- function(files, project = getwd()) {
+git_add <- function(files, project = getwd(), verbose = TRUE) {
+  verbose <- rc_scalar_flag(verbose, "verbose")
   p <- rc_git_root(project)
   files <- rc_git_paths(files)
   if (identical(files, "*")) rc_git(p, "add", "--all", "--", ".") else
     rc_git(p, "add", "--", files)
+  if (verbose) message("Staged changes for ", paste(files, collapse = ", "))
   invisible(rc_git_changes(p))
 }
 
-git_unstage <- function(files, project = getwd()) {
+git_unstage <- function(files, project = getwd(), verbose = TRUE) {
+  verbose <- rc_scalar_flag(verbose, "verbose")
   p <- rc_git_root(project)
   files <- rc_git_paths(files)
   if (length(rc_git(p, "rev-parse", "--revs-only", "HEAD")))
     rc_git(p, "restore", "--staged", "--", files) else
     rc_git(p, "rm", "--cached", "-r", "--", files)
+  if (verbose) message("Unstaged changes for ", paste(files, collapse = ", "))
   invisible(rc_git_changes(p))
 }
 
-git_commit <- function(message, project = getwd()) {
+git_commit <- function(message, project = getwd(), verbose = TRUE) {
+  verbose <- rc_scalar_flag(verbose, "verbose")
   p <- rc_git_root(project)
   rc_git(p, "commit", "-m", rc_scalar_text(message, "message"))
-  invisible(rc_git(p, "rev-parse", "HEAD"))
+  id <- rc_git(p, "rev-parse", "HEAD")
+  if (verbose) base::message("Committed ", substr(id, 1L, 12L))
+  invisible(id)
 }
 
-git_restore <- function(files, project = getwd(), confirm = FALSE) {
+git_restore <- function(files, project = getwd(), confirm = FALSE, verbose = TRUE) {
+  verbose <- rc_scalar_flag(verbose, "verbose")
   if (!isTRUE(confirm)) stop("Discard unstaged edits only with confirm = TRUE.")
   p <- rc_git_root(project)
   rc_git_ready(p)
   rc_git(p, "--literal-pathspecs", "restore", "--worktree", "--", rc_git_paths(files))
+  if (verbose) message("Restored working files for ", paste(files, collapse = ", "))
   invisible(rc_git_changes(p))
 }
 
@@ -238,11 +250,13 @@ git_diff <- function(files = NULL, staged = FALSE, project = getwd(), verbose = 
   invisible(x)
 }
 
-git_log <- function(n = 10L, project = getwd()) {
+git_log <- function(n = 10L, project = getwd(), verbose = TRUE) {
+  verbose <- rc_scalar_flag(verbose, "verbose")
   if (!is.numeric(n) || length(n) != 1L || !is.finite(n) || n < 1 || n > .Machine$integer.max || n != floor(n))
     stop("n must be a positive integer.")
   x <- rc_git(rc_git_root(project), "log", "-n", as.character(as.integer(n)),
               "--format=%H%x09%aI%x09%an%x09%s")
+  if (verbose) message("Read ", length(x), " commits.")
   data.frame(commit = sub("\t.*", "", x), date = sub("^[^\t]*\t([^\t]*).*", "\\1", x),
              author = sub("^([^\t]*\t){2}([^\t]*).*", "\\2", x),
              subject = sub("^([^\t]*\t){3}", "", x))
@@ -303,23 +317,31 @@ rc_git_refresh <- function(plan, create = NULL) {
   invisible(rc_git_current(p))
 }
 
-git_easy_branch <- function(branch = NULL, project = getwd()) {
+git_easy_branch <- function(branch = NULL, project = getwd(), verbose = TRUE) {
+  verbose <- rc_scalar_flag(verbose, "verbose")
   p <- rc_git_root(project)
   if (is.null(branch)) return(rc_git_current(p))
   rc_git_ready(p)
   branch <- rc_git_name(p, branch)
   if (!is.na(rc_git_ref(p, paste0("refs/heads/", branch)))) {
     rc_git(p, "switch", branch)
+    if (verbose) message("Switched to ", branch)
     return(invisible(branch))
   }
   rc_git_refresh(rc_git_plan(p), branch)
+  if (verbose) message("Created and switched to ", branch)
+  invisible(branch)
 }
 
-git_update_branch <- function(project = getwd()) {
-  rc_git_refresh(rc_git_plan(rc_git_root(project)))
+git_update_branch <- function(project = getwd(), verbose = TRUE) {
+  verbose <- rc_scalar_flag(verbose, "verbose")
+  branch <- rc_git_refresh(rc_git_plan(rc_git_root(project)))
+  if (verbose) message("Updated ", branch)
+  invisible(branch)
 }
 
-git_safe_merge <- function(branch = NULL, project = getwd()) {
+git_safe_merge <- function(branch = NULL, project = getwd(), verbose = TRUE) {
+  verbose <- rc_scalar_flag(verbose, "verbose")
   p <- rc_git_root(project)
   rc_git_ready(p, TRUE)
   plan <- rc_git_plan(p)
@@ -332,10 +354,12 @@ git_safe_merge <- function(branch = NULL, project = getwd()) {
   rc_git_ready(p, TRUE)
   rc_git(p, "switch", plan$trunk)
   rc_git(p, "merge", "--ff-only", paste0("refs/heads/", branch))
+  if (verbose) message("Integrated ", branch, " into ", plan$trunk)
   invisible(rc_git(p, "rev-parse", "HEAD"))
 }
 
-git_branch_delete <- function(branch, project = getwd()) {
+git_branch_delete <- function(branch, project = getwd(), verbose = TRUE) {
+  verbose <- rc_scalar_flag(verbose, "verbose")
   p <- rc_git_root(project)
   rc_git_ready(p)
   plan <- rc_git_plan(p)
@@ -346,6 +370,7 @@ git_branch_delete <- function(branch, project = getwd()) {
                        rc_git_ref(p, plan$ref)) %in% c("equal", "behind"))
     stop("Branch is missing or has unmerged commits. Keeping it.")
   rc_git(p, "branch", "-d", "--", branch)
+  if (verbose) message("Deleted local branch ", branch)
   invisible(branch)
 }
 
@@ -399,19 +424,21 @@ git_finish <- function(project = getwd(), verbose = TRUE) {
   p <- rc_git_root(project)
   branch <- rc_git_current(p)
   if (!length(rc_git_plan(p)$remotes)) stop("Configure a remote first.")
-  id <- git_safe_merge(branch, p)
+  id <- git_safe_merge(branch, p, verbose = verbose)
   result <- git_push_all(p, verbose)
   if (!identical(rc_git(p, "rev-parse", "HEAD"), id) ||
       !identical(rc_git_ref(p, paste0("refs/heads/", branch)), id))
     stop("Branch moved. Keeping the working branch.")
-  git_branch_delete(branch, p)
+  git_branch_delete(branch, p, verbose = verbose)
   invisible(result)
 }
 
-git_fork <- function(repo, confirm = FALSE) {
+git_fork <- function(repo, confirm = FALSE, verbose = TRUE) {
+  verbose <- rc_scalar_flag(verbose, "verbose")
   repo <- rc_scalar_text(repo, "repo")
   if (!grepl("^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$", repo)) stop("Specify GitHub owner/repository.")
   if (!isTRUE(confirm)) stop("Creating a GitHub fork requires confirm = TRUE.")
+  if (verbose) message("Requesting a GitHub fork of ", repo)
   rc_command("gh", c("repo", "fork", repo, "--clone=false", "--remote=false"))
 }
 

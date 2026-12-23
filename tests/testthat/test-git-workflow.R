@@ -126,6 +126,8 @@ test_that("tracked proposals require explicit approval and cannot redirect a con
   z$g("config", "--unset", "rcommons.workflow")
   expect_error(git_status(), "git_setup")
   expect_message(invisible(utils::capture.output(git_setup())), "Review")
+  expect_silent(plan <- git_setup(verbose = FALSE))
+  expect_equal(unname(plan[1, "Primary"]), "owner/demo")
   git_setup(approve = TRUE, verbose = FALSE)
   writeLines(c("Primary: other/demo", "Trunk: main"), "rcommons-git.dcf")
   expect_equal(git_status(verbose = FALSE)$remotes$remote, c("owner", "student2"))

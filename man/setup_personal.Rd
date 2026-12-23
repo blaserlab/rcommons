@@ -7,10 +7,10 @@ the loaded rcommons package. Use a dedicated library for management tools
 because its packages remain visible in active projects.}
 \usage{
 setup_personal(overwrite = FALSE, repos = NULL, cache = NULL,
-               library_root = NULL, verbose = interactive())
+               library_root = NULL, verbose = TRUE)
 
 setup_site(cache, path = "Rprofile.site.proposed", repos = NULL,
-           overwrite = FALSE, verbose = interactive(),
+           overwrite = FALSE, verbose = TRUE,
            cache_policy = c("readonly", "hybrid", "shared"),
            publishers = character())
 }

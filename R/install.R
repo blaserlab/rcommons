@@ -326,7 +326,7 @@ rc_fetch_packages <- function(refs, project, config, dependencies, upgrade,
 install <- function(packages, project = getwd(), dependencies = TRUE,
                     mode = c("auto", "new", "cache"), config = NULL, upgrade = FALSE,
                     type = c("auto", "source"), version = NULL, hash = NULL,
-                    verbose = getOption("rcommons.verbose", NULL)) {
+                    verbose = TRUE) {
   brief <- is.null(verbose) && interactive() && !rc_worker()
   if (is.null(verbose)) verbose <- FALSE
   verbose <- rc_scalar_flag(verbose, "verbose")
@@ -464,7 +464,7 @@ rc_install_set <- function(packages, project, dependencies, mode, config, upgrad
 }
 
 rebuild <- function(file, project = getwd(), config = NULL, clean = TRUE,
-  verbose = getOption("rcommons.verbose", interactive())) {
+  verbose = TRUE) {
   verbose <- rc_scalar_flag(verbose, "verbose")
   config <- rc_config(config); project <- rc_project(project)
   if (!rc_worker()) return(rc_mutation("rebuild", list(file = file, project = project,

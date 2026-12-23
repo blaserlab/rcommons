@@ -1,5 +1,13 @@
 # Development version
 
+* Use `~/.rcommons/user_project` for private libraries in personal, group
+  and site installations. Personal builds share `~/.rcommons/cache`.
+  Regenerate older group profiles to pick up the new path. Existing
+  files stay in place.
+* Default to `verbose = TRUE` across public functions, including Git commands.
+  Pass `verbose = FALSE` per call. The `rcommons.verbose` option no longer
+  controls defaults.
+
 * Add optional system Git commands for staging, committing, rebasing,
   verified pushes to multiple repositories and annotated checkpoints.
 

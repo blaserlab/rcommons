@@ -49,6 +49,7 @@ test_that("site profiles choose the cache for the login at startup", {
   }
   reader <- read_config(publishers = paste0(login, "-other"))
   expect_identical(reader$write_cache, character())
+  expect_identical(reader$library_root, file.path(home, ".rcommons", "user_project"))
   expect_identical(reader$cache, normalizePath(shared))
   expect_false(dir.exists(file.path(home, ".rcommons", "cache")))
   hybrid <- read_config(cache_policy = "hybrid")

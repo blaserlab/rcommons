@@ -22,17 +22,6 @@ rc_project_paths <- function(project = getwd(), config = NULL) {
   intended <- slot(config$library_root, runtime)
   candidates <- c(intended,
     slot(config$library_root, legacy))
-  arguments <- attr(config, "rcommons.arguments", exact = TRUE)
-  # The previous default omitted the descriptive user_project directory.
-  # Reuse an existing library there rather than silently reinitializing it
-  # from whatever packages happen to be newest in the cache today.
-  if (is.null(arguments$library_root) &&
-      identical(basename(config$library_root), "user_project")) {
-    old_root <- dirname(config$library_root)
-    candidates <- c(candidates,
-      slot(old_root, legacy),
-      slot(old_root, runtime))
-  }
   candidates <- unique(candidates)
   has_generation <- vapply(candidates, function(path) {
     dirs <- list.dirs(file.path(path, "generations"), recursive = FALSE,
@@ -279,7 +268,7 @@ init <- function(project = getwd(), packages = NULL, config = NULL,
                   activate = interactive(), open = activate,
                   git = TRUE, github = FALSE, private = TRUE,
   template = NULL, kind = c("project", "package"), template_args = list(),
-  verbose = getOption("rcommons.verbose", interactive())) {
+  verbose = TRUE) {
   verbose <- rc_scalar_flag(verbose, "verbose")
   git <- rc_scalar_flag(git, "git")
   private <- rc_scalar_flag(private, "private")
@@ -339,7 +328,7 @@ init <- function(project = getwd(), packages = NULL, config = NULL,
 }
 
 activate <- function(project = getwd(), config = NULL,
-  verbose = getOption("rcommons.verbose", interactive())) {
+  verbose = TRUE) {
   verbose <- rc_scalar_flag(verbose, "verbose")
   config <- rc_config(config)
   project <- rc_project(project)
@@ -389,7 +378,7 @@ activate <- function(project = getwd(), config = NULL,
 # Internal compatibility entry point for older worker calls.
 link <- function(packages, project = getwd(), dependencies = TRUE, versions = NULL,
                  hashes = NULL, config = NULL,
-                 verbose = getOption("rcommons.verbose", interactive())) {
+                 verbose = TRUE) {
   install(packages, project, dependencies, mode = "cache", config = config,
           version = versions, hash = hashes, verbose = verbose)
 }
@@ -401,7 +390,7 @@ rc_reactivate_if_current <- function(project, config) {
 }
 
 remove <- function(packages, project = getwd(), config = NULL,
-  verbose = getOption("rcommons.verbose", interactive())) {
+  verbose = TRUE) {
   verbose <- rc_scalar_flag(verbose, "verbose")
   config <- rc_config(config); project <- rc_project(project)
   if (!rc_worker()) return(rc_mutation("remove", list(packages = packages, project = project,
@@ -419,7 +408,7 @@ remove <- function(packages, project = getwd(), config = NULL,
 }
 
 rollback <- function(project = getwd(), generation = NULL, config = NULL,
-  verbose = getOption("rcommons.verbose", interactive())) {
+  verbose = TRUE) {
   verbose <- rc_scalar_flag(verbose, "verbose")
   config <- rc_config(config); project <- rc_project(project)
   if (!rc_worker()) return(rc_mutation("rollback", list(project = project,

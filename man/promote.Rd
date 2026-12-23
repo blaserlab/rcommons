@@ -3,7 +3,7 @@
 \title{Publish personal installed builds to the active group cache}
 \usage{
 promote(packages = NULL, dry_run = FALSE, config = NULL,
-        verbose = getOption("rcommons.verbose", interactive()),
+        verbose = TRUE,
         verify = FALSE)
 }
 \arguments{

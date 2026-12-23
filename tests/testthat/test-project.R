@@ -96,7 +96,7 @@ test_that("copy mode remains catalogable and preserves the cache on removal", {
   imported <- rc_cache_fixture(cfg, lib, "rcCopy", "1.0.0")
   p <- rc_test_project(cfg, packages = "rcCopy")
   expect_identical(catalog(p, cfg)$link_mode, "copy")
-  expect_silent(snapshot(p, config = cfg))
+  expect_silent(snapshot(p, config = cfg, verbose = FALSE))
   rcommons::remove("rcCopy", p, config = cfg)
   expect_equal(nrow(catalog(p, cfg)), 0L)
   expect_true(file.exists(file.path(imported$path, "DESCRIPTION")))

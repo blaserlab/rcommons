@@ -14,15 +14,15 @@ Ordinary startup does not run this probe.
 }
 \usage{
 startup(config = NULL, project = NULL,
-  verbose = getOption("rcommons.verbose", interactive()))
+  verbose = TRUE)
 
-startup_status(verbose = getOption("rcommons.verbose", interactive()))
+startup_status(verbose = TRUE)
 
 write_profile(path, config = NULL, overwrite = FALSE,
-  verbose = getOption("rcommons.verbose", interactive()))
+  verbose = TRUE)
 }
 \arguments{
-  \item{verbose}{Show progress and operation details. Defaults to interactive sessions unless the rcommons.verbose option is set.}
+  \item{verbose}{Show progress and operation details. Use \code{verbose = FALSE} for a quiet call.}
   \item{config}{A \code{\link{commons_config}} object, a named list of its
   arguments, or \code{NULL} for the session configuration or defaults.}
   \item{project}{Directory from which to search upward for a \file{.rcommons}

@@ -21,6 +21,24 @@ If you are setting up rcommons, choose the guide for
 [personal use](setup-personal.html), [a research group](setup-group.html)
 or [a managed site](setup-site.html).
 
+## Where does rcommons keep my files?
+
+All three setups put your private project libraries under
+`~/.rcommons/user_project`. The package cache for personal use and
+hybrid installations is `~/.rcommons/cache`. Your own template snapshots
+go under `~/.rcommons/templates`. Shared packages and group templates
+stay in the directories your administrator selected.
+
+To inspect the configuration actually loaded by your profile, run
+`getOption("rcommons.config")[c("library_root", "cache", "write_cache")]`.
+The first path identifies your library root. The cache list shows where
+rcommons searches for packages. An empty write destination means you
+have read-only access.
+
+Commands show progress by default in scripts and interactive sessions.
+To suppress it for one operation, use `rcommons::install("crayon", verbose = FALSE)`.
+You can still assign the result to a variable and inspect it later.
+
 ## What happens when you open a project?
 
 R runs startup code before you enter a command. In a personal installation,

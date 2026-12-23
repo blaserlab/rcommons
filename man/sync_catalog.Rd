@@ -3,10 +3,10 @@
 \title{Refresh the Project Copy of a User's Package Catalog}
 \usage{
 sync_catalog(project = getwd(), config = NULL,
-  verbose = getOption("rcommons.verbose", interactive()))
+  verbose = TRUE)
 }
 \arguments{
-  \item{verbose}{Show progress and operation details. Defaults to interactive sessions unless the rcommons.verbose option is set.}
+  \item{verbose}{Show progress and operation details. Use \code{verbose = FALSE} for a quiet call.}
 \item{project}{An rcommons project directory or a directory inside it.}
 \item{config}{An rcommons configuration created by \code{commons_config()}.}
 }

@@ -5,7 +5,7 @@
 \usage{
 template_update(template = getOption("rcommons.template"),
   group = rc_template_group(template),
-  verbose = getOption("rcommons.verbose", interactive()))
+  verbose = TRUE)
 }
 \arguments{
 \item{template}{GitHub owner/repository or local Git directory, optionally followed by @ and a branch, tag or full commit ID.}

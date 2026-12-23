@@ -196,7 +196,7 @@ rc_export_catalog <- function(paths, config, warn = TRUE) {
 }
 
 sync_catalog <- function(project = getwd(), config = NULL,
-  verbose = getOption("rcommons.verbose", interactive())) {
+  verbose = TRUE) {
   verbose <- rc_scalar_flag(verbose, "verbose")
   config <- rc_config(config)
   project <- rc_project(project)

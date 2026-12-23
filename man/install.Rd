@@ -10,7 +10,7 @@ refreshed recursively by default.
 install(packages, project = getwd(), dependencies = TRUE,
   mode = c("auto", "new", "cache"), config = NULL, upgrade = FALSE,
   type = c("auto", "source"), version = NULL, hash = NULL,
-  verbose = getOption("rcommons.verbose", NULL))
+  verbose = TRUE)
 }
 \arguments{
   \item{packages}{For \code{install()}, package names, \code{name@version}
@@ -46,7 +46,8 @@ install(packages, project = getwd(), dependencies = TRUE,
   Supply 6 to 64 hexadecimal digits. A prefix must uniquely identify a build for the specified package and optional version. With both pins, both must match.
   Unavailable hashes fail. Incompatible with new mode, source builds or upgrades.}
   \item{verbose}{TRUE for progress and itemized receipt, FALSE for silence.
-  The default NULL gives a concise interactive summary and silent batch operation.}
+  The default is \code{TRUE} in scripts and interactive sessions. Explicit
+  \code{NULL} requests a concise interactive summary and silent batch operation.}
 }
 \details{
 Cache-only installation never contacts repositories. It compares package versions

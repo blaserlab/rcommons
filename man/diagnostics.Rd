@@ -9,17 +9,17 @@ diagnose cached content, project libraries, dependencies, and startup conflicts.
 }
 \usage{
 catalog(project = getwd(), config = NULL,
-  verbose = getOption("rcommons.verbose", interactive()))
+  verbose = TRUE)
 
 status(project = getwd(), config = NULL,
-  verbose = getOption("rcommons.verbose", interactive()))
+  verbose = TRUE)
 
 doctor(project = getwd(), config = NULL,
-  verbose = getOption("rcommons.verbose", interactive()), verify = FALSE)
+  verbose = TRUE, verify = FALSE)
 }
 \arguments{
   \item{verify}{For \code{doctor()}, request a full content audit. The default checks metadata.}
-  \item{verbose}{Show progress and operation details. Defaults to interactive sessions unless the rcommons.verbose option is set.}
+  \item{verbose}{Show progress and operation details. Use \code{verbose = FALSE} for a quiet call.}
   \item{project}{Project directory or a directory within it. \code{doctor()}
   can also report that a directory has no recognized project.}
   \item{config}{A \code{\link{commons_config}} object, a named list of its

@@ -13,7 +13,7 @@ commons_config(cache = NULL, library_root = NULL,
   lock_timeout = 10000, runtime_tag = NULL, verify = FALSE,
   strict = TRUE, auto_init = TRUE, site_library = NULL,
   git_prompt = TRUE, scan_dependencies = TRUE,
-  verbose = getOption("rcommons.verbose", interactive()),
+  verbose = TRUE,
   project_guard = c("off", "warn", "enforce"),
   base_project = "~/workspace/baseproject", protected_paths = character())
 }
@@ -28,12 +28,12 @@ Its parent is reserved as a workspace root.}
 \item{protected_paths}{Additional directory trees excluded from project creation.
 Home, the filesystem root, the workspace root, private state, caches and tools
 receive built-in checks. Parents of protected trees are also reserved.}
-  \item{verbose}{Show progress and operation details. Defaults to interactive sessions unless the rcommons.verbose option is set.}
+  \item{verbose}{Show progress and operation details. Use \code{verbose = FALSE} for a quiet call.}
   \item{cache}{Character vector of cache roots in search order. \code{NULL}
-  uses \code{tools::R_user_dir("rcommons", "cache")}. Exact duplicate
+  uses \file{~/.rcommons/cache}. Exact duplicate
   identities are represented by the first configured root.}
   \item{library_root}{Root for separate user/project libraries. \code{NULL} uses
-  \code{file.path(tools::R_user_dir("rcommons", "data"), "user_project")}.
+  \file{~/.rcommons/user_project}.
   An explicitly supplied path, including a legacy directory named \file{state},
   is retained; configuration does not move or rename existing libraries.}
   \item{git_prompt}{Show the current branch in the interactive console prompt.}

@@ -122,7 +122,7 @@ rc_scan <- function(project, config, full = FALSE, write = TRUE) {
 }
 
 scan_dependencies <- function(project = getwd(), config = NULL, full = FALSE,
-  verbose = getOption("rcommons.verbose", interactive())) {
+  verbose = TRUE) {
   verbose <- rc_scalar_flag(verbose, "verbose")
   project <- rc_project(project)
   if (verbose) message(if (full) "Scanning all saved code in " else "Checking changed files in ",project)

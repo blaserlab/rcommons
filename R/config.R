@@ -140,6 +140,9 @@ rc_runtime <- function(runtime_tag = NULL) {
   rc_safe_component(paste(parts, collapse = "-"), "runtime", 220L)
 }
 
+# Resolve private paths in the running user's session, never at build time.
+rc_user_path <- function(...) file.path(path.expand("~/.rcommons"), ...)
+
 commons_config <- function(cache = NULL, library_root = NULL,
                            repos = NULL,
                            write_cache = NULL, user = NULL,
@@ -147,7 +150,7 @@ commons_config <- function(cache = NULL, library_root = NULL,
                            runtime_tag = NULL, verify = FALSE, strict = TRUE,
                            auto_init = TRUE, site_library = NULL,
                            git_prompt = TRUE, scan_dependencies = TRUE,
-  verbose = getOption("rcommons.verbose", interactive()),
+  verbose = TRUE,
   project_guard = c("off", "warn", "enforce"),
   base_project = "~/workspace/baseproject", protected_paths = character()) {
   verbose <- rc_scalar_flag(verbose, "verbose")
@@ -175,12 +178,12 @@ commons_config <- function(cache = NULL, library_root = NULL,
                     project_guard = project_guard, base_project = base_project,
                     protected_paths = protected_paths)
 
-  if (is.null(cache)) cache <- tools::R_user_dir("rcommons", "cache")
+  if (is.null(cache)) cache <- rc_user_path("cache")
   cache <- unique(rc_normalize(cache))
   if (!is.null(arguments$cache)) arguments["cache"] <- list(cache)
 
   if (is.null(library_root)) {
-    library_root <- file.path(tools::R_user_dir("rcommons", "data"), "user_project")
+    library_root <- rc_user_path("user_project")
   }
   library_root <- rc_normalize(rc_scalar_text(library_root, "library_root"))
   if (!is.null(arguments$library_root)) arguments["library_root"] <- list(library_root)

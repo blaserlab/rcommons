@@ -25,7 +25,7 @@ rc_template_spec <- function(x) {
 
 rc_template_location <- function(s,group) {
   base <- if (length(group)) file.path(group,"templates") else
-    getOption("rcommons.template_cache",path.expand("~/.rcommons/templates"))
+    getOption("rcommons.template_cache",rc_user_path("templates"))
   # Separate each source/ref pair from both the package cache and other pins.
   key <- paste0(rc_safe_component(basename(s$source),"template",48L),"-",
                 rc_md5_text(paste(if (s$remote) s$source else s$url,s$ref,sep="@")))
@@ -84,7 +84,7 @@ rc_template_validate <- function(root) {
 
 template_update <- function(template = getOption("rcommons.template"),
                             group = rc_template_group(template),
-                            verbose = getOption("rcommons.verbose", interactive())) {
+                            verbose = TRUE) {
   rc_scalar_flag(verbose,"verbose")
   s <- rc_template_spec(template)
   if (length(group)) group <- rc_group_dir(group)

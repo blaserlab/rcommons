@@ -6,13 +6,13 @@
 \title{Manage a shared Unix installation through home profiles}
 \usage{
 setup_group(root, personal_cache = NULL, repos = NULL, overwrite = FALSE,
-            verbose = FALSE, cache_policy = c("hybrid", "shared", "readonly"),
+            verbose = TRUE, cache_policy = c("hybrid", "shared", "readonly"),
             publishers = character(),
   project_guard = c("off", "warn", "enforce"),
   base_project = "~/workspace/baseproject", protected_paths = character(), template = NULL)
-join_group(root, verbose = FALSE)
-group_status(verbose = FALSE)
-leave_group(verbose = FALSE)
+join_group(root, verbose = TRUE)
+group_status(verbose = TRUE)
+leave_group(verbose = TRUE)
 }
 \arguments{
 \item{project_guard}{Interactive working directory policy. Off preserves normal startup.

@@ -113,7 +113,7 @@ rc_index_write <- function(cfg, data) {
 }
 
 cache_reindex <- function(cache = NULL, config = NULL,
-                          verbose = getOption("rcommons.verbose", interactive())) {
+                          verbose = TRUE) {
   rc_management()
   cfg <- rc_config(config)
   rc_scalar_flag(verbose, "verbose")

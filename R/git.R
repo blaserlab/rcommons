@@ -64,7 +64,7 @@ rc_git_setup <- function(project, github, private, independent=FALSE) {
 
 clone <- function(repo, project = NULL, config = NULL, activate = interactive(),
                   open = activate, packages = NULL,
-  verbose = getOption("rcommons.verbose", interactive())) {
+  verbose = TRUE) {
   verbose <- rc_scalar_flag(verbose, "verbose")
   repo <- rc_scalar_text(repo, "repo")
   if (is.null(project)) project <- sub("[.]git$", "", basename(repo))

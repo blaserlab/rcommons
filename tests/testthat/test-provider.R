@@ -56,7 +56,7 @@ test_that("all exports have a verbosity switch and link reports its work", {
   cfg <- rc_test_config()
   rc_cache_fixture(cfg,tempfile(),"rcBar","1.0.0")
   p <- rc_test_project(cfg)
-  withr::local_options(list(rcommons.verbose=TRUE))
+
   expect_silent(link("rcBar",p,config=cfg,verbose=FALSE))
   expect_message(link("rcBar",p,config=cfg,verbose=TRUE),"Installation finished")
   expect_silent(status(p,cfg,verbose=FALSE))

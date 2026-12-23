@@ -44,7 +44,7 @@ rc_group_file <- function(path, lines, overwrite) {
   invisible(path)
 }
 
-setup_group <- function(root, personal_cache = NULL, repos = NULL, overwrite = FALSE, verbose = FALSE,
+setup_group <- function(root, personal_cache = NULL, repos = NULL, overwrite = FALSE, verbose = TRUE,
                         cache_policy = c("hybrid", "shared", "readonly"), publishers = character(),
   project_guard = c("off", "warn", "enforce"),
   base_project = "~/workspace/baseproject", protected_paths = character(), template = NULL) {
@@ -78,7 +78,7 @@ setup_group <- function(root, personal_cache = NULL, repos = NULL, overwrite = F
     paste0("options(rcommons.template = ",if (is.null(template)) "NULL" else encodeString(template,quote='"'),
            ", rcommons.group_template = ",if (is.null(template)) "NULL" else encodeString(template,quote='"'),")"),
     'home <- path.expand("~/.rcommons")',
-    'policy$library_root <- file.path(home, "u_p")',
+    'policy$library_root <- get("rc_user_path", ns)("user_project")',
     paste0('default_policy <- "', cache_policy, '"'),
     paste0('publishers <- ', paste(utils::capture.output(dput(unname(publishers))), collapse = "\n")),
     'effective <- get("rc_policy", ns)(default_policy, publishers)',
@@ -119,7 +119,7 @@ rc_group_probe <- function(path) {
     stop("Group startup test failed. Profile unchanged.\n", paste(out, collapse = "\n"))
 }
 
-join_group <- function(root, verbose = FALSE) {
+join_group <- function(root, verbose = TRUE) {
   rc_scalar_flag(verbose, "verbose")
   root <- rc_group_dir(root)
   p <- rc_group_home()
@@ -136,12 +136,12 @@ join_group <- function(root, verbose = FALSE) {
         !identical(rc_profile_merge(old, block), old))
       stop("Another managed profile exists. Back it up and remove its managed block first.")
   }
-  result <- rc_profile_save(p, block, TRUE, TRUE, rc_group_probe)
+  result <- rc_profile_save(p, block, TRUE, verbose, rc_group_probe)
   if (verbose) message("Group startup configured in ", p)
   invisible(result)
 }
 
-leave_group <- function(verbose = FALSE) {
+leave_group <- function(verbose = TRUE) {
   rc_scalar_flag(verbose, "verbose")
   p <- rc_group_home()
   if (!file.exists(p)) return(invisible(FALSE))
@@ -149,12 +149,12 @@ leave_group <- function(verbose = FALSE) {
   i <- which(lines == "# >>> rcommons managed startup >>>")
   if (length(i) != 1L || !identical(lines[i + 1L], "# rcommons group membership"))
     stop("No unique group block. Profile unchanged.")
-  result <- rc_profile_save(p, NULL, TRUE, TRUE)
+  result <- rc_profile_save(p, NULL, TRUE, verbose)
   if (verbose) message("Removed group startup from ", p)
   invisible(result)
 }
 
-group_status <- function(verbose = FALSE) {
+group_status <- function(verbose = TRUE) {
   rc_scalar_flag(verbose, "verbose")
   root <- getOption("rcommons.group")
   if (verbose) message(if (is.null(root)) "No active group" else paste("Group root", root))
@@ -171,7 +171,7 @@ group_status <- function(verbose = FALSE) {
        project_guard = cfg$project_guard, base_project = path.expand(cfg$base_project),
        protected_paths = cfg$protected_paths, template = getOption("rcommons.group_template"),
        guard_active = rc_guard_mode(cfg) != "off" && "rcommons.branch" %in% getTaskCallbackNames(),
-       personal_cache = path.expand("~/.rcommons/cache"),
+       personal_cache = rc_user_path("cache"),
        write_cache = cfg$write_cache, library_root = cfg$library_root,
        runtime = cfg$runtime, startup_error = getOption("rcommons.startup_error"))
 }

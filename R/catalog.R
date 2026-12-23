@@ -1,5 +1,5 @@
 catalog <- function(project = getwd(), config = NULL,
-  verbose = getOption("rcommons.verbose", interactive())) {
+  verbose = TRUE) {
   verbose <- rc_scalar_flag(verbose, "verbose")
   config <- rc_config(config); project <- rc_project(project)
   paths <- rc_project_paths(project, config)
@@ -17,7 +17,7 @@ catalog <- function(project = getwd(), config = NULL,
 }
 
 status <- function(project = getwd(), config = NULL,
-  verbose = getOption("rcommons.verbose", interactive())) {
+  verbose = TRUE) {
   verbose <- rc_scalar_flag(verbose, "verbose")
   config <- rc_config(config); project <- rc_project(project)
   result <- catalog(project, config, verbose=verbose)
@@ -33,7 +33,7 @@ status <- function(project = getwd(), config = NULL,
 }
 
 snapshot <- function(project = getwd(), file = NULL, config = NULL,
-  verbose = getOption("rcommons.verbose", interactive()), verify = FALSE) {
+  verbose = TRUE, verify = FALSE) {
   rc_scalar_flag(verify, "verify")
   verbose <- rc_scalar_flag(verbose, "verbose")
   config <- rc_config(config); project <- rc_project(project)
@@ -88,7 +88,7 @@ rc_read_snapshot <- function(file) {
 
 restore <- function(file, project = getwd(), clean = TRUE, config = NULL,
                     ref = NULL, runtime = NULL, upgrade = FALSE, rebuild = FALSE,
-                    verbose = getOption("rcommons.verbose", interactive())) {
+                    verbose = TRUE) {
   config <- rc_config(config); project <- rc_project(project)
   rc_scalar_flag(clean, "clean")
   rc_scalar_flag(upgrade, "upgrade")
@@ -127,7 +127,7 @@ restore <- function(file, project = getwd(), clean = TRUE, config = NULL,
 }
 
 doctor <- function(project = getwd(), config = NULL,
-  verbose = getOption("rcommons.verbose", interactive()), verify = FALSE) {
+  verbose = TRUE, verify = FALSE) {
   rc_scalar_flag(verify, "verify")
   verbose <- rc_scalar_flag(verbose, "verbose")
   config <- rc_config(config)
@@ -186,7 +186,7 @@ rc_untracked <- function(library, records) {
 
 migrate_library <- function(source_library, project = getwd(), config = NULL,
                             packages = NULL,
-  verbose = getOption("rcommons.verbose", interactive())) {
+  verbose = TRUE) {
   verbose <- rc_scalar_flag(verbose, "verbose")
   config <- rc_config(config)
   if (!rc_worker()) return(rc_mutation("migrate_library", list(source_library = source_library,

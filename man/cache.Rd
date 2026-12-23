@@ -11,24 +11,23 @@ and dependency records, or verify complete artifacts without modifying them.
 \usage{
 cache_import(library = .libPaths()[1L], packages = NULL,
   config = NULL, source = NULL,
-  verbose = getOption("rcommons.verbose", interactive()))
+  verbose = TRUE)
 
 cache_catalog(config = NULL, verify = FALSE,
-  verbose = getOption("rcommons.verbose", interactive()),
+  verbose = TRUE,
   scope = c("effective", "shared", "personal", "all"))
 
 cache_dependencies(config = NULL,
-  verbose = getOption("rcommons.verbose", interactive()))
+  verbose = TRUE)
 
-cache_verify(config = NULL, verbose = getOption("rcommons.verbose", interactive()),
+cache_verify(config = NULL, verbose = TRUE,
              packages = NULL)
 }
 \arguments{
   \item{scope}{Effective uses configured roots and deduplicates builds. In
   group sessions, shared and personal select a single physical cache. All
   includes both physical caches, retaining identical builds in both.}
-  \item{verbose}{Show package progress and elapsed time. Defaults to interactive
-  sessions unless the rcommons.verbose option is set.}
+  \item{verbose}{Show package progress and elapsed time. Use \code{verbose = FALSE} for a quiet call.}
   \item{library}{One installed-package library directory. Source directories
   and package tarballs must first be installed into a build library.}
   \item{packages}{For \code{cache_verify()}, select names to audit across all configured roots or NULL for all. For import, supply installed package names. \code{NULL}

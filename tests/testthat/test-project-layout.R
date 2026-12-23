@@ -72,24 +72,33 @@ test_that("legacy hashed libraries are reused without refreshing packages", {
   expect_false(dir.exists(paths$root))
 })
 
-test_that("the former default root is discovered without silently initializing anew", {
-  root <- tempfile("legacy-default-"); dir.create(root)
-  withr::local_envvar(R_USER_DATA_DIR = root)
-  old_root <- tools::R_user_dir("rcommons", "data")
-  cfg <- commons_config(cache = file.path(root, "cache"),
-                         library_root = old_root, user = "legacy-user")
-  project <- rc_test_project(cfg)
-  before <- rc_test_ns("rc_project_paths")(project, cfg)
-  legacy <- file.path(old_root, cfg$user_key, cfg$runtime, basename(before$root))
-  dir.create(dirname(legacy), recursive = TRUE, showWarnings = FALSE)
-  expect_identical(before$root, legacy)
-  fresh <- commons_config(cache = cfg$cache, user = cfg$user)
-  expect_identical(basename(fresh$library_root), "user_project")
-  paths <- init(project, config = fresh, activate = FALSE)
-  expect_identical(paths$root, legacy)
-  expect_identical(paths$library_root, cfg$library_root)
-  expect_true(paths$legacy_layout)
-  expect_false(dir.exists(fresh$library_root))
+test_that("private defaults share a home and ignore former library roots", {
+  skip_on_os("windows")
+  home <- withr::local_tempdir()
+  withr::local_envvar(c(HOME = home, R_USER_DATA_DIR = file.path(home, "old"),
+                        R_USER_CACHE_DIR = file.path(home, "other")))
+  cfg <- commons_config(verbose = FALSE)
+  root <- file.path(home, ".rcommons")
+  expect_identical(cfg$library_root, file.path(root, "user_project"))
+  expect_identical(cfg$cache, file.path(root, "cache"))
+  expect_identical(cfg$write_cache, cfg$cache)
+  expect_false(dir.exists(root))
+  project <- withr::local_tempdir()
+  paths <- rc_test_ns("rc_project_paths")
+  old <- commons_config(library_root = file.path(root, "u_p"), verbose = FALSE)
+  before <- init(project, packages = character(), config = old, activate = FALSE,
+                 open = FALSE, git = FALSE, verbose = FALSE)
+  expect_true(file.exists(before$manifest))
+  expect_identical(paths(project, cfg)$library_root, cfg$library_root)
+  expect_identical(paths(project, old)$library_root, old$library_root)
+  expect_false(dir.exists(cfg$library_root))
+})
+
+test_that("every exported verbose argument defaults to TRUE", {
+  for (name in getNamespaceExports("rcommons")) {
+    args <- formals(getExportedValue("rcommons", name))
+    if ("verbose" %in% names(args)) expect_identical(args$verbose, TRUE, info = name)
+  }
 })
 
 test_that("ambiguous initialized layouts fail instead of silently choosing a library", {

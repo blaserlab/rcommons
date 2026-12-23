@@ -2,7 +2,7 @@
 # in a user's .Rprofile or an administrator's Rprofile.site.
 
 startup <- function(config = NULL, project = NULL,
-  verbose = getOption("rcommons.verbose", interactive())) {
+  verbose = TRUE) {
   verbose <- rc_scalar_flag(verbose, "verbose")
   config <- rc_config(config)
   options(repos = config$repos, rcommons.config = config)
@@ -98,7 +98,7 @@ rc_startup_selection <- function(working_directory, home, environment, flags,
   list(selection = do.call(rbind, rows), candidates = candidates)
 }
 
-startup_status <- function(verbose = getOption("rcommons.verbose", interactive())) {
+startup_status <- function(verbose = TRUE) {
   if (isTRUE(verbose)) message("Inspecting startup settings and testing pak in a separate R process ...")
   verbose <- rc_scalar_flag(verbose, "verbose")
   selectors <- c("R_PROFILE", "R_PROFILE_USER", "R_ENVIRON", "R_ENVIRON_USER")
@@ -295,7 +295,7 @@ rc_profile_merge <- function(existing, block) {
 }
 
 write_profile <- function(path, config = NULL, overwrite = FALSE,
-  verbose = getOption("rcommons.verbose", interactive())) {
+  verbose = TRUE) {
   verbose <- rc_scalar_flag(verbose, "verbose")
   path <- rc_normalize(rc_scalar_text(path, "path"))
   config <- rc_config(config)

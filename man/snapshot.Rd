@@ -9,14 +9,14 @@ artifacts, or explicitly reconstruct recorded versions from available sources.
 }
 \usage{
 snapshot(project = getwd(), file = NULL, config = NULL,
-  verbose = getOption("rcommons.verbose", interactive()), verify = FALSE)
+  verbose = TRUE, verify = FALSE)
 
 restore(file, project = getwd(), clean = TRUE, config = NULL,
   ref = NULL, runtime = NULL, upgrade = FALSE, rebuild = FALSE,
-  verbose = getOption("rcommons.verbose", interactive()))
+  verbose = TRUE)
 
 rebuild(file, project = getwd(), config = NULL, clean = TRUE,
-  verbose = getOption("rcommons.verbose", interactive()))
+  verbose = TRUE)
 }
 \arguments{
   \item{verify}{For \code{snapshot()}, request a full content audit. The default checks metadata.}

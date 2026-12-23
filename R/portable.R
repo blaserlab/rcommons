@@ -31,7 +31,7 @@ rc_revision <- function(project, ref) {
 }
 
 catalogs <- function(project = getwd(), ref = NULL,
-  verbose = getOption("rcommons.verbose", interactive())) {
+  verbose = TRUE) {
   verbose <- rc_scalar_flag(verbose, "verbose")
   project <- rc_project(project)
   if (verbose) message("Listing user catalogs in ",project,if (!is.null(ref)) paste("at",ref))

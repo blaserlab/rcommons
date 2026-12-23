@@ -15,15 +15,36 @@ includes its path, so two projects with the same basename do not share a library
 Moving a project to a different absolute path creates a different project identity;
 restore its exported manifest at the new location.
 
-New defaults use `file.path(tools::R_user_dir("rcommons", "data"), "user_project")`.
-New libraries and catalog exports use the full runtime name, for example
-`R-4.5-x86_64-pc-linux-gnu-linux-rhel-9.6`. An optional runtime tag is appended.
-Existing libraries under the earlier default root or hashed runtime directory are
-reused. They are not silently replaced with a selection of newer cached packages.
-Explicit `library_root` values such as a directory named `state` remain valid;
-the package does not move or rename them. `startup_status()` identifies an active
-legacy layout. A deliberate later migration should preserve a snapshot and
-create/restore the selected environment at the chosen new location.
+Personal, group and site profiles resolve private paths under the home
+directory of the user starting R. The library root is
+`~/.rcommons/user_project`. Personal and hybrid installations use
+`~/.rcommons/cache` for private builds. Personal templates live in
+`~/.rcommons/templates`. Keep shared caches, group templates and managed
+tools in their configured locations. R still reads its standard startup
+files. The project-level `.rcommons` marker is a separate file.
+
+Libraries and catalog exports use the full runtime name, for example
+`R-4.5-x86_64-pc-linux-gnu-linux-rhel-9.6`. An optional runtime tag is
+appended. An explicit `library_root` or `cache` overrides the default.
+Global R and XDG directory variables no longer select these private paths.
+
+**Updating a group installation.** Install the updated package in the
+group tools library. For each supported R major/minor version, repeat the
+original `setup_group()` call with the same root, publisher list, cache policy,
+repositories, guard settings and template, adding `overwrite = TRUE`.
+Review any custom edits before replacing generated files. Earlier group
+profiles explicitly select `~/.rcommons/u_p`. Members can restart R after
+the group configuration is regenerated. They do not need to join again.
+Personal and site profiles with omitted paths pick up the defaults at restart.
+
+No migration runs. The first start under a new root can initialize a
+different package selection. Preserve the original catalog or snapshot
+before opening a project if you need to reproduce its earlier environment.
+A new generation can refresh the catalog exported in the project.
+
+Public commands report progress by default, including in batch jobs.
+Use `verbose = FALSE` on individual calls to suppress progress. Generated
+startup code retains its brief interactive acknowledgement.
 
 With a writable project, each successful generation exports `catalog.tsv`, `dependencies.tsv`, and
 `manifest.rds` into `project/library_catalogs/<user_key>/<runtime>/`.
@@ -85,7 +106,7 @@ For exploratory installs, a user can choose a personal writable root in addition
 to the shared root:
 
 ```r
-personal <- tools::R_user_dir("rcommons", "cache")
+personal <- path.expand("~/.rcommons/cache")
 cfg <- rcommons::commons_config(
   cache = c("/srv/rcommons/cache", personal),
   write_cache = personal
@@ -110,7 +131,7 @@ configuration is prepared. Do not put a configuration containing the
 administrator's personal cache or library path into a shared site profile. Keep
 the shared site policy read-only, and let a user's later profile establish their
 own overlay policy. For a single-user installation without a shared cache, omit
-these overrides and use the native defaults from `tools::R_user_dir()`.
+these overrides to use the defaults under `~/.rcommons`.
 
 ### Group-writable cache
 
@@ -147,7 +168,7 @@ with the actual administrator-managed site-library path. The pak installer URL
 is its [official prebuilt distribution](https://pak.r-lib.org/reference/install.html).
 
 ```r
-bootstrap <- path.expand("~/.local/share/rcommons-pilot/bootstrap")
+bootstrap <- path.expand("~/.rcommons/tools/pilot")
 dir.create(bootstrap, recursive = TRUE, showWarnings = FALSE)
 .libPaths(c(bootstrap, .libPaths()))
 install.packages("pak", lib = bootstrap, repos = sprintf(
@@ -288,7 +309,7 @@ requiring deliberate initialization.
 The old generated profile was silent in the no-project case. New blocks announce
 successful interactive activation or that configuration is loaded without an
 active project. `options(rcommons.startup.quiet = TRUE)` placed before the managed
-block suppresses the acknowledgement. Ordinary scripts remain quiet.
+block suppresses the acknowledgement. Automatic startup stays quiet in scripts. Explicit commands default to verbose output.
 
 ## 4. Understand new projects and update behavior
 
@@ -444,7 +465,7 @@ as the owner. This example shows the PAS2413 paths for reference.
 
 ```r
 shared <- "/fs/ess/PAS2413/rcommons/cache"
-cfg <- rcommons::commons_config(cache = shared, library_root = "~/.rcommons/u_p")
+cfg <- rcommons::commons_config(cache = shared)
 plan <- rcommons::cache_consolidate(shared, config = cfg)
 table(moved = plan$from != plan$to, alias = plan$remove_alias)
 sum(plan$links)

@@ -4,9 +4,9 @@
 \title{Copy verified installed builds between compatible caches}
 \usage{
 cache_compact(from, to, dry_run = TRUE, config = NULL,
-               verbose = getOption("rcommons.verbose", interactive()))
+               verbose = TRUE)
 cache_transfer(from, to, packages = NULL, dry_run = FALSE,
-               config = NULL, verbose = getOption("rcommons.verbose", interactive()), verify = FALSE)
+               config = NULL, verbose = TRUE, verify = FALSE)
 }
 \arguments{
   \item{verify}{For \code{cache_transfer()}, request a full content audit. The default checks metadata.}

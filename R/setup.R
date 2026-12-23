@@ -3,7 +3,7 @@
 rc_tools_library <- function() dirname(getNamespaceInfo(asNamespace("rcommons"), "path"))
 
 setup_personal <- function(overwrite = FALSE, repos = NULL, cache = NULL,
-                           library_root = NULL, verbose = interactive()) {
+                           library_root = NULL, verbose = TRUE) {
   path <- rc_group_home()
   selected <- Sys.getenv("R_PROFILE_USER")
   if (nzchar(selected) && rc_normalize(selected) != rc_normalize(path))
@@ -17,7 +17,7 @@ setup_personal <- function(overwrite = FALSE, repos = NULL, cache = NULL,
 }
 
 setup_site <- function(cache, path = "Rprofile.site.proposed", repos = NULL,
-                       overwrite = FALSE, verbose = interactive(),
+                       overwrite = FALSE, verbose = TRUE,
                        cache_policy = c("readonly", "hybrid", "shared"),
                        publishers = character()) {
   cache_policy <- match.arg(cache_policy)

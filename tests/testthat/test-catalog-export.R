@@ -145,7 +145,7 @@ test_that("an unwritable export warns publicly without losing the private commit
   expect_error(sync_catalog(project, config = cfg), "Project catalog could not be refreshed")
   expect_true(file.exists(blocked))
   unlink(blocked)
-  expect_silent(sync_catalog(project, config = cfg))
+  expect_silent(sync_catalog(project, config = cfg, verbose = FALSE))
   repaired <- rc_ce_expect_current(project, cfg)
   expect_identical(repaired$generation, paths$generation)
 

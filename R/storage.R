@@ -443,13 +443,13 @@ rc_assert_record <- function(record, verify = FALSE) {
 #' contents and rejects any corrupt or incomplete final artifact.
 #' @export
 cache_catalog <- function(config = NULL, verify = FALSE,
-  verbose = getOption("rcommons.verbose", interactive()),
+  verbose = TRUE,
   scope = c("effective", "shared", "personal", "all")) {
   rc_display(rc_cache_catalog(config, verify, verbose, match.arg(scope)))
 }
 
 rc_cache_catalog <- function(config = NULL, verify = FALSE,
-  verbose = getOption("rcommons.verbose", interactive()),
+  verbose = FALSE,
   scope = c("effective", "shared", "personal", "all")) {
   verbose <- rc_scalar_flag(verbose, "verbose")
   rc_management()
@@ -497,7 +497,7 @@ rc_record_dependencies <- function(record) {
 #' Read per-artifact dependencies from the cache
 #' @export
 cache_dependencies <- function(config = NULL,
-  verbose = getOption("rcommons.verbose", interactive())) {
+  verbose = TRUE) {
   verbose <- rc_scalar_flag(verbose, "verbose")
   rc_management()
   rc_display(rc_index_view(rc_config(config), verbose)$deps)
@@ -510,7 +510,7 @@ cache_dependencies <- function(config = NULL,
 #' their validation error in `message`; cache scanning/access errors still raise
 #' an error. Empty caches return a zero-row diagnostic table.
 #' @export
-cache_verify <- function(config = NULL, verbose = getOption("rcommons.verbose", interactive()),
+cache_verify <- function(config = NULL, verbose = TRUE,
                          packages = NULL) {
   rc_audit(config, verbose, packages, TRUE)
 }
@@ -693,7 +693,7 @@ rc_audit <- function(config, verbose, packages = NULL, full = FALSE) {
 #' @export
 cache_import <- function(library = .libPaths()[1L], packages = NULL,
                            config = NULL, source = NULL,
-  verbose = getOption("rcommons.verbose", interactive())) {
+  verbose = TRUE) {
   rc_management()
   config <- rc_config(config)
   library <- rc_normalize(library, mustWork = TRUE)

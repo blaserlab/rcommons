@@ -28,7 +28,7 @@ test_that("Git catalogs are optional inputs and startup preserves both sides", {
   old <- .libPaths()
   withr::defer(.libPaths(old))
   withr::local_options(list(rcommons.active=NULL,rcommons.config=NULL,repos=getOption("repos")))
-  expect_silent(startup(cfg,p))
+  expect_silent(startup(cfg,p, verbose = FALSE))
   expect_equal(catalog(p,config=cfg)$version,"2.0.0")
   expect_identical(readLines(file.path(p,file)),before)
 })

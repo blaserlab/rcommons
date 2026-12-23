@@ -3,7 +3,7 @@
 \title{Rebuild One Runtime Cache Index}
 \usage{
 cache_reindex(cache = NULL, config = NULL,
-  verbose = getOption("rcommons.verbose", interactive()))
+  verbose = TRUE)
 }
 \arguments{
 \item{cache}{One cache root. Defaults to the configured writable cache.}

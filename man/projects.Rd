@@ -14,19 +14,19 @@ readable catalogs and exact manifests are also exported inside the project.
 init(project = getwd(), packages = NULL, config = NULL,
   activate = interactive(), open = activate, git = TRUE, github = FALSE, private = TRUE,
   template = NULL, kind = c("project", "package"), template_args = list(),
-  verbose = getOption("rcommons.verbose", interactive()))
+  verbose = TRUE)
 
 activate(project = getwd(), config = NULL,
-  verbose = getOption("rcommons.verbose", interactive()))
+  verbose = TRUE)
 
 remove(packages, project = getwd(), config = NULL,
-  verbose = getOption("rcommons.verbose", interactive()))
+  verbose = TRUE)
 
 rollback(project = getwd(), generation = NULL, config = NULL,
-  verbose = getOption("rcommons.verbose", interactive()))
+  verbose = TRUE)
 }
 \arguments{
-  \item{verbose}{Show progress and operation details. Defaults to interactive sessions unless the rcommons.verbose option is set.}
+  \item{verbose}{Show progress and operation details. Use \code{verbose = FALSE} for a quiet call.}
   \item{template}{Local template directory, GitHub owner/repository, or trusted creation function.
   Git sources can include @revision. Omission uses the configured default for new directories.
   Explicit NULL skips the default. For a function only, the following applies.

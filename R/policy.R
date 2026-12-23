@@ -9,7 +9,7 @@ rc_policy <- function(policy, publishers, login = unname(Sys.info()[["user"]])) 
 rc_apply_cache_policy <- function(args, effective) {
   args$write_cache <- FALSE
   if (effective == "hybrid") {
-    private <- path.expand("~/.rcommons/cache")
+    private <- rc_user_path("cache")
     if (!dir.exists(private) &&
         !dir.create(private, recursive = TRUE, mode = "0700") && !dir.exists(private))
       stop("Cannot create ", private)
@@ -42,7 +42,7 @@ rc_scopes <- function(cfg, scope) {
   if (!length(root) || !file.path(root, "cache") %in% cfg$cache)
     stop("Explicit group scopes require the active group configuration.")
   shared <- file.path(root, "cache")
-  personal <- path.expand("~/.rcommons/cache")
+  personal <- rc_user_path("cache")
   switch(scope, shared = shared, personal = personal, all = c(shared, personal))
 }
 

@@ -7,17 +7,17 @@
 refresh its advisory dependency list without executing analysis code.}
 \usage{
 catalogs(project = getwd(), ref = NULL,
-  verbose = getOption("rcommons.verbose", interactive()))
+  verbose = TRUE)
 
 clone(repo, project = NULL, config = NULL, activate = interactive(),
   open = activate, packages = NULL,
-  verbose = getOption("rcommons.verbose", interactive()))
+  verbose = TRUE)
 
 scan_dependencies(project = getwd(), config = NULL, full = FALSE,
-  verbose = getOption("rcommons.verbose", interactive()))
+  verbose = TRUE)
 }
 \arguments{
-  \item{verbose}{Show progress and operation details. Defaults to interactive sessions unless the rcommons.verbose option is set.}
+  \item{verbose}{Show progress and operation details. Use \code{verbose = FALSE} for a quiet call.}
   \item{project}{A project directory. For cloning, a new destination that defaults to the repository name.}
   \item{ref}{Optional Git revision. The default reads working files.}
   \item{repo}{Git URL, local path, or GitHub owner/name.}

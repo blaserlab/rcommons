@@ -31,7 +31,7 @@ test_that("verbose installation confirms the committed mode and suppresses false
   dir.create(lib)
   rc_cache_fixture(cfg, lib, "rcReceipt", "1.2.3")
   p <- rc_test_project(cfg)
-  withr::local_options(list(rcommons.verbose = TRUE))
+  withr::local_options(list(rcommons.verbose = FALSE))
   expect_message(a <- install("rcReceipt", p, config = cfg), "rcReceipt 1.2.3 - reused from cache and linked")
   expect_null(attr(a, "rcommons.receipt"))
   cfg$link_method <- "copy"

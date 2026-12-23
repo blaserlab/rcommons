@@ -8,10 +8,10 @@ exact package set to a user/project library. The original library is preserved.
 \usage{
 migrate_library(source_library, project = getwd(), config = NULL,
   packages = NULL,
-  verbose = getOption("rcommons.verbose", interactive()))
+  verbose = TRUE)
 }
 \arguments{
-  \item{verbose}{Show progress and operation details. Defaults to interactive sessions unless the rcommons.verbose option is set.}
+  \item{verbose}{Show progress and operation details. Use \code{verbose = FALSE} for a quiet call.}
   \item{source_library}{Installed-package library directory. This can be an
   existing blaseRtemplates project library for a compatible runtime.}
   \item{project}{Destination project directory, created and initialized if

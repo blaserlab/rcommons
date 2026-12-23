@@ -1,6 +1,6 @@
 # Publish from an already installed cache without resolving or reinstalling.
 cache_transfer <- function(from, to, packages = NULL, dry_run = FALSE,
-                           config = NULL, verbose = getOption("rcommons.verbose", interactive()),
+                           config = NULL, verbose = TRUE,
                            verify = FALSE) {
   rc_scalar_flag(verify, "verify")
   rc_management()
@@ -73,7 +73,7 @@ rc_transfer_rows <- function(rows, dst, dry_run, verbose, verify) {
 # Promote the caller's own artifacts. Never remove a personal target:
 # old generations can continue to reference it indefinitely.
 promote <- function(packages = NULL, dry_run = FALSE, config = NULL,
-                    verbose = getOption("rcommons.verbose", interactive()),
+                    verbose = TRUE,
                     verify = FALSE) {
   rc_management()
   rc_scalar_flag(dry_run, "dry_run")
@@ -127,7 +127,7 @@ promote <- function(packages = NULL, dry_run = FALSE, config = NULL,
 
 # Side-by-side migration keeps existing symlinks and rollback generations valid.
 cache_compact <- function(from, to, dry_run = TRUE, config = NULL,
-                          verbose = getOption("rcommons.verbose", interactive())) {
+                          verbose = TRUE) {
   cfg <- rc_config(config)
   dest <- rc_normalize(rc_scalar_text(to, "to"), mustWork = TRUE)
   ns <- file.path(dest, cfg$runtime)
