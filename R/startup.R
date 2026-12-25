@@ -6,6 +6,13 @@ startup <- function(config = NULL, project = NULL,
   verbose <- rc_scalar_flag(verbose, "verbose")
   config <- rc_config(config)
   options(repos = config$repos, rcommons.config = config)
+  # Existing group profiles set their fallback before calling startup().
+  group <- getOption("rcommons.group")
+  if (length(group) && file.path(group, "cache") %in% config$cache) {
+    selected <- rc_template_default(group, "group")
+    if (!is.null(selected))
+      options(rcommons.template = selected, rcommons.group_template = selected)
+  }
   if (verbose) message("Configured repositories. Looking for a project ...")
   root <- rc_project_root(if (is.null(project)) getwd() else project)
   guarded <- rc_guard_mode(config) != "off"

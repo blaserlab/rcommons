@@ -839,13 +839,12 @@ Older generations keep their original targets, so retain the personal files.
 ## Optional site templates
 
 For a Unix site using `/opt/rcommons/cache`, publish a reviewed snapshot
-under `/opt/rcommons/templates` and keep the source in the generated profile.
+under `/opt/rcommons/templates` and select it as the site default.
 
 ```r
 root <- "/opt/rcommons"
 repo <- "blaserlab/lab-templates"
-rcommons::template_update(repo, site = root)
-rcommons::setup_site(file.path(root, "cache"), template = repo)
+rcommons::template_update(repo, site = root, default = TRUE)
 ```
 
 Both site and group stores use owner-managed directories (2750) and
@@ -860,26 +859,33 @@ Test the proposal with a reader account. Compare the template commit in
 a new project's `.rcommons` file with the published commit. The reader
 does not fetch missing revisions. Publish updates from an administrator
 session with the site default or repeat the explicit update above.
-Omit `template` from a replacement profile to remove the default at the
-next restart. Existing snapshots and projects remain on disk.
 
 ## Optional group templates
 
 Choose an absolute path to a reviewed Git repository or a GitHub source.
-As the owner, first publish a snapshot. Then add `template = repo` to
-your usual `setup_group()` call, retaining the other settings including
-publishers, guard and protected paths. Include the template argument on
-future configuration changes. Omitting it clears the group default.
+As the owner, publish and select it in one call.
 
 ```r
 root <- "/fs/ess/PAS2413/rcommons"
 repo <- file.path(root, "admin", "lab-templates")
-rcommons::template_update(repo, group = root)
+rcommons::template_update(repo, group = root, default = TRUE)
 ```
 
-Restart R. Check `rcommons::group_status()$template`. After committing
+Check `rcommons::group_status()$template` in the group session. After committing
 reviewed changes to this checkout, the owner runs
 `rcommons::template_update()` from a group session. Members need read
 access to `templates/` under the group root. They can create new projects
 offline without access to the original repository. See
 `vignette("templates", package = "rcommons")` for the file format.
+
+## Shared default precedence
+
+Install the updated rcommons package in each runtime's tools library.
+The selected source takes precedence over the corresponding setup profile's
+`template` setting. No profile or package policy changes are required.
+Existing site profiles generated with template support use the parent of
+the shared cache unless a separate template root was configured.
+Other users restart R to pick up the selection. To revert to the profile
+setting, remove the owner-managed `templates/DEFAULT-site` or
+`templates/DEFAULT-group` file under the relevant root. This leaves the
+snapshots and existing projects intact.

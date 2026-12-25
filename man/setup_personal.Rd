@@ -32,10 +32,11 @@ cache first and installs missing builds in \file{~/.rcommons/cache}.
 Grant filesystem write access separately.}
 \item{template}{Optional site default for new projects and packages.
 Supply a GitHub owner/repository or local Git directory, optionally followed
-by @ and a branch, tag or full commit ID. NULL omits the site default.}
+by @ and a branch, tag or full commit ID. This is the fallback when there is no
+published default. NULL omits the fallback.}
 \item{template_root}{Existing protected Unix directory containing the
 shared \file{templates/} directory. Defaults to the parent of the normalized
-package cache. Used only when a template is specified.}
+package cache. An explicit root also applies to defaults published later.}
 \item{path}{Destination for the site profile. By default a proposal in
 the working directory.}
 }
@@ -48,7 +49,8 @@ read-only. Both site and group profiles resolve the login and private paths
 at startup. Use a read-only or hybrid default to designate specific publishers.
 A shared default requires write access for every user.
 
-Publish the reviewed snapshot with \code{template_update(template, site = root)}
+To select a default without regenerating the profile, use
+\code{template_update(template, site = root, default = TRUE)}
 where \code{root} is the same directory as \code{template_root}. Setup and
 startup do not fetch the template. The owner maintains the template directory
 independently of package publishers. Neither function

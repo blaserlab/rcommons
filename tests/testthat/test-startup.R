@@ -625,3 +625,38 @@ test_that("site startup resolves an administrator's local template for an offlin
   expect_identical(result$contents, "Approved layout")
   expect_false(dir.exists(file.path(reader, ".rcommons", "templates")))
 })
+
+test_that("profiles written before publication load shared defaults in fresh R sessions", {
+  skip_on_os("windows")
+  skip_if_not(nzchar(Sys.which("git")))
+  rc_startup_candidate()
+  root <- rc_test_ns("rc_group_dir")(tempfile(), TRUE)
+  withr::local_dir(root)
+  withr::local_options(list(rcommons.group = NULL, rcommons.template = NULL,
+    rcommons.site_template = NULL, rcommons.site_template_root = NULL,
+    rcommons.site_root = NULL, rcommons.group_template = NULL,
+    rcommons.group_template_root = NULL))
+  dir.create("reader")
+  dir.create("source/project", recursive = TRUE)
+  writeLines("Shared", "source/project/README.md.tmpl")
+  git <- function(...) rc_test_ns("rc_git")("source", ...)
+  git("init", "--quiet")
+  git("add", ".")
+  git("-c", "user.name=Admin", "-c", "user.email=admin@example.org",
+      "-c", "commit.gpgsign=false", "commit", "-qm", "layout")
+  git("tag", "lab")
+  site <- setup_site("cache", verbose = FALSE)
+  # Reproduce the existing group profile's options and startup block.
+  cfg <- commons_config(cache = file.path(root, "cache"), write_cache = FALSE, verbose = FALSE)
+  group <- file.path(root, "group.R")
+  writeLines(c(sprintf('options(rcommons.group = %s, rcommons.group_template = NULL, rcommons.template = NULL)',
+                       deparse(root)), rc_test_ns("rc_profile_lines")(cfg)), group)
+  template_update("./source", site = root, default = TRUE)
+  template_update("./source@lab", group = root, default = TRUE)
+  expect_true(file.rename("source", "offline"))
+  reader <- file.path(root, "reader")
+  probe <- function(path, scope) rc_run_profile(path, reader, scope,
+    extra_env = c(HOME = reader, R_USER = reader, GIT_ALLOW_PROTOCOL = "none"))$diagnostic
+  expect_identical(probe(site, "site")$template, file.path(root, "source"))
+  expect_identical(probe(group, "user")$template, file.path(root, "source@lab"))
+})

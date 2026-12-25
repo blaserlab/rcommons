@@ -23,6 +23,12 @@ rc_site_template_root <- function(site) {
 }
 
 rc_site_template_options <- function(template, root) {
+  # Older site profiles pass NULL for both arguments when no source was set.
+  if (is.null(root)) root <- dirname(getOption("rcommons.config")$cache[[1L]])
+  selected <- rc_template_default(root, "site")
+  if (!is.null(selected)) template <- selected
+  options(rcommons.site_root = root)
+  if (is.null(template)) root <- NULL
   previous <- getOption("rcommons.site_template")
   if (!is.null(template) || (!is.null(previous) &&
       identical(previous, getOption("rcommons.template"))))
@@ -32,12 +38,52 @@ rc_site_template_options <- function(template, root) {
 
 rc_template_group <- function(spec) {
   if (!is.null(spec) && identical(spec, getOption("rcommons.group_template")))
-    getOption("rcommons.group")
+    getOption("rcommons.group", getOption("rcommons.group_template_root"))
 }
 
 rc_template_root <- function(spec) {
   group <- rc_template_group(spec)
   if (length(group)) group else rc_template_site(spec)
+}
+
+# Keep the choice of source separate from each source's CURRENT revision.
+rc_template_default <- function(root, scope) {
+  store <- file.path(root, "templates")
+  path <- file.path(store, paste0("DEFAULT-", scope))
+  if (!file.exists(path)) return(NULL)
+  rc_site_template_root(root)
+  paths <- c(store, path)
+  if (any(nzchar(Sys.readlink(paths))) || !utils::file_test("-f", path) ||
+      any(bitwAnd(as.integer(file.info(paths)$mode), 18L) != 0L))
+    stop("Unprotected shared template default: ", path)
+  spec <- readLines(path, n = 2L, warn = FALSE)
+  if (length(spec) != 1L || !nzchar(spec)) stop("Invalid template default: ", path)
+  source <- rc_template_spec(spec)
+  if (!source$remote && !startsWith(source$source, "/"))
+    stop("Expected an absolute template source in ", path)
+  spec
+}
+
+rc_publish_template_default <- function(root, scope, spec) {
+  store <- file.path(root, "templates")
+  tmp <- tempfile(".default-", tmpdir = store)
+  on.exit(unlink(tmp))
+  writeLines(spec, tmp)
+  if (!Sys.chmod(tmp, "0640", use_umask = FALSE) ||
+      !file.rename(tmp, file.path(store, paste0("DEFAULT-", scope))))
+    stop("Cannot publish the template default in ", store)
+
+  # A standalone administrator can use the snapshot without joining a group.
+  group <- getOption("rcommons.group")
+  if (scope == "group" && (is.null(group) || identical(group, root))) {
+    options(rcommons.template = spec, rcommons.group_template = spec,
+            rcommons.group_template_root = root)
+  } else if (scope == "site" && is.null(group) &&
+             identical(getOption("rcommons.site_root", root), root)) {
+    options(rcommons.template = spec, rcommons.site_template = spec,
+            rcommons.site_template_root = root, rcommons.site_root = root,
+            rcommons.group_template = NULL, rcommons.group_template_root = NULL)
+  }
 }
 
 rc_template_spec <- function(x) {
@@ -121,18 +167,29 @@ rc_template_validate <- function(root) {
 
 template_update <- function(template = getOption("rcommons.template"),
                             group = rc_template_group(template),
-                            verbose = TRUE, site = NULL) {
+                            verbose = TRUE, site = NULL, default = FALSE) {
+  default <- rc_scalar_flag(default, "default")
   rc_scalar_flag(verbose,"verbose")
   s <- rc_template_spec(template)
   # Explicit destinations override session defaults, including group = NULL
   # for a personal update. Preserve the original positional arguments.
   if (missing(group)) {
-    if (missing(site)) site <- rc_template_site(template)
-    else group <- NULL
+    if (!missing(site)) {
+      group <- NULL
+    } else if (default) {
+      group <- getOption("rcommons.group")
+      if (is.null(group)) site <- getOption("rcommons.site_root")
+    } else {
+      site <- rc_template_site(template)
+    }
   }
   if (!is.null(group) && !is.null(site)) stop("Specify only one of group and site.")
   root <- if (!is.null(site)) rc_site_template_root(site) else if (length(group)) rc_group_dir(group)
   shared <- length(root) > 0L
+  if (default) {
+    if (!shared) stop("A shared default requires a group or site root.")
+    s <- rc_template_spec(rc_shared_template(template))
+  }
   dest <- rc_template_location(s,root)
   base <- dirname(dest)
   for (d in c(base,dest)) {
@@ -161,6 +218,8 @@ template_update <- function(template = getOption("rcommons.template"),
     writeLines(id,tmp)
     if (!Sys.chmod(tmp,if(shared) "0640" else "0600",use_umask=FALSE) ||
         !file.rename(tmp,file.path(dest,"CURRENT"))) stop("Cannot activate template.")
+    if (default)
+      rc_publish_template_default(root, if (length(group)) "group" else "site", s$spec)
     if (verbose) message("Template ",s$spec," at ",id)
     invisible(list(template=s$spec,commit=id,path=target))
   },timeout=120000)

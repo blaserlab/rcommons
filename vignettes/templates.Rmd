@@ -198,14 +198,13 @@ string to fetch later commits.
 ## Make this the default for a site
 
 In a [site installation](setup-site.html), use the same committed repository
-from the example above. The administrator runs the following commands
-before deploying the proposed profile.
+from the example above. The administrator can change the default without
+replacing the site profile.
 
 ```r
-root <- "/srv/rcommons"
+root <- "/opt/rcommons"
 source_repo <- normalizePath("~/workspace/study-templates", mustWork = TRUE)
-snapshot <- rcommons::template_update(source_repo, site = root)
-rcommons::setup_site(file.path(root, "cache"), template = source_repo)
+snapshot <- rcommons::template_update(source_repo, site = root, default = TRUE)
 ```
 
 Readers need access only to the published files under `root/templates`.
@@ -224,16 +223,11 @@ the owner's home directory. In the owner's group session, run
 root <- rcommons::group_status()$root
 stopifnot(length(root) == 1L)
 source_repo <- normalizePath("~/workspace/study-templates", mustWork = TRUE)
-snapshot <- rcommons::template_update(source_repo, group = root)
-dir.exists(snapshot$path)
-#> [1] TRUE
+snapshot <- rcommons::template_update(source_repo, group = root, default = TRUE)
+getOption("rcommons.template")
 ```
 
-The template is now available, but the group has yet to select it.
-Add `template = source_repo` and `overwrite = TRUE` to the owner's
-original `setup_group()` call. Keep all the other arguments, including
-the cache policy and publishers. Omitted settings revert to their defaults.
-
+The selection is active immediately in the owner's group session.
 After restarting R, a colleague can check the default by creating a new
 project without specifying a template. If the template uses the global
 Git name and email, check that both are set on this machine.
@@ -246,6 +240,18 @@ file.exists(file.path(p, "figures", "README.md"))
 ```
 
 To share later changes, commit them in the template repository and run
-`rcommons::template_update()` in the owner's restarted group session.
+`rcommons::template_update()` in the owner's group session.
 The changes apply to future projects. Existing analyses retain
 their original files.
+
+## Change or remove a shared default
+
+With `default = TRUE`, omitting both roots selects the active group first,
+then the active site. Use an explicit root from a standalone session.
+The default is shared across R versions using that root. An ordinary
+update refreshes the specified snapshot without switching sources.
+
+The owner can remove `templates/DEFAULT-group` or `templates/DEFAULT-site`
+under the corresponding root to restore the profile's `template` setting
+on restart. If the profile has no fallback, new projects start plain.
+For one plain project, pass `template = NULL` to `init()`.

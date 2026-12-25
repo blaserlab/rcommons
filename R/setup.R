@@ -28,7 +28,7 @@ setup_site <- function(cache, path = "Rprofile.site.proposed", repos = NULL,
   if (!dir.exists(cache) || file.access(cache, 5L) != 0L)
     stop("Supply a readable shared cache directory.")
   template <- rc_shared_template(template)
-  root <- if (!is.null(template)) rc_site_template_root(template_root)
+  root <- if (!is.null(template) || !missing(template_root)) rc_site_template_root(template_root)
   if (length(root)) {
     store <- file.path(root, "templates")
     if (store == cache || startsWith(store, paste0(cache, "/")) ||

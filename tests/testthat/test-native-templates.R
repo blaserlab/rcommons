@@ -109,6 +109,7 @@ rc_site_fixture <- function(envir = parent.frame()) {
   withr::local_envvar(c(RCOMMONS_BOOTSTRAP_LIBRARY = "", HOME = root), .local_envir = envir)
   withr::local_options(list(rcommons.template = NULL, rcommons.group = NULL,
     rcommons.group_template = NULL, rcommons.site_template = NULL,
+    rcommons.site_root = NULL, rcommons.group_template_root = NULL,
     rcommons.site_template_root = NULL, rcommons.config = NULL,
     rcommons.profile_loaded = NULL, rcommons.profile_state = NULL,
     rcommons.startup_error = NULL, repos = getOption("repos")), .local_envir = envir)
@@ -205,4 +206,66 @@ test_that("a later group profile selects its own snapshot even for the same sour
   expect_identical(template_update()$path, later$path)
   personal <- template_update(group = NULL)
   expect_true(startsWith(personal$path, getOption("rcommons.template_cache")))
+})
+
+test_that("site defaults survive profile reloads and failed replacements", {
+  site <- rc_site_fixture()
+  f <- rc_template_fixture()
+  expect_error(template_update(f$root, default = TRUE), "group or site")
+  expect_error(template_update(f$root, default = NA), "default")
+  cfg <- site$load()
+  expect_error(template_update(f$root, group = NULL, default = TRUE), "group or site")
+  snap <- template_update(f$root, default = TRUE)
+  marker <- file.path(site$root, "templates", "DEFAULT-site")
+  expect_identical(readLines(marker), f$root)
+  expect_equal(bitwAnd(as.integer(file.info(marker)$mode), 511L), 416L)
+  expect_identical(getOption("rcommons.template"), f$root)
+  expect_identical(getOption("rcommons.config"), cfg)
+  other <- paste0(f$root, "@v1.0")
+  template_update(other, site = site$root)
+  expect_error(template_update(paste0(f$root, "@missing"), default = TRUE))
+  expect_identical(readLines(marker), f$root)
+  expect_identical(getOption("rcommons.template"), f$root)
+  expect_true(file.rename(f$root, paste0(f$root, "-offline")))
+  options(rcommons.template = NULL)
+  site$load()
+  expect_identical(rc_test_ns("rc_template_resolve")(getOption("rcommons.template"), FALSE)$path,
+                   snap$path)
+  site$load(template = other)
+  expect_identical(getOption("rcommons.template"), f$root)
+  unlink(marker)
+  site$load(template = other)
+  expect_identical(getOption("rcommons.template"), other)
+})
+
+test_that("a group default overrides the site and survives the profile's NULL fallback", {
+  site <- rc_site_fixture()
+  f <- rc_template_fixture()
+  site$load()
+  template_update(f$root, site = site$root, default = TRUE)
+  group <- rc_test_ns("rc_group_dir")(tempfile(), TRUE)
+  cfg <- commons_config(cache = file.path(group, "cache"), write_cache = FALSE, verbose = FALSE)
+  load_group <- function() {
+    options(rcommons.group = group, rcommons.template = NULL, rcommons.group_template = NULL)
+    startup(cfg, verbose = FALSE)
+  }
+  load_group()
+  expect_null(getOption("rcommons.template"))
+  spec <- paste0(f$root, "@v1.0")
+  snap <- template_update(spec, group = group, default = TRUE)
+  expect_identical(group_status(FALSE)$template, spec)
+  expect_identical(getOption("rcommons.template"), spec)
+  expect_identical(template_update()$path, snap$path)
+  expect_identical(template_update(f$root, default = TRUE)$template, f$root)
+  expect_true(file.rename(f$root, paste0(f$root, "-offline")))
+  load_group()
+  expect_identical(group_status(FALSE)$template, f$root)
+  expect_identical(startup_status(FALSE)$template_root, group)
+  p <- tempfile()
+  init(p, character(), activate = FALSE, git = FALSE, verbose = FALSE,
+       template_args = list(title = "Study", vars = list(lab = "A")))
+  expect_identical(readLines(file.path(p, "README.md")), "Study A")
+  plain <- tempfile()
+  init(plain, character(), activate = FALSE, git = FALSE, template = NULL, verbose = FALSE)
+  expect_false(file.exists(file.path(plain, "README.md")))
 })

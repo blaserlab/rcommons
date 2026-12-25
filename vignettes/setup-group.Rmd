@@ -106,9 +106,10 @@ and group setup for each R major/minor version the lab supports.
 
 ## Share a default template
 
-As the group owner, run `rcommons::template_update(repo, group = root)`
-with the reviewed Git source, then include `template = repo` in
-`setup_group()`. See [the template guide](templates.html) for a complete
+As the group owner, run
+`rcommons::template_update(repo, group = root, default = TRUE)`
+with the reviewed Git source. Members pick up the new default on restart.
+There is no need to rerun `setup_group()`. See [the template guide](templates.html) for a complete
 example. A group profile loaded after a site profile selects the group's
 default, including the choice to have no default.
 

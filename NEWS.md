@@ -1,5 +1,9 @@
 # Development version
 
+* `template_update(default = TRUE)` publishes and selects a group or site
+  template without regenerating profiles. Other sessions pick it up at
+  their next startup.
+
 * With `project_guard = "enforce"`, interactive sessions outside a project
   now start in `~/.rcommons/baseproject` by default. Existing profiles keep
   their configured path until regenerated.

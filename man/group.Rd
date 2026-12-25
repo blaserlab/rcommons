@@ -23,7 +23,10 @@ or control terminals. Protected project creation checks also apply to scripts.}
 \item{base_project}{Absolute or home-relative fallback path evaluated for each user.
 The default \file{~/.rcommons/baseproject} is the only project root
 allowed inside private state by the guard. Its parent remains protected.}
-\item{template}{Optional group default Git template. Publish the selected revision with \code{\link{template_update}} before use.}
+\item{template}{Optional fallback Git template. Publish its revision before use.
+The owner can select a new default with
+\code{template_update(repo, group = root, default = TRUE)} without rerunning
+\code{setup_group()}. See \code{\link{template_update}}.}
 \item{protected_paths}{Additional directory trees excluded from project creation.
 Home, the filesystem root, the workspace root, private state, caches and tools
 receive built-in checks. Parents of protected trees are also reserved.}

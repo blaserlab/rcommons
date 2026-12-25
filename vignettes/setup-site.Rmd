@@ -148,17 +148,13 @@ startup reports a publication error for users assigned `"shared"`.
 
 Suppose all investigators should start with the same analysis layout.
 Choose a Git repository with the [template structure](templates.html).
-In the administrator's session, publish the reviewed revision and
-generate a proposal with that source. Replace the example repository
-with your own.
+In the administrator's session, publish the reviewed revision and select
+it for new projects. The proposal above already supports this choice.
 
 ```r
 repo <- "blaserlab/lab-templates"
-snapshot <- rcommons::template_update(repo, site = root)
+snapshot <- rcommons::template_update(repo, site = root, default = TRUE)
 snapshot$commit
-proposal <- rcommons::setup_site(
-  shared, template = repo, path = "Rprofile.site.templates"
-)
 ```
 
 With `shared` set to `/opt/rcommons/cache`, the default template store is
@@ -170,9 +166,9 @@ Check that all readers belong to the Unix group that can read the files
 and traverse the directories. The package cache policy and publisher
 list are independent of template permissions.
 
-Keep any existing `publishers` and `cache_policy` arguments when regenerating
-a proposal. For a fixed revision append `@tag` or `@commit` to the repository
-name in both calls. Neither profile generation nor startup fetches a template.
+For a fixed revision append `@tag` or `@commit` to the repository name.
+Readers pick up the selection at startup. Neither profile generation nor
+startup fetches a template.
 If the snapshot is missing, a new project requesting it will stop and
 tell the user to contact the administrator.
 
