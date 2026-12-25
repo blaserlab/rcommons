@@ -15,7 +15,7 @@ commons_config(cache = NULL, library_root = NULL,
   git_prompt = TRUE, scan_dependencies = TRUE,
   verbose = TRUE,
   project_guard = c("off", "warn", "enforce"),
-  base_project = "~/workspace/baseproject", protected_paths = character())
+  base_project = "~/.rcommons/baseproject", protected_paths = character())
 }
 \arguments{
 \item{project_guard}{Interactive working directory policy. Off preserves normal startup.
@@ -24,7 +24,8 @@ returns to the active project after a directory change. Checks occur between
 top-level tasks. They cannot prevent deletion, catch changes within a task,
 or control terminals. Protected project creation checks also apply to scripts.}
 \item{base_project}{Absolute or home-relative fallback path evaluated for each user.
-Its parent is reserved as a workspace root.}
+The default \file{~/.rcommons/baseproject} is the only project root
+allowed inside private state by the guard. Its parent remains protected.}
 \item{protected_paths}{Additional directory trees excluded from project creation.
 Home, the filesystem root, the workspace root, private state, caches and tools
 receive built-in checks. Parents of protected trees are also reserved.}

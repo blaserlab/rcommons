@@ -53,6 +53,7 @@ Personal, group and site installations use the same private directories.
 
 | Directory | Contents |
 |:--|:--|
+| `~/.rcommons/baseproject/` | Default fallback when an interactive session starts outside a project with `project_guard = "enforce"` |
 | `~/.rcommons/user_project/` | Your project libraries, separated by user, R runtime and project path |
 | `~/.rcommons/cache/` | Your own package builds when using a personal or hybrid cache |
 | `~/.rcommons/templates/` | Your cached template revisions |

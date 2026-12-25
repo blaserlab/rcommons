@@ -9,7 +9,7 @@ setup_group(root, personal_cache = NULL, repos = NULL, overwrite = FALSE,
             verbose = TRUE, cache_policy = c("hybrid", "shared", "readonly"),
             publishers = character(),
   project_guard = c("off", "warn", "enforce"),
-  base_project = "~/workspace/baseproject", protected_paths = character(), template = NULL)
+  base_project = "~/.rcommons/baseproject", protected_paths = character(), template = NULL)
 join_group(root, verbose = TRUE)
 group_status(verbose = TRUE)
 leave_group(verbose = TRUE)
@@ -21,7 +21,8 @@ returns to the active project after a directory change. Checks occur between
 top-level tasks. They cannot prevent deletion, catch changes within a task,
 or control terminals. Protected project creation checks also apply to scripts.}
 \item{base_project}{Absolute or home-relative fallback path evaluated for each user.
-Its parent is reserved as a workspace root.}
+The default \file{~/.rcommons/baseproject} is the only project root
+allowed inside private state by the guard. Its parent remains protected.}
 \item{template}{Optional group default Git template. Publish the selected revision with \code{\link{template_update}} before use.}
 \item{protected_paths}{Additional directory trees excluded from project creation.
 Home, the filesystem root, the workspace root, private state, caches and tools

@@ -152,7 +152,7 @@ commons_config <- function(cache = NULL, library_root = NULL,
                            git_prompt = TRUE, scan_dependencies = TRUE,
   verbose = TRUE,
   project_guard = c("off", "warn", "enforce"),
-  base_project = "~/workspace/baseproject", protected_paths = character()) {
+  base_project = "~/.rcommons/baseproject", protected_paths = character()) {
   verbose <- rc_scalar_flag(verbose, "verbose")
   # Keep NULLs as NULLs: a saved startup profile must resolve these defaults
   # for the person running R, not the person who wrote the profile.

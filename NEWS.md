@@ -1,5 +1,9 @@
 # Development version
 
+* With `project_guard = "enforce"`, interactive sessions outside a project
+  now start in `~/.rcommons/baseproject` by default. Existing profiles keep
+  their configured path until regenerated.
+
 * Add shared offline Git templates to `setup_site()`. Administrators can
   publish a reviewed revision with `template_update(repo, site = root)`.
   `startup_status()` reports the active template and shared root.

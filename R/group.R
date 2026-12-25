@@ -47,7 +47,7 @@ rc_group_file <- function(path, lines, overwrite) {
 setup_group <- function(root, personal_cache = NULL, repos = NULL, overwrite = FALSE, verbose = TRUE,
                         cache_policy = c("hybrid", "shared", "readonly"), publishers = character(),
   project_guard = c("off", "warn", "enforce"),
-  base_project = "~/workspace/baseproject", protected_paths = character(), template = NULL) {
+  base_project = "~/.rcommons/baseproject", protected_paths = character(), template = NULL) {
   template <- rc_shared_template(template)
   rc_scalar_flag(verbose, "verbose")
   if (!is.null(personal_cache)) {

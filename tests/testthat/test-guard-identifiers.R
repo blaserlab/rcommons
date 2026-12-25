@@ -13,7 +13,7 @@ test_that("protected locations are rejected before scaffolding or templates", {
   }
   expect_length(list.files(raw, all.files=TRUE, no..=TRUE), 0L)
   expect_false(rc_test_ns("rc_protected")(file.path(path,"raw-data"),cfg))
-  expect_identical(rc_test_ns("rc_profile_arguments")(cfg)$base_project, "~/workspace/baseproject")
+  expect_identical(rc_test_ns("rc_profile_arguments")(cfg)$base_project, "~/.rcommons/baseproject")
 })
 
 test_that("enforcement respects subdirectories and returns from another project", {
@@ -91,4 +91,37 @@ test_that("old long paths survive alongside compact builds and full audit identi
   expect_identical(done$path,plan$path)
   expect_true(dir.exists(long) && dir.exists(done$path))
   expect_identical(nchar(basename(dirname(done$path))),12L)
+})
+
+test_that("only the default base project can start inside private state", {
+  skip_on_os("windows")
+  home <- withr::local_tempdir()
+  withr::local_envvar(c(HOME = home))
+  withr::local_dir(home)
+  cfg <- commons_config(project_guard = "enforce", verbose = FALSE)
+  expect_identical(cfg$base_project, formals(setup_group)$base_project)
+  base <- file.path(home, ".rcommons", "baseproject")
+  start <- rc_test_ns("rc_guard_start")
+  protected <- rc_test_ns("rc_protected")
+  expect_message(actual <- start(NULL, cfg), "Starting")
+  expect_identical(actual, base)
+  expect_identical(getwd(), base)
+  expect_false(dir.exists(file.path(home, "workspace")))
+  file.create(".rcommons")
+  dir.create("analysis")
+  setwd("analysis")
+  expect_identical(start(base, cfg), base)
+  expect_false(rc_test_ns("rc_guard_tick")(cfg, base))
+  expect_identical(getwd(), file.path(base, "analysis"))
+  for (path in c("~", "~/workspace", "~/.rcommons", "~/.rcommons/cache",
+                 "~/.rcommons/tools", "~/.rcommons/user_project", "~/.rcommons/templates",
+                 "~/.rcommons/baseproject2", file.path(base, "analysis")))
+    expect_true(protected(path, cfg), info = path)
+  cfg$protected_paths <- base
+  expect_true(protected(base, cfg))
+  cfg$protected_paths <- character()
+  setwd(home)
+  file.rename(base, paste0(base, "-old"))
+  expect_true(file.symlink(paste0(base, "-old"), base))
+  expect_error(start(NULL, cfg), "symbolic link")
 })

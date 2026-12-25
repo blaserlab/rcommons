@@ -720,7 +720,7 @@ When configuring manually, supply any custom repository URLs as `repos`.
 root <- "/fs/ess/PAS2413/rcommons"
 rcommons::setup_group(
   root, cache_policy = "hybrid", publishers = "blas02",
-  project_guard = "enforce", base_project = "~/workspace/baseproject",
+  project_guard = "enforce", base_project = "~/.rcommons/baseproject",
   protected_paths = file.path(dirname(root), c("data/raw", "refdata")),
   overwrite = TRUE
 )
@@ -731,7 +731,13 @@ default is `"off"`. Set `"warn"` for a warning without redirection, or
 `"enforce"` to redirect. Standalone users can pass the same three guard
 arguments to `commons_config()` and regenerate their managed profile.
 Each member resolves the tilde at startup. The first interactive start
-outside a project creates a personal fallback using the indexed cache.
+outside a project creates `~/.rcommons/baseproject` using the indexed cache.
+This directory and its working subdirectories are available to the fallback
+project. Other project roots inside `~/.rcommons` remain protected, as do
+caches, tools and paths you explicitly protect. An explicit `base_project`
+outside private state still works. To adopt the new default, regenerate
+existing profiles with your previous settings and omit `base_project`.
+Restart R. Existing projects are left in place.
 An unrelated nonempty fallback directory stops startup for review.
 Use a clean R session with `--vanilla` for repair.
 

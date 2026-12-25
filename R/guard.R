@@ -5,12 +5,19 @@ rc_guard_mode <- function(config) {
   else config$project_guard
 }
 
-rc_protected <- function(path, config) {
+rc_protected <- function(path, config, working_directory = FALSE) {
   path <- rc_normalize(path)
   home <- rc_normalize("~")
-  exact <- c(home, rc_normalize("~/workspace"), dirname(rc_normalize(config$base_project)))
-  trees <- rc_normalize(c("~/.rcommons", config$cache, config$library_root,
+  base <- rc_normalize(config$base_project)
+  exact <- c(home, rc_normalize("~/workspace"), dirname(base))
+  private <- rc_normalize("~/.rcommons")
+  # Only the fallback may be a project root here. Its ordinary working
+  # subdirectories are valid, but never exempt other protected trees.
+  fallback <- identical(base, file.path(private, "baseproject")) &&
+    (identical(path, base) || (working_directory && startsWith(path, paste0(base, "/"))))
+  trees <- rc_normalize(c(config$cache, config$library_root,
                           config$site_library, config$protected_paths))
+  if (!fallback) trees <- c(private, trees)
   dirname(path) == path || path %in% exact ||
     any(path == trees | startsWith(path, paste0(trees, "/")) |
         startsWith(trees, paste0(path, "/")))
@@ -26,13 +33,16 @@ rc_check_destination <- function(path, config) {
 }
 
 rc_guard_start <- function(root, config) {
-  if (!is.null(root) && !rc_protected(root, config) && !rc_protected(getwd(), config))
+  if (!is.null(root) && !rc_protected(root, config) && !rc_protected(getwd(), config, working_directory = TRUE))
     return(root)
   if (config$project_guard == "warn") {
     message("WARNING: OUTSIDE PROJECT. Open an RStudio project before working.")
     rc_prompt(NULL, FALSE)
     return(NULL)
   }
+  if (identical(config$base_project, "~/.rcommons/baseproject") &&
+      isTRUE(nzchar(Sys.readlink(path.expand(config$base_project)), keepNA = TRUE)))
+    stop("The default base project must not be a symbolic link.")
   base <- rc_normalize(config$base_project)
   rc_check_destination(base, config)
   if (dir.exists(base) && !identical(rc_project_root(base), base) &&
@@ -47,7 +57,7 @@ rc_guard_start <- function(root, config) {
 
 rc_guard_tick <- function(config, project) {
   here <- getwd()
-  if (!is.null(here) && !is.null(project) && !rc_protected(here, config) &&
+  if (!is.null(here) && !is.null(project) && !rc_protected(here, config, working_directory = TRUE) &&
       identical(rc_project_root(here), project)) return(FALSE)
   if (config$project_guard == "warn" || is.null(project)) {
     if (!is.null(here) && identical(here, .rc_state$cwd)) return(TRUE)

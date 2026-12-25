@@ -360,7 +360,7 @@ activate <- function(project = getwd(), config = NULL,
   if (length(conflicts)) warning("Loaded namespaces still come from another library: ", paste(conflicts, collapse = ", "), call. = FALSE)
   if (rc_guard_mode(config) == "enforce") {
     rc_check_destination(project, config)
-    if (!identical(rc_project_root(getwd()), project) || rc_protected(getwd(), config)) setwd(project)
+    if (!identical(rc_project_root(getwd()), project) || rc_protected(getwd(), config, working_directory = TRUE)) setwd(project)
   }
   .libPaths(c(paths$library, config$site_library, .Library), include.site = FALSE)
   options(rcommons.config = config,
