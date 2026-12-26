@@ -2,6 +2,10 @@
 
 rcommons is a user-centered R computational environment.  It provides package binary caching, a dependency catalog, and an interface for initializing projects and packages using custom templates.  It is designed for the small research group.  rcommons aims to conserve computational resources, improve reproducibility, and enhance the user experience while remaining in the background.  rcommons will never ask you to synchronize your project dependencies with another user -- it leaves that up to you.
 
+New to rcommons? Follow the [quick start](vignettes/quick-start.Rmd) to
+create an RStudio project, run a short analysis and share your package
+selection with a colleague.
+
 Suppose you and Sam are revising a manuscript. Sam is regenerating the
 figures you submitted last year. You want to try a newer version of a
 plotting package to address a reviewer's comments. Can you both work

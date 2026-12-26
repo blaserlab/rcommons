@@ -1,0 +1,120 @@
+---
+title: "Quick start with rcommons"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Quick start with rcommons}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+Which penguin species did researchers record on all three islands they
+sampled in the Palmer Archipelago? You'll answer that question with two
+lines of R, then reopen the project and run them again.
+
+This walkthrough assumes you've set up rcommons and restarted RStudio.
+If you need to set it up, follow the [personal setup guide](setup-personal.html)
+or [join your lab's group](setup-group.html#join). On a server with
+[site setup](setup-site.html), your administrator may have done this for you.
+
+## Create a project
+
+Run this in the **RStudio console** with a path that doesn't yet exist.
+Add `git = FALSE` if you don't have Git installed.
+
+```r
+rcommons::init("~/workspace/penguin_counts", template = NULL)
+```
+
+This creates a plain RStudio project and asks RStudio to open it. Omit
+`template = NULL` to use your lab's default template for future projects.
+If RStudio stays in the old project, use **File → Open Project** and select
+`~/workspace/penguin_counts/penguin_counts.Rproj`.
+
+In the new console, check which project is active and whether R searches
+its library first.
+
+```r
+s <- rcommons::startup_status(verbose = FALSE)
+basename(s$active_project)
+#> [1] "penguin_counts"
+identical(.libPaths()[1], s$project_library)
+#> [1] TRUE
+```
+
+If either result differs, run `rcommons::startup_status()` for details
+before installing packages.
+
+## Add a package
+
+You have a private library for each project. It starts with compatible
+packages from the **cache**, where rcommons keeps installed copies for
+reuse. You can change your package selection without changing a colleague's.
+
+In the **console**, add `palmerpenguins` and check that it appears in your
+project's package list, called the **catalog**.
+
+```r
+rcommons::install("palmerpenguins")
+"palmerpenguins" %in% rcommons::catalog(verbose = FALSE)$package
+#> [1] TRUE
+```
+
+By default, rcommons reuses the newest compatible cached build. If the
+package is missing, rcommons uses pak to fetch it from a configured
+repository. If you have only read access to the cache, ask a cache
+publisher to add the missing package, then retry the installation.
+
+## Save and run the analysis
+
+Create an R script named `counts.R` in the project root. Save just these
+two lines and run them.
+
+```r
+library(palmerpenguins)
+with(penguins, table(species, island))
+```
+
+```text
+           island
+species     Biscoe Dream Torgersen
+  Adelie        44    56        52
+  Chinstrap      0    68         0
+  Gentoo       124     0         0
+```
+
+Only **Adelie** penguins appear in the samples from all three islands.
+
+Close the project, reopen `penguin_counts.Rproj`, and run both lines of
+`counts.R` again. You should see the same table. At startup,
+rcommons selects your project library automatically.
+
+## Share the analysis
+
+Your library can contain many packages even though this script uses just
+one. To see which packages your saved code calls directly, run this in the
+**console**.
+
+```r
+needed <- rcommons::scan_dependencies(full = TRUE)
+needed$package
+#> [1] "palmerpenguins"
+```
+
+If you use Git, commit `counts.R` and the TSV files under `library_catalogs/`
+together. Leave the machine-specific `manifest.rds` out of Git.
+
+- `required_packages.tsv` lists the packages detected in saved code. In a
+  fresh, initialized checkout, a colleague can run `rcommons::restore("minimal")`
+  to install those packages and their dependencies. Versions can differ.
+- Your `catalog.tsv` records the builds in your full project library.
+  A colleague with a compatible R environment and access to those cached
+  builds can run `rcommons::catalogs()` to find your login, then
+  `rcommons::restore("sam")` if your login is `sam`.
+
+**Restoring replaces the current project package selection by default.**
+Pulling a Git commit alone leaves it unchanged. To undo the last library
+change, run `rcommons::rollback()`. Restart R if a loaded package changed.
+
+See [Using rcommons in RStudio](getting-started.html) for package updates
+and troubleshooting, or [Working together with Git](git-workflow.html)
+for a shared repository workflow.

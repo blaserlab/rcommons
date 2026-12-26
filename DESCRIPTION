@@ -1,6 +1,6 @@
 Package: rcommons
 Title: Shared Package Libraries and Project Environments
-Version: 0.1.0.9023
+Version: 0.1.0.9024
 Authors@R: person("Brad", "Blaser", email = "bradley.blaser@osumc.edu",
     role = c("aut", "cre"), comment = c(ORCID = "0000-0002-3168-5423"))
 Description: Manages immutable shared caches of installed R packages and
