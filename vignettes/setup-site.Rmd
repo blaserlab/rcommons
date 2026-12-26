@@ -41,20 +41,58 @@ rcommons to anyone's home profile. A later call to `.libPaths()` in a
 user profile can change the search order, so test both stages of
 startup before deploying the site profile.
 
+## Set up directory permissions
+
+For a fresh Linux installation, use your regular login as the owner of
+`/opt/rcommons` and a Unix group for everyone who will use the site
+profile. In this example you are the only person who updates the tools,
+adds builds to the shared cache or maintains templates. Investigators
+run this code under their own accounts, so only you should be able to
+change it.
+
+Run these commands from your own account. Replace `blaserlab` with the
+name of your group. Check that you and all readers belong to the group
+and can traverse `/opt`. Readers must not be able to rename or replace
+`/opt/rcommons` from its parent directory.
+
+```bash
+root=/opt/rcommons
+group=blaserlab
+sudo install -d -o "$(id -un)" -g "$group" -m 2750 \
+    "$root" "$root/tools" "$root/cache" "$root/templates"
+
+ls -ld /opt "$root" "$root/tools" "$root/cache" "$root/templates"
+getfacl "$root" "$root/tools" "$root/cache" "$root/templates"
+```
+
+Expect your login, the selected group and `drwxr-s---` (`2750`) on all
+four rcommons directories. You can read, write and traverse them.
+Group members can list and traverse
+them. Other users have no access. The setgid bit (`2`) makes new files
+and subdirectories inherit the group. If the filesystem uses access
+control lists (ACLs), check the access and default entries for extra
+writers or restrictions on readers.
+
+Avoid recursive permission changes after installation. rcommons seals
+cached builds with read-only files (`0444`) and read-only directories
+and executables (`0555`). A recursive `chmod` can undo that protection.
+
 ## Install rcommons
 
-Choose a permanent directory for the tools and cache. Substitute your
-own path for `/opt/rcommons`. All users need to read these files and
-traverse the directories. Limit write access to trusted maintainers,
-since investigators will run the installed code under their own
-accounts. The example assumes a Unix server and a common group for
-readers. Check group ownership and inherited permissions at your site.
+From the directory containing the rcommons source archive
+(`rcommons_*.tar.gz`), start R as the owner, without `sudo`. If you have
+a source checkout, run `R CMD build .` from its root to make the archive
+first. Use the same R installation you use for analysis (R 4.1.3 or later).
 
-Start `R --vanilla` in a directory containing the rcommons source archive
-(`rcommons_*.tar.gz`). This starts R without running any of your usual
-startup commands. Use the same R installation you use for analysis
-(R 4.1.3 or later). If you have a source checkout, run `R CMD build .`
-from its root to make the archive first.
+```bash
+umask 0027
+R --vanilla
+```
+
+The mask normally gives new files mode `0640` and directories `0750`
+plus the inherited setgid bit. A default ACL can override the mask.
+Use the same mask for later maintenance sessions. The `--vanilla`
+option skips your usual startup commands.
 
 ```r
 # Create a tools library for this version of R.
@@ -87,7 +125,6 @@ permanent cache.
 
 ```r
 shared <- file.path(root, "cache")
-dir.create(shared, showWarnings = FALSE)
 build <- tempfile()
 dir.create(build)
 install.packages("crayon", lib = build, repos = "https://cloud.r-project.org")
@@ -137,9 +174,20 @@ users get `"shared"`. Everyone else uses `cache_policy`, just as in
 | `"hybrid"` (group default) | In their own `~/.rcommons/cache`. R searches the site cache first. |
 | `"shared"` | In the site cache. Every user needs write access. |
 
-For example, add `cache_policy = "hybrid"` to the second call to let
-investigators try new packages privately. Keep the tools and profile
-protected. Grant publishers write access to the cache for this R runtime,
+To let investigators install missing packages privately while you remain
+the sole publisher, use this alternative with the same directory permissions.
+
+```r
+proposal <- rcommons::setup_site(
+  shared,
+  cache_policy = "hybrid",
+  publishers = unname(Sys.info()[["user"]]),
+  path = "Rprofile.site.hybrid"
+)
+```
+
+Keep the tools and site profile writable only by administrators.
+If you add publishers, grant them write access to the cache for this R runtime,
 including its staging directory, metadata and lock file. Listing a login
 does not change filesystem permissions. If the shared cache is unwritable,
 startup reports a publication error for users assigned `"shared"`.
