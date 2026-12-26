@@ -46,7 +46,8 @@ rc_sort_records <- function(records) {
 
 rc_system_versions <- function() {
   ip <- utils::installed.packages(lib.loc = .Library, noCache = TRUE)
-  stats::setNames(c(as.character(getRversion()), ip[, "Version"]), c("R", ip[, "Package"]))
+  stats::setNames(c(as.character(getRversion()), as.character(getNamespaceVersion("rcommons")),
+                    ip[, "Version"]), c("R", "rcommons", ip[, "Package"]))
 }
 
 rc_dependencies_for <- function(records) {

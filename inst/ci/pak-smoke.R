@@ -42,7 +42,7 @@ main <- function() {
     Sys.chmod(entries, mode = "0700", use_umask = FALSE)
     unlink(root, recursive = TRUE)
   }, add = TRUE)
-  cfg <- rcommons::commons_config(
+  cfg <- utils::getFromNamespace('commons_config', 'rcommons')(
     cache = file.path(root, "cache"), library_root = file.path(root, "user_project")
   )
   options(repos = cfg$repos)
@@ -131,7 +131,7 @@ main <- function() {
     "actual <- normalizePath(getNamespaceInfo(ns, 'path'), winslash = '/')",
     "stopifnot(identical(actual, input$identity$package_path))",
     "stopifnot(identical(unname(tools::md5sum(file.path(actual, names(input$identity$files)))), unname(input$identity$files)))",
-    "rcommons::activate(input$project, config = input$config)",
+    "utils::getFromNamespace('rc_activate', 'rcommons')(input$project, config = input$config)",
     "for (name in c('crayon', 'cli')) {",
     "  package <- loadNamespace(name)",
     "  loaded <- normalizePath(getNamespaceInfo(package, 'path'), winslash = '/')",

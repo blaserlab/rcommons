@@ -59,4 +59,4 @@ and \code{vignette("setup-site", package = "rcommons")}.
 }
 \value{The file path invisibly, with a backup attribute after replacement.}
 \seealso{\code{\link{template_update}}, \code{\link{setup_group}}, \code{\link{startup_status}},
-\code{\link{write_profile}}, \code{\link{commons_config}}}
+\code{\link{setup_site}}, \link{rcommons_config}}

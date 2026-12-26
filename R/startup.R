@@ -34,7 +34,7 @@ startup <- function(config = NULL, project = NULL,
     if (verbose) message("Creating a private project library from cached packages.")
     rc_init_subprocess(project = root, config = config)
   }
-  activate(project = root, config = config, verbose=verbose)
+  rc_activate(project = root, config = config, verbose=verbose)
   rc_autoscan(root, config, verbose)
   if (guarded && !identical(before, root) && identical(Sys.getenv("RSTUDIO"), "1")) {
     # RStudio may still be initializing. Request a switch only once and

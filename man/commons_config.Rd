@@ -1,23 +1,13 @@
-\name{commons_config}
-\alias{commons_config}
-\title{Configure Cache, User and Project Libraries, Repositories, and Startup Policy}
-\description{
-Construct a validated configuration without creating directories or changing
-the current session. Omitted cache, library, repository, and user settings resolve separately
-for the user running R.
-}
-\usage{
-commons_config(cache = NULL, library_root = NULL,
-  repos = NULL,
-  write_cache = NULL, user = NULL, link_method = "auto",
-  lock_timeout = 10000, runtime_tag = NULL, verify = FALSE,
-  strict = TRUE, auto_init = TRUE, site_library = NULL,
-  git_prompt = TRUE, scan_dependencies = TRUE,
-  verbose = TRUE,
-  project_guard = c("off", "warn", "enforce"),
-  base_project = "~/.rcommons/baseproject", protected_paths = character())
-}
-\arguments{
+\name{rcommons_config}
+\alias{rcommons_config}
+\title{Advanced Configuration for Individual Operations}
+\description{Most users can omit \code{config}. A named list supplies an
+independent configuration for one operation. Unspecified settings use
+package defaults, so include the intended cache and library paths.
+Use \code{\link{setup_personal}}, \code{\link{setup_site}} or
+\code{\link{setup_group}} for persistent setup.}
+\section{Configuration fields}{
+\describe{
 \item{project_guard}{Interactive working directory policy. Off preserves normal startup.
 Warn reports departures. Enforce starts outside sessions in the base project and
 returns to the active project after a directory change. Checks occur between
@@ -70,16 +60,15 @@ receive built-in checks. Parents of protected trees are also reserved.}
   \item{strict}{Logical. Reject incompatible already-loaded namespaces during
   activation. In a generated startup profile, \code{TRUE} also exits R with
   status 1 after a startup failure, including interactive startup. See
-  \code{\link{write_profile}} for recovery and non-strict behavior.}
+  \code{\link{startup_status}} for recovery and non-strict behavior.}
   \item{auto_init}{Logical. Whether startup may initialize this user's state
   for a recognized project using the compatible cache. Startup never downloads
   packages.}
 }
+}
 \details{
-Paths are normalized and explicit tilde paths are expanded when constructing
-the configuration. The original unspecified defaults are retained for
-\code{write_profile()}, so a shared profile can resolve them for each user.
-  Leave user/library arguments unspecified when generating a site profile.
+Paths are normalized when the operation constructs its configuration.
+\code{config = NULL} uses the session configuration or package defaults.
 
 The automatic Linux repository requires a supported \code{x86_64} or
 \code{aarch64} architecture and an identified glibc version of at least 2.28.
@@ -96,25 +85,11 @@ unavailable; sources such as local source trees and Git remotes may require
 building. Binary availability is controlled by the configured repository and
 the operating system, architecture, and R version. See \code{\link{install}}.
 
-Functions accepting \code{config} also accept a named list of these arguments.
-\code{config = NULL} uses \code{getOption("rcommons.config")} when set,
-otherwise \code{commons_config()}. Construct a new configuration to change
-derived runtime or user keys.
-}
-\value{
-A list of class \code{rcommons_config}, containing normalized \code{cache},
-\code{write_cache}, \code{library_root}, \code{user}, derived \code{user_key}
-and \code{runtime}, and the repository, linking, locking, verification, strict,
-and initialization settings. Attributes preserve arguments for profile
-generation.
 }
 \examples{
 \dontrun{
-root <- tempfile("rcommons-example-")
-cfg <- commons_config(cache = file.path(root, "cache"),
-                      library_root = file.path(root, "user_project"))
-shared <- commons_config(cache = "/opt/rcommons/cache", write_cache = FALSE)
+cfg <- list(cache = "/opt/rcommons/cache", write_cache = FALSE)
+cache_catalog(config = cfg)
 }
 }
-\seealso{\code{\link{write_profile}}, \code{\link{cache_catalog}}}
-
+\seealso{\code{\link{startup_status}}, \code{\link{cache_catalog}}}

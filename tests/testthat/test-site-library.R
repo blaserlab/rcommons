@@ -20,7 +20,7 @@ test_that("site configuration survives profiles and does not seed project roots"
   expect_identical(dirname(find.package("rcSiteOnly")), .libPaths()[1L])
   expect_identical(rc_test_ns("rc_current_records")(project, cfg)$package, "rcSiteOnly")
   cfg$site_library <- NULL
-  activate(project, cfg)
+  rc_activate(project, cfg)
   expect_identical(.libPaths(), c(.libPaths()[1L], .Library))
 })
 

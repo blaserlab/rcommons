@@ -7,7 +7,7 @@ cache_reindex(cache = NULL, config = NULL,
 }
 \arguments{
 \item{cache}{One cache root. Defaults to the configured writable cache.}
-\item{config}{Configuration from \code{commons_config()}.}
+\item{config}{Session defaults or a named list. See \link{rcommons_config}.}
 \item{verbose}{Print the build and dependency counts.}
 }
 \description{Read all committed artifact metadata for the current runtime and

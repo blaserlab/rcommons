@@ -8,7 +8,7 @@ sync_catalog(project = getwd(), config = NULL,
 \arguments{
   \item{verbose}{Show progress and operation details. Use \code{verbose = FALSE} for a quiet call.}
 \item{project}{An rcommons project directory or a directory inside it.}
-\item{config}{An rcommons configuration created by \code{commons_config()}.}
+\item{config}{Session defaults or a named list. See \link{rcommons_config}.}
 }
 \description{
 Copies the current committed user/project catalog, exact manifest, and dependency

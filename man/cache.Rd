@@ -33,8 +33,7 @@ cache_verify(config = NULL, verbose = TRUE,
   \item{packages}{For \code{cache_verify()}, select names to audit across all configured roots or NULL for all. For import, supply installed package names. \code{NULL}
   discovers entries in \code{library}; base R packages are skipped in automatic
   discovery and cannot be explicitly imported.}
-  \item{config}{A \code{\link{commons_config}} object, a named list of its
-  arguments, or \code{NULL} for the session configuration or defaults.}
+  \item{config}{\code{NULL} for the session settings or a named list. See \link{rcommons_config}.}
   \item{source}{Optional provenance override: one character string or a named
   character vector keyed by package. Otherwise provenance is inferred from
   installed DESCRIPTION metadata. An imported package may lack enough source
@@ -78,7 +77,7 @@ character columns \code{package}, \code{version}, \code{hash}, \code{runtime},
 \examples{
 \dontrun{
 root <- tempfile("rcommons-cache-example-")
-cfg <- commons_config(cache = file.path(root, "cache"),
+cfg <- list(cache = file.path(root, "cache"),
                       library_root = file.path(root, "state"))
 cache_catalog(cfg)
 cache_verify(cfg)

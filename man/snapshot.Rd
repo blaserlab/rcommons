@@ -24,8 +24,7 @@ rebuild(file, project = getwd(), config = NULL, clean = TRUE,
   \item{file}{For \code{snapshot()}, an optional new RDS file path; existing
   files are not overwritten. For \code{restore()} and \code{rebuild()}, an RDS
   manifest path or a manifest list returned by \code{snapshot()}.}
-  \item{config}{A \code{\link{commons_config}} object, a named list of its
-  arguments, or \code{NULL} for the session configuration or defaults.}
+  \item{config}{\code{NULL} for the session settings or a named list. See \link{rcommons_config}.}
   \item{ref}{Git revision for a named user catalog.}
   \item{runtime}{Runtime directory from \code{catalogs()} when multiple catalogs match.}
   \item{upgrade}{Allow repository refresh for \code{restore("new")}.}
@@ -36,11 +35,15 @@ rebuild(file, project = getwd(), config = NULL, clean = TRUE,
   or rebuilt result. The complete result must satisfy dependency requirements.}
 }
 \details{
+Legacy snapshots and catalogs may include rcommons. Restore and rebuild
+omit that entry even if its original artifact is missing. The running tools
+version must satisfy any package requirements for rcommons.
+
 Every committed generation already contains a manifest. \code{snapshot()}
 checks installed identities and checks for untracked library entries and
 conflicting loaded builds before returning or exporting it. It refuses to
 snapshot the current project while the calling session is still active on an
-older generation. Restart or activate the current generation first.
+older generation. Restart R in the project first.
 
 For \code{restore()}, file may also be a user name from \code{\link{catalogs}},
 \code{"new"} for the newest compatible cached set of current packages, or
@@ -75,7 +78,7 @@ results may have a \code{restart_required = TRUE} attribute.
 \examples{
 \dontrun{
 root <- tempfile("rcommons-snapshot-example-")
-cfg <- commons_config(cache = file.path(root, "cache"),
+cfg <- list(cache = file.path(root, "cache"),
                       library_root = file.path(root, "state"))
 first <- file.path(root, "first")
 second <- file.path(root, "second")

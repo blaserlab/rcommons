@@ -174,8 +174,10 @@ rc_index_flush <- function(cfg) {
 # when a constraint fails. Each branch excludes one conflicting build.
 rc_index_select <- function(view, packages, automatic, systems = rc_system_versions(),
                             current = rc_empty_records(), dependencies = TRUE,
-                            versions = NULL, hashes = NULL, fixed = NULL) {
+                            versions = NULL, hashes = NULL, fixed = NULL,
+                            project_library = TRUE) {
   r <- rc_sort_records(view$records)
+  if (project_library) r <- rc_project_records(r)
   if (length(versions)) r <- r[!r$package %in% names(versions) |
     r$version == versions[r$package], , drop = FALSE]
   if (length(hashes)) r <- r[!r$package %in% names(hashes) |

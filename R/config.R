@@ -261,16 +261,16 @@ rc_config <- function(config = NULL) {
                   "runtime", "repos", "link_method", "lock_timeout", "verify",
                   "strict", "auto_init")
     if (!all(required %in% names(config))) {
-      stop("Incomplete rcommons_config; construct it with commons_config().", call. = FALSE)
+      stop("Incomplete rcommons_config; supply a named configuration list.", call. = FALSE)
     }
     original <- attr(config, "rcommons.original", exact = TRUE)
     arguments <- attr(config, "rcommons.arguments", exact = TRUE)
     if (is.null(original) || is.null(arguments)) {
-      stop("Construct rcommons_config objects with commons_config().", call. = FALSE)
+      stop("Supply a named configuration list.", call. = FALSE)
     }
     if (!identical(config$runtime, original$runtime) ||
         !identical(config$user_key, original$user_key)) {
-      stop("Do not edit derived runtime or user_key fields; construct a new commons_config().", call. = FALSE)
+      stop("Do not edit derived runtime or user_key fields; supply a named configuration list.", call. = FALSE)
     }
     fields <- c("cache", "library_root", "repos", "write_cache", "user",
                 "link_method", "lock_timeout", "verify", "strict", "auto_init", "site_library",
@@ -284,7 +284,7 @@ rc_config <- function(config = NULL) {
     return(config)
   }
   if (!is.list(config) || is.null(names(config)) || any(!nzchar(names(config)))) {
-    stop("config must be a commons_config() object or a named list of its arguments.", call. = FALSE)
+    stop("config must be a named list of configuration settings.", call. = FALSE)
   }
   unknown <- setdiff(names(config), names(formals(commons_config)))
   if (length(unknown)) {

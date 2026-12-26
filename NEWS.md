@@ -1,4 +1,11 @@
-# Development version
+# rcommons 0.1.0.9021
+
+* Use `update_rcommons()` to update the tools library from GitHub or a local checkout.
+* Project libraries exclude rcommons. Activation repairs legacy selections
+  and restoration skips the old rcommons entry.
+* Breaking change. `activate()`, `startup()`, `write_profile()` and
+  `commons_config()` are internal. Use the setup functions for profiles,
+  fresh sessions to switch projects and named lists for advanced configuration.
 
 * `template_update(default = TRUE)` publishes and selects a group or site
   template without regenerating profiles. Other sessions pick it up at

@@ -100,7 +100,7 @@ promote <- function(packages = NULL, dry_run = FALSE, config = NULL,
     view <- rc_index_merge(list(personal, shared))
     view$records <- view$records[!view$records$package %in% packages |
       view$records$cache == src$cache, , drop = FALSE]
-    selection <- rc_index_select(view, packages, FALSE)
+    selection <- rc_index_select(view, packages, FALSE, project_library = FALSE)
     rows <- rows[rows$hash %in% selection$records$hash, , drop = FALSE]
   } else if (nrow(rows)) {
     # All versions are eligible. Check that each hard requirement has a

@@ -22,8 +22,7 @@ doctor(project = getwd(), config = NULL,
   \item{verbose}{Show progress and operation details. Use \code{verbose = FALSE} for a quiet call.}
   \item{project}{Project directory or a directory within it. \code{doctor()}
   can also report that a directory has no recognized project.}
-  \item{config}{A \code{\link{commons_config}} object, a named list of its
-  arguments, or \code{NULL} for the session configuration or defaults.}
+  \item{config}{\code{NULL} for the session settings or a named list. See \link{rcommons_config}.}
 }
 \details{
 Catalogs describe the latest committed generation for this user and runtime.
@@ -52,7 +51,7 @@ give the project export and current private library paths.
 \examples{
 \dontrun{
 root <- tempfile("rcommons-diagnostics-example-")
-cfg <- commons_config(cache = file.path(root, "cache"),
+cfg <- list(cache = file.path(root, "cache"),
                       library_root = file.path(root, "user_project"))
 project <- file.path(root, "analysis")
 init(project, packages = character(), config = cfg, activate = FALSE)

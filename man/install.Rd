@@ -4,7 +4,9 @@
 \description{
 Select compatible cached builds or obtain explicit sources through pak, then
 publish a validated new project-library generation. Required dependencies are
-refreshed recursively by default.
+refreshed recursively by default. The tools library supplies rcommons.
+To update it, use \code{\link{update_rcommons}}. Explicit project requests
+for rcommons are rejected.
 }
 \usage{
 install(packages, project = getwd(), dependencies = TRUE,
@@ -25,8 +27,7 @@ install(packages, project = getwd(), dependencies = TRUE,
   packages through pak. Use \code{"cache"} to prohibit repository access.
   Use \code{"new"} for fresh acquisition of requested roots through pak.
   Explicit references and source builds require auto or new mode.}
-  \item{config}{A \code{\link{commons_config}} object, a named list of its
-  arguments, or \code{NULL} for the session configuration or defaults.}
+  \item{config}{\code{NULL} for the session settings or a named list. See \link{rcommons_config}.}
   \item{upgrade}{Logical. The default \code{FALSE} prefers compatible binary
   releases, even when a newer source release exists. \code{TRUE} explicitly
   requests pak's newest-version policy, which may select a newer source
@@ -95,7 +96,7 @@ On Linux, binaries require a repository that actually provides binaries for
 the running R and system. The default configuration selects Posit Public
 Package Manager's portable Linux repository on supported glibc systems.
 Explicit repository configurations are preserved. See
-\code{\link{commons_config}}. A repository or platform without an available
+\link{rcommons_config}. A repository or platform without an available
 compatible binary requires source fallback; setting R's \code{pkgType}
 alone cannot create Linux binaries.
 
@@ -167,6 +168,6 @@ install("examplepkg", project = "/path/to/project", mode = "new")
 install("examplepkg", project = "/path/to/project", type = "source")
 }
 }
-\seealso{\code{\link{commons_config}}, \code{\link{cache_import}},
+\seealso{\link{rcommons_config}, \code{\link{cache_import}},
 \code{\link{snapshot}}}
 

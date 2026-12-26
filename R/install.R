@@ -227,6 +227,7 @@ rc_pak_worker <- function(refs, stage, context_library, repositories, dependenci
   if (!is.data.frame(metadata) || !all(c("package", "ref") %in% names(metadata)))
     stop("pak did not return usable package-source metadata.", call. = FALSE)
   names <- attr(metadata, "rcommons.requested_packages")
+  rc_check_requests(names)
   if (!length(names) || !all(names %in% metadata$package))
     stop("Could not identify the explicitly requested package(s) in pak's plan.", call. = FALSE)
   if (type == "source" && any(metadata$type %in% c("standard", "cran", "bioc") &
@@ -327,6 +328,17 @@ install <- function(packages, project = getwd(), dependencies = TRUE,
                     mode = c("auto", "new", "cache"), config = NULL, upgrade = FALSE,
                     type = c("auto", "source"), version = NULL, hash = NULL,
                     verbose = TRUE) {
+  # Catch common requests before launching pak. The resolved plan also
+  # checks package identity for arbitrary local paths, URLs and aliases.
+  if (is.character(packages)) {
+    refs <- sub("[?@].*$", "", sub("^(github|cran|standard|bioc)::", "", packages))
+    rc_check_requests(sub("^[[:alnum:]._-]+/", "", refs))
+    local <- sub("^local::", "", packages)
+    for (path in local[dir.exists(local)]) {
+      desc <- file.path(path, "DESCRIPTION")
+      if (file.exists(desc)) rc_check_requests(read.dcf(desc, fields = "Package")[, 1L])
+    }
+  }
   brief <- is.null(verbose) && interactive() && !rc_worker()
   if (is.null(verbose)) verbose <- FALSE
   verbose <- rc_scalar_flag(verbose, "verbose")
@@ -409,7 +421,7 @@ rc_install_set <- function(packages, project, dependencies, mode, config, upgrad
     }
     result <- rc_fetch_packages(fetch, project, config, dependencies, upgrade,
                                 expected_versions = pins, type = type, verbose = verbose, reuse = reuse)
-    fetched <- result$packages
+    fetched <- setdiff(result$packages, "rcommons")
     # Explicit source requests stay bound to the artifacts pak actually built;
     # later cache arrivals may not substitute a different same-version build.
     fixed <- result$records
@@ -470,7 +482,7 @@ rebuild <- function(file, project = getwd(), config = NULL, clean = TRUE,
   if (!rc_worker()) return(rc_mutation("rebuild", list(file = file, project = project,
     config = config, clean = clean, verbose = verbose), project, config))
   saved <- rc_read_snapshot(file)
-  records <- saved$records
+  records <- rc_project_records(saved$records)
   if (!is.null(saved$repositories)) {
     config$repos <- saved$repositories
     config <- rc_config(config)
@@ -479,9 +491,12 @@ rebuild <- function(file, project = getwd(), config = NULL, clean = TRUE,
   if (any(bad)) stop("Source reconstruction is unavailable for: ", paste(records$package[bad], collapse = ", "),
                       ". Supply the original source or use exact restore on a compatible cache.", call. = FALSE)
   paths <- rc_project_paths(project, config)
-  fetched <- rc_fetch_packages(records$source, project, config, dependencies = TRUE,
+  actual <- rc_empty_records()
+  if (nrow(records)) {
+    fetched <- rc_fetch_packages(records$source, project, config, dependencies = TRUE,
                                 upgrade = FALSE, verbose = verbose, expected_versions = stats::setNames(records$version, records$package))
-  actual <- fetched$records
+    actual <- rc_project_records(fetched$records)
+  }
   for (i in seq_len(nrow(records))) {
     row <- actual[actual$package == records$package[i], , drop = FALSE]
     if (nrow(row) != 1L || row$version != records$version[i])

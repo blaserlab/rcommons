@@ -16,8 +16,7 @@ migrate_library(source_library, project = getwd(), config = NULL,
   existing blaseRtemplates project library for a compatible runtime.}
   \item{project}{Destination project directory, created and initialized if
   necessary. Existing project state is replaced by a new generation.}
-  \item{config}{A \code{\link{commons_config}} object, a named list of its
-  arguments, or \code{NULL} for the session configuration or defaults.}
+  \item{config}{\code{NULL} for the session settings or a named list. See \link{rcommons_config}.}
   \item{packages}{Optional names to import. \code{NULL} discovers all
   non-base installed packages in the source library. A selected subset must
   still form a valid project package set.}
@@ -46,7 +45,7 @@ generation.
 \dontrun{
 # Use an existing, compatible installed library and a fresh destination.
 root <- tempfile("rcommons-migration-example-")
-cfg <- commons_config(cache = file.path(root, "cache"),
+cfg <- list(cache = file.path(root, "cache"),
                       library_root = file.path(root, "state"))
 migrate_library("/path/to/old/project-library",
                 project = file.path(root, "analysis"), config = cfg)

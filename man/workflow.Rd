@@ -21,7 +21,7 @@ scan_dependencies(project = getwd(), config = NULL, full = FALSE,
   \item{project}{A project directory. For cloning, a new destination that defaults to the repository name.}
   \item{ref}{Optional Git revision. The default reads working files.}
   \item{repo}{Git URL, local path, or GitHub owner/name.}
-  \item{config}{Configuration from \code{\link{commons_config}}.}
+  \item{config}{Configuration from \link{rcommons_config}.}
   \item{activate}{Activate the cloned project.}
   \item{open}{Request opening the project in interactive RStudio.}
   \item{packages}{Initial package selection as for \code{\link{init}}.}

@@ -144,7 +144,7 @@ test_that("a native compiled fixture loads from a cached project in a fresh proc
   cache_import(source_library, config = cfg)
   project <- rc_test_project(cfg, packages = "rcintnative")
   result <- rc_it_child(c(
-    "rcommons::activate(state$project, config = state$config)",
+    "utils::getFromNamespace('rc_activate', 'rcommons')(state$project, config = state$config)",
     "stopifnot(identical(getExportedValue('rcintnative', 'build_id')(), 'native fixture'))",
     "answer <- .Call('fixture_answer', PACKAGE = 'rcintnative')",
     "result <- list(answer = answer, dll = getLoadedDLLs()[['rcintnative']][['path']])"

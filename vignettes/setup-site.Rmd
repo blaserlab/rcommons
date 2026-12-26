@@ -255,3 +255,15 @@ The default location is `file.path(R.home("etc"), "Rprofile.site")`
 unless your site sets `R_PROFILE`. If startup fails, start
 `R --vanilla` to bypass both profiles and restore the backup.
 Investigators can now follow [Using rcommons in RStudio](getting-started.html).
+
+## Update rcommons
+
+Start a session with the site's tools library and check
+`rcommons::startup_status()$site_library`. As the tools administrator, run
+`rcommons::update_rcommons()` for each R runtime. Ask users to restart R.
+The site profile and cache policy stay in place.
+
+The default updater uses Git to fetch the GitHub repository. For the first
+upgrade from a version without this function, repeat the installation step
+above. Older project copies are removed from the active selection on the
+next project startup. The original generations remain on disk.

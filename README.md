@@ -72,6 +72,18 @@ The new defaults leave existing libraries in place.
 Commands show progress by default in RStudio and scripts. For a quiet
 call, use `verbose = FALSE`, for example `rcommons::catalog(verbose = FALSE)`.
 
+## Update rcommons
+
+Run `rcommons::update_rcommons()` to install the current GitHub source, or
+`rcommons::update_rcommons("~/workspace/rcommons")` to install a local checkout.
+Restart R afterward. For a group or site, the tools library owner updates
+each R runtime once. Users then restart their sessions.
+
+The tools library supplies rcommons to every project. Opening a project
+with a legacy copy creates a clean generation and preserves earlier ones.
+Use `install()` for analysis packages. To switch projects, open the other
+project in a fresh R session.
+
 ## Try it in a new project
 
 After setup, restart R normally. The example assumes Git is installed. Suppose you are preparing a figure

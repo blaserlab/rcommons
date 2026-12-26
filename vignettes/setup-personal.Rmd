@@ -125,3 +125,15 @@ file in preference to your home profile. You do not need a separate
 `R --vanilla` to inspect the profile or restore its backup.
 
 You can now [install your analysis packages](getting-started.html#install).
+
+## Update rcommons
+
+From a normal session that uses your personal tools library, run
+`rcommons::update_rcommons()` and restart R. For local development, use
+`rcommons::update_rcommons("~/workspace/rcommons")` to install your checkout.
+Open projects in fresh sessions so they use the updated tools.
+
+The default updater uses Git to fetch the GitHub repository. For the first
+upgrade from a version without this function, repeat the installation step
+above. Older project copies are removed from the active selection on the
+next project startup. The original generations remain on disk.

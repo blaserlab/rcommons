@@ -94,7 +94,7 @@ rc_scan <- function(project, config, full = FALSE, write = TRUE) {
   names_found <- sub(":.*$", "", all)
   file_id <- rep.int(seq_along(hits), lengths(hits))
   pkgs <- sort(unique(names_found), method="radix")
-  pkgs <- setdiff(pkgs, c("base", "compiler", "datasets", "graphics", "grDevices",
+  pkgs <- setdiff(pkgs, c("rcommons", "base", "compiler", "datasets", "graphics", "grDevices",
     "grid","methods","parallel","splines","stats","stats4","tcltk","tools","utils"))
   ids <- match(names_found,pkgs)
   counts <- tabulate(ids[!duplicated(paste(file_id,ids))],nbins=length(pkgs))

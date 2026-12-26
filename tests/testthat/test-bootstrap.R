@@ -27,7 +27,7 @@ test_that("a full cache including the management packages activates cleanly", {
       profile = file.exists(file.path(project, ".Rprofile")))
   }, args = list(config = cfg, project = project, libs = libs,
                   package_library = package_library), libpath = libs)
-  expect_setequal(result$packages, packages)
+  expect_setequal(result$packages, setdiff(packages, "rcommons"))
   expect_false(any(c("digest", "filelock", "fs") %in% setdiff(result$after, result$before)))
   expect_identical(result$fs_path, result$fs_expected)
   expect_false(result$profile)

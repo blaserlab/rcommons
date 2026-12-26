@@ -135,7 +135,7 @@ rc_mutation <- function(fun, args, project, config, activate_after = FALSE) {
   if (!is.null(root)) rc_autoscan(root, config, verbose)
   if (!is.null(root) && (isTRUE(activate_after) ||
       (!is.null(active) && identical(active$project, root)))) {
-    error <- tryCatch({activate(root, config, verbose = verbose); NULL}, error = identity)
+    error <- tryCatch({rc_activate(root, config, verbose = verbose); NULL}, error = identity)
     if (inherits(error, "error")) {
       attr(value, "restart_required") <- TRUE
       warning("The new project generation was committed. Restart R to use it; this session retains its previous library. ",

@@ -197,3 +197,16 @@ installed files.
 See [Using rcommons in RStudio](getting-started.html) for day-to-day
 work and [Creating and customizing Git templates](templates.html) to
 give the lab a standard project layout.
+
+## Update rcommons
+
+The group owner runs `rcommons::update_rcommons()` from a group session
+for each R runtime. Check `rcommons::group_status()$tools` first. Cache
+publishers need separate write access to update tools. Coordinate the
+update with members and have everyone restart R. Existing group profiles
+can stay in place.
+
+The default updater uses Git to fetch the GitHub repository. For the first
+upgrade from a version without this function, repeat the installation step
+above. Older project copies are removed from the active selection on the
+next project startup. The original generations remain on disk.

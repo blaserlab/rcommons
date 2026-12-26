@@ -381,7 +381,7 @@ test_that("switching projects cannot hide a package still loaded from the previo
   write_profile(profile, config)
   answer <- rc_run_profile(profile, previous, probe_package = "rcPrevious",
     probe_lines = c(
-      paste0("answer$switch_error <- tryCatch({rcommons::activate(",
+      paste0("answer$switch_error <- tryCatch({utils::getFromNamespace('rc_activate', 'rcommons')(",
              paste(deparse(next_project), collapse = ""),
              "); NULL}, error = function(e) conditionMessage(e))"),
       "answer$library_after <- .libPaths()",

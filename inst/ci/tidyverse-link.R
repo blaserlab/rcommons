@@ -5,7 +5,7 @@ local({
   root <- tempfile("rcommons-tidyverse-")
   dir.create(root)
   on.exit(get("rc_unlink_entry", asNamespace("rcommons"))(root))
-  cfg <- rcommons::commons_config(cache=file.path(root,"cache"))
+  cfg <- utils::getFromNamespace('commons_config', 'rcommons')(cache=file.path(root,"cache"))
   lib <- file.path(root,"library")
   dir.create(lib)
   x <- rcommons::cache_import(dirname(find.package("tibble")), "tibble", cfg)

@@ -30,7 +30,7 @@ test_that("a committed generation missing its manifest cannot be reinitialized",
   expect_true(file.remove(paths$manifest))
   expect_error(catalog(project, config), "Committed project generation is missing its manifest")
   expect_error(snapshot(project, config = config), "missing its manifest")
-  expect_error(activate(project, config), "missing its manifest")
+  expect_error(rc_activate(project, config), "missing its manifest")
   expect_error(init(project, packages = character(), config = config, activate = FALSE),
                 "missing its manifest")
   expect_identical(.libPaths(), before)
@@ -79,7 +79,7 @@ test_that("a falsely consistent active record cannot conceal a wrong loaded buil
                                      records = manifest$records))
     before <- .libPaths()
     activation_error <- tryCatch({
-      rcommons::activate(project, config)
+      utils::getFromNamespace('rc_activate', 'rcommons')(project, config)
       "UNEXPECTED_SUCCESS"
     }, error = conditionMessage)
     snapshot_error <- tryCatch({
@@ -108,7 +108,7 @@ test_that("live updates and removals commit but preserve the running library unt
       cache_import(dirname(new_package), config = config)
     }
     result <- integrity_child(function(project, config, operation) {
-      rcommons::activate(project, config)
+      utils::getFromNamespace('rc_activate', 'rcommons')(project, config)
       loadNamespace("rcintegritylive")
       old_library <- .libPaths()[[1L]]
       old_generation <- getOption("rcommons.active")$generation
@@ -161,7 +161,7 @@ test_that("live updates and removals commit but preserve the running library unt
     # The retained session was safe, and a genuinely fresh session now sees the
     # committed update/removal without requiring another mutation.
     fresh <- integrity_child(function(project, config, operation) {
-      rcommons::activate(project, config)
+      utils::getFromNamespace('rc_activate', 'rcommons')(project, config)
       if (operation == "update")
         getExportedValue("rcintegritylive", "build_id")()
       else requireNamespace("rcintegritylive", quietly = TRUE)

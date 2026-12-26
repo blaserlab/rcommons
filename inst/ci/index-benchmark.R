@@ -3,7 +3,7 @@
 library(rcommons)
 base <- tempfile("bench-")
 dir.create(base)
-cfg <- commons_config(cache = file.path(base, "cache"), library_root = file.path(base, "libs"))
+cfg <- getFromNamespace("commons_config", "rcommons")(cache = file.path(base, "cache"), library_root = file.path(base, "libs"))
 n <- 3000L
 name <- sprintf("bench%04d", seq_len(n))
 hash <- sprintf("%064x", seq_len(n))

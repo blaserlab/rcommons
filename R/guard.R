@@ -68,6 +68,6 @@ rc_guard_tick <- function(config, project) {
       !identical(rc_project_root(project), project))
     stop("Active project unavailable. Restart in a valid project.")
   setwd(project)
-  message("Returned to ", project, ". Use Open Project or rcommons::activate() to switch projects.")
+  message("Returned to ", project, ". Open the other project in a fresh R session to switch projects.")
   FALSE
 }

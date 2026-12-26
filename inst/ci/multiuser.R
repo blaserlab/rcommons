@@ -55,7 +55,7 @@ main <- function() {
   consumer <- action %in% c("consume", "unlink", "writer2_publish", "writer2_verify")
   readonly <- action %in% c("consume", "unlink")
   user_project <- file.path(root, if (consumer) "consumer-home" else "publisher-home", "user_project")
-  cfg <- rcommons::commons_config(cache = cache, library_root = user_project,
+  cfg <- utils::getFromNamespace('commons_config', 'rcommons')(cache = cache, library_root = user_project,
                                   write_cache = if (readonly) FALSE else cache)
   evidence <- file.path(root, "shared", "expectations.rds")
   writer2_evidence <- file.path(root, "writer2-evidence.rds")
@@ -178,7 +178,7 @@ main <- function() {
     catalog <- rcommons::catalog(project, config = cfg)
     stopifnot(identical(catalog$hash[catalog$package == "rcmultiuser"],
                         expected$catalog$hash[expected$catalog$package == "rcmultiuser"]))
-    rcommons::activate(project, config = cfg)
+    utils::getFromNamespace('rc_activate', 'rcommons')(project, config = cfg)
     stopifnot(identical(getExportedValue("rcmultiuser", "build_id")(), "2.0.0"))
     stopifnot(identical(bytes(cache), expected$cache_bytes))
     stopifnot(identical(bytes(project), expected$project_bytes))
@@ -202,7 +202,7 @@ main <- function() {
     stopifnot(identical(bytes(cache), expected$cache_bytes))
     assert_export()
     assert_export_preserved(expected)
-    rcommons::activate(project, config = cfg)
+    utils::getFromNamespace('rc_activate', 'rcommons')(project, config = cfg)
     stopifnot(identical(getExportedValue("rcmultiuser", "build_id")(), "2.0.0"))
     cat("Publisher's project and cache remain intact.\n")
   } else if (identical(action, "writer2_publish")) {
@@ -230,7 +230,7 @@ main <- function() {
                  user_key = cfg$user_key, project_export = exported,
                  export_bytes = bytes(exported)), writer2_evidence, version = 2L)
     Sys.chmod(writer2_evidence, "0644")
-    rcommons::activate(project, config = cfg)
+    utils::getFromNamespace('rc_activate', 'rcommons')(project, config = cfg)
     stopifnot(identical(getExportedValue("rcmultiuser", "build_id")(), "3.0.0"))
     stopifnot(identical(getExportedValue("rcsharedwriter", "build_id")(), "1.0.0"))
     cat("Second writer published a new package and version under umask 0002.\n")
@@ -276,7 +276,7 @@ main <- function() {
                  project_export = exported, export_bytes = bytes(exported)),
              writer1_evidence, version = 2L)
     Sys.chmod(writer1_evidence, "0644")
-    rcommons::activate(project, config = cfg)
+    utils::getFromNamespace('rc_activate', 'rcommons')(project, config = cfg)
     stopifnot(identical(getExportedValue("rcmultiuser", "build_id")(), "4.0.0"))
     stopifnot(identical(getExportedValue("rcsharedwriter", "build_id")(), "1.0.0"))
     cat("First writer published into the second writer's container and loaded its original build.\n")
@@ -293,7 +293,7 @@ main <- function() {
     assert_peer_catalog_access(first)
     visible <- assert_sealed()
     stopifnot(all(first$imported$hash %in% visible$hash))
-    rcommons::activate(project, config = cfg)
+    utils::getFromNamespace('rc_activate', 'rcommons')(project, config = cfg)
     stopifnot(identical(getExportedValue("rcmultiuser", "build_id")(), "3.0.0"))
     stopifnot(identical(getExportedValue("rcsharedwriter", "build_id")(), "1.0.0"))
     cat("Second writer sees new artifacts while its own project keeps its selected builds.\n")
@@ -308,7 +308,7 @@ main <- function() {
     assert_peer_catalog_access(readRDS(writer2_evidence))
     assert_preserved(readRDS(evidence)$cache_bytes)
     assert_sealed()
-    rcommons::activate(project, config = cfg)
+    utils::getFromNamespace('rc_activate', 'rcommons')(project, config = cfg)
     stopifnot(identical(getExportedValue("rcmultiuser", "build_id")(), "4.0.0"))
     stopifnot(identical(getExportedValue("rcsharedwriter", "build_id")(), "1.0.0"))
     cat("Both projects remain independent and every earlier cached file is unchanged.\n")

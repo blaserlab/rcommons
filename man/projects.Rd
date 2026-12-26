@@ -1,9 +1,8 @@
 \name{init}
 \alias{init}
-\alias{activate}
 \alias{remove}
 \alias{rollback}
-\title{Initialize, Activate, Remove Packages, or Roll Back a Project}
+\title{Initialize, Remove Packages, or Roll Back a Project}
 \description{
 Manage separate user/project libraries as complete immutable generations.
 Initialization creates an RStudio project file and a small discovery marker.
@@ -16,8 +15,6 @@ init(project = getwd(), packages = NULL, config = NULL,
   template = NULL, kind = c("project", "package"), template_args = list(),
   verbose = TRUE)
 
-activate(project = getwd(), config = NULL,
-  verbose = TRUE)
 
 remove(packages, project = getwd(), config = NULL,
   verbose = TRUE)
@@ -42,8 +39,7 @@ rollback(project = getwd(), generation = NULL, config = NULL,
   recorded. Supplying \code{character()} starts empty, and named
   selections include required dependencies. For \code{remove()}, names to
   remove from the current project.}
-  \item{config}{A \code{\link{commons_config}} object, a named list of its
-  arguments, or \code{NULL} for the session configuration or defaults.}
+  \item{config}{\code{NULL} for the session settings or a named list. See \link{rcommons_config}.}
   \item{git}{Initialize a local Git repository if needed and append missing ignore rules.}
   \item{github}{Use TRUE or a repository name to request GitHub creation via the authenticated gh CLI. No automatic commits or pushes.}
   \item{private}{Create a private GitHub repository by default.}
@@ -89,11 +85,16 @@ error prevents export, the private library commit remains valid and a warning
 identifies the export problem. \code{\link{sync_catalog}} repairs the project
 copy after write access is available; \code{\link{doctor}} detects stale copies.
 
-\code{activate()} checks the selected generation and sets library paths to
-its library, the optional configured site library, and \code{.Library}, excluding arbitrary user/site fallbacks. It
-also records active-project configuration and repositories. Under the default
-strict policy, incompatible loaded namespaces cause an error before paths
-change. Non-strict activation warns and permits the change.
+When you open a project in a fresh R session, rcommons selects your
+package library for that project. Open a different project in a new session
+to avoid mixing packages already loaded from another project. Use
+\code{\link{startup_status}} to check which library is active.
+
+The tools installation supplies rcommons. On opening a project with a
+legacy copy, rcommons publishes a new generation without that copy before
+checking loaded packages. Historical generations and cached files remain
+intact. Rollback also omits rcommons. Use \code{\link{update_rcommons}}
+to update the tools installation.
 
 \code{init()}, \code{remove()}, and \code{rollback()} perform mutations in an
 isolated R process, validating a complete proposed package set before publishing
@@ -144,7 +145,6 @@ provider. Startup never invokes the provider.
 generation, library, manifest, catalog, history, and lock paths, plus the
 RStudio project file(s), project export paths, actual \code{library_root},
 actual \code{runtime_directory}, and logical \code{legacy_layout}.
-\code{activate()} invisibly returns the activated library path.
 \code{remove()} invisibly returns the remaining package-record data frame.
 Mutation results may have attribute \code{restart_required = TRUE} as described
 above.
@@ -152,12 +152,12 @@ above.
 \examples{
 \dontrun{
 root <- tempfile("rcommons-project-example-")
-cfg <- commons_config(cache = file.path(root, "cache"),
+cfg <- list(cache = file.path(root, "cache"),
                       library_root = file.path(root, "user_project"))
 project <- file.path(root, "analysis")
 init(project, packages = character(), config = cfg, activate = FALSE)
 catalog(project, config = cfg)
 }
 }
-\seealso{\code{\link{install}}, \code{\link{snapshot}}, \code{\link{startup}}}
+\seealso{\code{\link{install}}, \code{\link{snapshot}}, \code{\link{startup_status}}}
 

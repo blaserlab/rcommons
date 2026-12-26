@@ -23,8 +23,9 @@ told to restart after a successful commit. Each generation has a readable
 catalog and an exact manifest. A manifest is not a backup of installed artifacts
 or of operating-system dependencies.
 
-\code{\link{write_profile}} creates one managed block suitable for either a
-user profile or \file{Rprofile.site}. The package never creates a project
+Use \code{\link{setup_personal}}, \code{\link{setup_site}} or
+\code{\link{setup_group}} once, then restart R. Update the installed tools
+with \code{\link{update_rcommons}}. The package never creates a project
 \file{.Rprofile}. It does not provide Quarto or Python environment management.
 
 See \code{vignette("getting-started", package = "rcommons")} for an evaluated
@@ -32,7 +33,7 @@ offline example. The installed package also contains
 \file{ADMINISTRATION.md} and \file{ci/README.md}.
 }
 \seealso{
-\code{\link{commons_config}}, \code{\link{startup}},
+\link{rcommons_config}, \code{\link{startup_status}},
 \code{\link{cache_import}}, \code{\link{snapshot}}, \code{\link{doctor}}
 }
 \keyword{package}

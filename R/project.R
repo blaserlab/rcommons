@@ -81,9 +81,21 @@ rc_manifest <- function(project, config, paths = NULL) {
   manifest
 }
 
+# The bootstrap namespace belongs to the tools library. Only project
+# selections are filtered, never the shared cache or historical manifests.
+rc_project_records <- function(records) {
+  if ("rcommons" %in% records$package) records[records$package != "rcommons", , drop = FALSE]
+  else records
+}
+
+rc_check_requests <- function(packages) {
+  if ("rcommons" %in% packages)
+    stop("rcommons belongs in the tools library. Use rcommons::update_rcommons().", call. = FALSE)
+}
+
 rc_current_records <- function(project, config) {
   manifest <- rc_manifest(project, config)
-  if (is.null(manifest)) rc_empty_records() else manifest$records
+  if (is.null(manifest)) rc_empty_records() else rc_project_records(manifest$records)
 }
 
 rc_loaded_conflicts <- function(records, old = NULL) {
@@ -112,6 +124,9 @@ rc_write_tsv <- function(x, path) {
 rc_commit <- function(records, project, config, reason = "update", expected = NULL,
                       allow_loaded = FALSE, verbose = getOption("rcommons.worker.verbose", FALSE),
                       requirements = NULL) {
+  records <- rc_project_records(records)
+  if ("rcommons" %in% requirements$parent)
+    requirements <- requirements[requirements$parent != "rcommons", , drop = FALSE]
   allow_loaded <- isTRUE(allow_loaded) || rc_worker()
   rc_management()
   paths <- rc_project_paths(project, config)
@@ -274,6 +289,7 @@ init <- function(project = getwd(), packages = NULL, config = NULL,
   private <- rc_scalar_flag(private, "private")
   if (!git && !identical(github, FALSE)) stop("GitHub setup requires git = TRUE.")
   config <- rc_config(config)
+  rc_check_requests(packages)
   rc_check_destination(project, config)
   activate <- rc_scalar_flag(activate, "activate")
   open <- rc_scalar_flag(open, "open")
@@ -309,13 +325,13 @@ init <- function(project = getwd(), packages = NULL, config = NULL,
     rc_with_lock(initial$lock,
       rc_export_catalog(rc_project_paths(project, config), config, warn = TRUE),
       timeout = config$lock_timeout)
-    if (isTRUE(activate)) get("activate", envir = asNamespace("rcommons"))(project, config)
+    if (isTRUE(activate)) rc_activate(project, config)
     return(invisible(rc_project_paths(project, config)))
   }
   view <- rc_index_view(config, verbose)
   automatic <- is.null(packages)
   if (automatic) {
-    packages <- unique(view$records$package)
+    packages <- setdiff(unique(view$records$package), "rcommons")
     for (site in config$site_library)
       packages <- setdiff(packages, list.dirs(site, full.names = FALSE, recursive = FALSE))
   }
@@ -323,11 +339,11 @@ init <- function(project = getwd(), packages = NULL, config = NULL,
   selected <- rc_index_select(view, packages, automatic)
   rc_commit(selected$records, project, config, reason = "initialize", expected = initial$generation,
             allow_loaded = TRUE, requirements = selected$deps)
-  if (isTRUE(activate)) get("activate", envir = asNamespace("rcommons"))(project, config)
+  if (isTRUE(activate)) rc_activate(project, config)
   invisible(rc_project_paths(project, config))
 }
 
-activate <- function(project = getwd(), config = NULL,
+rc_activate <- function(project = getwd(), config = NULL,
   verbose = TRUE) {
   verbose <- rc_scalar_flag(verbose, "verbose")
   config <- rc_config(config)
@@ -338,6 +354,19 @@ activate <- function(project = getwd(), config = NULL,
     stop("This user has no initialized library for the project. Call rcommons::init().", call. = FALSE)
   if (!identical(manifest$runtime, config$runtime))
     stop("The project library belongs to a different R/platform runtime.", call. = FALSE)
+  # Repair a tracked or manually installed copy before checking conflicts.
+  # Rebuild from the other exact cache records in a clean worker, preserving
+  # previous generations and refusing a concurrent generation change.
+  entry <- file.path(paths$library, "rcommons")
+  if ("rcommons" %in% manifest$records$package || file.exists(entry) ||
+      isTRUE(nzchar(Sys.readlink(entry), keepNA = TRUE))) {
+    if (verbose) message("Removing the project copy of rcommons from the active selection.")
+    rc_subprocess("rc_commit", list(records = rc_project_records(manifest$records),
+      project = project, config = config, reason = "remove-project-rcommons",
+      expected = paths$generation, verbose = verbose))
+    paths <- rc_project_paths(project, config)
+    manifest <- rc_manifest(project, config, paths)
+  }
   missing <- manifest$records$package[!file.exists(file.path(paths$library, manifest$records$package, "DESCRIPTION"))]
   if (length(missing)) stop("Broken or missing project package links: ", paste(missing, collapse = ", "), call. = FALSE)
   # Read metadata only before setting paths: do not load hashing, table, or
@@ -345,7 +374,7 @@ activate <- function(project = getwd(), config = NULL,
   conflicts <- character()
   previous <- getOption("rcommons.active")
   if (!is.null(previous))
-    conflicts <- intersect(setdiff(previous$records$package, manifest$records$package), loadedNamespaces())
+    conflicts <- intersect(setdiff(previous$records$package, c("rcommons", manifest$records$package)), loadedNamespaces())
   for (name in intersect(manifest$records$package, loadedNamespaces())) {
     nspath <- getNamespaceInfo(asNamespace(name), "path")
     expected <- file.path(paths$library, name)
@@ -385,7 +414,7 @@ link <- function(packages, project = getwd(), dependencies = TRUE, versions = NU
 
 rc_reactivate_if_current <- function(project, config) {
   active <- getOption("rcommons.active")
-  if (!is.null(active) && identical(active$project, project)) activate(project, config)
+  if (!is.null(active) && identical(active$project, project)) rc_activate(project, config)
   invisible(NULL)
 }
 

@@ -43,7 +43,7 @@ snapshot <- function(project = getwd(), file = NULL, config = NULL,
   active <- getOption("rcommons.active")
   if (!is.null(active) && identical(active$project, project) &&
       !identical(active$generation, paths$generation))
-    stop("This session uses an older project generation. Restart or activate the current generation before snapshotting it.", call. = FALSE)
+    stop("This session uses an older project generation. Restart R in the project before snapshotting it.", call. = FALSE)
   extra <- rc_untracked(paths$library, manifest$records)
   if (length(extra)) stop("Untracked entries in the project library: ", paste(extra, collapse = ", "),
                            ". Import or remove them explicitly before snapshotting.", call. = FALSE)
@@ -117,7 +117,7 @@ restore <- function(file, project = getwd(), clean = TRUE, config = NULL,
     stop("Exact restore requires the same R/platform/runtime namespace. Use rebuild() explicitly for source/version reconstruction on another runtime.", call. = FALSE)
   paths <- rc_project_paths(project, config)
   view <- rc_index_view(config, verbose)
-  selected <- rc_exact_records(snapshot$records, view)
+  selected <- rc_exact_records(rc_project_records(snapshot$records), view)
   combined <- rc_merge_records(rc_current_records(project, config), selected, clean = isTRUE(clean))
   combined <- rc_exact_records(combined, view)
   rc_commit(combined, project, config, reason = "exact-restore", expected = paths$generation,

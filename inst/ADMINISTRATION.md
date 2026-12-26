@@ -77,18 +77,13 @@ inappropriate. Verify traversal permissions on parent directories as well.
 Use a site-wide read-only configuration for routine users:
 
 ```r
-site_policy <- list(
-  cache = "/opt/rcommons/cache",
-  write_cache = FALSE,
-  repos = NULL
-)
-rcommons::write_profile("Rprofile.site.proposed", config = site_policy)
+rcommons::setup_site("/opt/rcommons/cache")
 ```
 
 The publisher uses an explicit configuration for import or installation:
 
 ```r
-publisher <- rcommons::commons_config(
+publisher <- list(
   cache = "/opt/rcommons/cache",
   write_cache = "/opt/rcommons/cache"
 )
@@ -102,36 +97,16 @@ appears in cache queries.
 
 ### Personal writable cache alongside a shared cache
 
-For exploratory installs, a user can choose a personal writable root in addition
-to the shared root:
+Use a hybrid policy to let users install packages into their private cache
+while retaining access to the shared cache. The administrator prepares a
+profile with the following call and reviews it before deployment.
 
 ```r
-personal <- path.expand("~/.rcommons/cache")
-cfg <- rcommons::commons_config(
-  cache = c("/opt/rcommons/cache", personal),
-  write_cache = personal
-)
-options(rcommons.config = cfg)
+rcommons::setup_site("/opt/rcommons/cache", cache_policy = "hybrid")
 ```
 
-Use this user's configuration consistently for activation and package operations.
-The configured version/build-selection policy applies across visible roots; a
-personal experimental build is not automatically a reviewed lab baseline.
-Publishing it to the shared cache is a separate administrative choice.
-
-To use this overlay persistently, each user can generate their own user profile
-from their configuration:
-
-```r
-rcommons::write_profile("~/.Rprofile", config = cfg, overwrite = TRUE)
-```
-
-Explicit paths, including paths beginning with `~`, are expanded when the
-configuration is prepared. Do not put a configuration containing the
-administrator's personal cache or library path into a shared site profile. Keep
-the shared site policy read-only, and let a user's later profile establish their
-own overlay policy. For a single-user installation without a shared cache, omit
-these overrides to use the defaults under `~/.rcommons`.
+The profile resolves each user's private cache at startup. Use
+`setup_personal()` for a standalone installation.
 
 ### Group-writable cache
 
@@ -222,34 +197,24 @@ project dependencies.
 
 ## 3. Install one startup block at user or site scope
 
-The same generated block can be used in either location:
+Choose the setup function for the installation. Review a site proposal
+before merging it into Rprofile.site. For group membership use the supplied
+bootstrap script. Personal setup preserves surrounding text and backs up
+the old profile when replacing an existing file.
 
 ```r
-# User installation
-rcommons::write_profile("~/.Rprofile", overwrite = TRUE)
+# Personal installation
+rcommons::setup_personal(overwrite = TRUE)
 
-# Administrative preparation; review the resulting file before installing it
-rcommons::write_profile("Rprofile.site.proposed", config = site_policy)
+# Site administrator
+rcommons::setup_site("/opt/rcommons/cache")
 ```
-
-Use a configuration list for a shared profile and leave user/library arguments
-unspecified. Those defaults remain dynamic and are resolved separately for each
-session. A configuration object made by `commons_config()` also preserves its
-unspecified defaults for profile generation. Explicitly supplied paths are
-recorded as resolved paths in either form; do not publish your personal library
-directory in a site file.
-
-`write_profile()` manages a uniquely marked block and preserves surrounding
-profile text. It refuses any existing target file unless `overwrite = TRUE`, and
-backs up that file before replacement.
-It does not edit `.Renviron`, install packages during startup, create a project
-`.Rprofile`, change the working directory, or change Git configuration.
 
 With the default `strict = TRUE`, a failure inside the generated block prints a
 diagnostic and exits R with status 1, including interactive startup. This prevents
 an analysis from continuing under an unintended library after startup fails.
 Start `R --vanilla` to bypass profiles and repair the configuration or project
-library. Direct `startup()` calls raise ordinary R errors and never quit R.
+library.
 
 With `strict = FALSE`, a generated-profile failure instead records the diagnostic
 in `getOption("rcommons.startup_error")`, clears the active-project setting,
@@ -283,7 +248,7 @@ options. Older blocks have no such marker. Inspect their `rcommons.config`
 option as well as the new diagnostic.
 
 Installing a tarball does not regenerate a previously deployed startup file.
-Use `write_profile(..., config = intended_config, overwrite = TRUE)` to replace
+Repeat the original setup call with `overwrite = TRUE` to replace
 only the managed block, keeping its automatic backup. Preserve intended legacy
 cache/library roots. To adopt platform-specific binary repositories, use a new
 configuration with `repos = NULL`; an old explicitly saved CRAN URL stays fixed.
@@ -292,12 +257,7 @@ establish that startup was run again.
 
 During migration, make one environment manager responsible for activation and
 review old startup code that changes `.libPaths()`. Explicitly disabled startup,
-such as `Rscript --vanilla`, bypasses profiles by design. In that case activate
-the project in the script:
-
-```r
-rcommons::startup(project = "/absolute/path/to/project")
-```
+such as `Rscript --vanilla`, bypasses profiles by design. For batch jobs, start Rscript from the project directory with profiles enabled.
 
 Outside a marked project or a directory with an `.Rproj` ancestor, startup sets
 the configured repositories without creating a project library. In a recognized
@@ -465,7 +425,7 @@ as the owner. This example shows the PAS2413 paths for reference.
 
 ```r
 shared <- "/fs/ess/PAS2413/rcommons/cache"
-cfg <- rcommons::commons_config(cache = shared)
+cfg <- list(cache = shared)
 plan <- rcommons::cache_consolidate(shared, config = cfg)
 table(moved = plan$from != plan$to, alias = plan$remove_alias)
 sum(plan$links)
@@ -536,37 +496,21 @@ preserves the installed files and records their provenance. A package with
 missing or incompatible installed metadata is rejected rather than being
 silently assigned a compatible runtime.
 
-### Upgrade a project that contains rcommons itself
+### Update the tools installation
 
-This applies only when the project's catalog includes `rcommons`. Its selected
-build must match the newer bootstrap build used for startup; restarting cannot
-reconcile two different builds under strict namespace checking. Start
-`R --vanilla`, expose the newer bootstrap library, and update the existing project
-without first activating its old library:
+Run `rcommons::update_rcommons()` in the intended installation, then restart
+R. For a local checkout use `rcommons::update_rcommons("~/workspace/rcommons")`.
+The default requires Git and access to GitHub. Both routes require installed
+tools dependencies and write access to the library. In a shared installation
+coordinate the update with users and restart their sessions. Repeat for each R
+runtime. Package cache publication permissions are independent.
 
-```r
-bootstrap <- "/path/to/newer/bootstrap-library"
-.libPaths(c(bootstrap, .libPaths()))
-Sys.setenv(RCOMMONS_BOOTSTRAP_LIBRARY = bootstrap)
-cfg <- rcommons::commons_config(
-  cache = "/existing/cache", library_root = "/existing/user-project-root"
-)
-project <- "/existing/project"
-rcommons::catalog(project, config = cfg)  # Confirm that rcommons is selected
-added <- rcommons::cache_import(bootstrap, packages = "rcommons", config = cfg)
-rcommons::install(mode = "cache", "rcommons", project = project,
-               hash = c(rcommons = added$hash[[1L]]), config = cfg)
-```
-
-Use the actual existing configuration, including any multiple cache roots,
-write-cache policy, and runtime tag. Publication needs an authorized writable
-cache; ask the publisher to perform it for a read-only shared cache. The hash
-selects the imported bootstrap build exactly. Required dependencies are refreshed
-from the compatible cache and validated normally; they should already be present
-for a previously valid self-hosted project. Import any newly required dependency
-builds deliberately if needed. The package operation runs in its isolated worker.
-Then restart normally to activate the updated project. The old generation remains
-available for rollback; reverting it also requires a matching older bootstrap.
+For the first upgrade from an older version, use the original installation
+procedure to install the new build into the tools library. Existing managed
+profiles continue to work. On activation each older project with its own copy
+of rcommons receives a new generation that omits that package. Other packages
+retain their exact cache identities. Previous generations remain available.
+If a required cache artifact is missing, restore it before retrying.
 
 ## 7. Update R and the operating environment
 
@@ -575,7 +519,7 @@ lab builds that share the same R/platform label but differ in system-library or
 toolchain assumptions, for example a new operating-system image or BLAS build:
 
 ```r
-next_stack <- rcommons::commons_config(runtime_tag = "lab-2027-stack-a")
+next_stack <- list(runtime_tag = "lab-2027-stack-a")
 ```
 
 Carry the same tag consistently into the startup configuration. It is an
@@ -660,8 +604,8 @@ users read and traverse access. Enforce write restrictions with filesystem
 permissions. Keep analysis packages in the project.
 
 ```r
-cfg <- rcommons::commons_config(site_library = "/path/to/runtime/site-library")
-rcommons::write_profile("Rprofile.proposed", config = cfg)
+# Start R with the intended tools library first on the search path.
+rcommons::setup_site("/opt/rcommons/cache", path = "Rprofile.proposed")
 # After starting with that profile in a project
 rcommons::startup_status()$pak_worker
 ```
@@ -728,9 +672,7 @@ rcommons::setup_group(
 
 Keep these guard arguments whenever regenerating the policy. The package
 default is `"off"`. Set `"warn"` for a warning without redirection, or
-`"enforce"` to redirect. Standalone users can pass the same three guard
-arguments to `commons_config()` and regenerate their managed profile.
-Each member resolves the tilde at startup. The first interactive start
+`"enforce"` to redirect. Each member resolves the tilde at startup. The first interactive start
 outside a project creates `~/.rcommons/baseproject` using the indexed cache.
 This directory and its working subdirectories are available to the fallback
 project. Other project roots inside `~/.rcommons` remain protected, as do
