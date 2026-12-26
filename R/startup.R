@@ -2,7 +2,7 @@
 # in a user's .Rprofile or an administrator's Rprofile.site.
 
 startup <- function(config = NULL, project = NULL,
-  verbose = TRUE) {
+  verbose = TRUE, notify = message) {
   verbose <- rc_scalar_flag(verbose, "verbose")
   config <- rc_config(config)
   options(repos = config$repos, rcommons.config = config)
@@ -17,7 +17,7 @@ startup <- function(config = NULL, project = NULL,
   root <- rc_project_root(if (is.null(project)) getwd() else project)
   guarded <- rc_guard_mode(config) != "off"
   before <- root
-  if (guarded) root <- rc_guard_start(root, config)
+  if (guarded) root <- rc_guard_start(root, config, notify)
   if (!guarded && identical(config$project_guard, "enforce") &&
       !is.null(root) && rc_protected(root, config)) return(invisible(NULL))
   if (is.null(root)) return(invisible(NULL))
@@ -42,8 +42,8 @@ startup <- function(config = NULL, project = NULL,
     tryCatch({
       if (requireNamespace("rstudioapi", quietly=TRUE) && rstudioapi::isAvailable() &&
           !length(rstudioapi::getActiveProject())) rc_open_project(root)
-      else message("Working in ", root, ". Open its .Rproj to align the RStudio window.")
-    }, error=function(e) message("Open the base .Rproj manually: ", conditionMessage(e)))
+      else notify("Working in ", rc_startup_path(root), ". Open its .Rproj to align the RStudio window.")
+    }, error=function(e) notify("Open the base .Rproj manually: ", conditionMessage(e)))
   }
   invisible(root)
 }
@@ -240,20 +240,10 @@ rc_profile_lines <- function(config, dynamic = NULL, policy_lines = NULL, after_
     policy_lines,
     "    .rcommons_args$verbose <- FALSE",
     "    .rcommons_config <- do.call(get(\"commons_config\", .rcommons_ns), .rcommons_args)",
-    "    get(\"startup\", .rcommons_ns)(config = .rcommons_config, verbose = FALSE)",
+    "    get(\"rc_profile_startup\", .rcommons_ns)(.rcommons_config)",
     after_startup,
     "    .rcommons_observed$completed <- TRUE",
     "    options(rcommons.startup_error = NULL, rcommons.profile_state = .rcommons_observed)",
-    "    if (interactive() && !isTRUE(getOption(\"rcommons.startup.quiet\", FALSE))) {",
-    "      .rcommons_active <- getOption(\"rcommons.active\")",
-    "      if (is.null(.rcommons_active)) {",
-    "        message(\"rcommons startup loaded. Open or create an RStudio project to activate a project library.\")",
-    "      } else {",
-    "        message(\"rcommons: \", basename(.rcommons_active$project), \": \",",
-    "          nrow(.rcommons_active$records), \" packages in the active project library.\")",
-    "      }",
-    "      get('rc_startup_paths', .rcommons_ns)(.rcommons_config, .rcommons_active)",
-    "    }",
     "  }, error = function(e) {",
     "    .rcommons_message <- paste0(\"rcommons startup failed: \", conditionMessage(e),",
     "      \"\\nStart R --vanilla to repair the startup configuration or project library.\")",
@@ -382,16 +372,53 @@ rc_profile_save <- function(path, block, overwrite, verbose, validate = NULL) {
   invisible(structure(path, backup = backup))
 }
 
+rc_profile_startup <- function(config) {
+  if (!interactive() || isTRUE(getOption("rcommons.startup.quiet", FALSE)))
+    return(startup(config, verbose = FALSE))
+
+  # Keep guard notices visible, but let the activated project lead the banner.
+  notices <- character()
+  notify <- function(...) notices <<- c(notices, paste0(...))
+  on.exit(for (notice in notices) message(notice))
+  root <- startup(config, verbose = FALSE, notify = notify)
+  rc_startup_banner(config, if (!is.null(root)) getOption("rcommons.active"))
+  invisible(root)
+}
+
+rc_startup_banner <- function(config, active) {
+  message("rcommons ", getNamespaceVersion("rcommons"))
+  if (is.null(active)) {
+    message("Open or create an RStudio project to activate a project library.")
+  } else {
+    n <- nrow(active$records)
+    message(basename(active$project), ": ", n,
+            if (n == 1L) " package" else " packages", " in the active project library.")
+  }
+  rc_startup_paths(config, active)
+}
+
+# Only shorten complete home-directory prefixes in the displayed paths.
+rc_startup_path <- function(path, home = rc_normalize("~")) {
+  prefix <- if (endsWith(home, "/")) home else paste0(home, "/")
+  inside <- path != home & startsWith(path, prefix)
+  if (any(inside)) path[inside] <- paste0("~/", substring(path[inside], nchar(prefix) + 1L))
+  path[path == home] <- "~"
+  path
+}
+
 rc_startup_paths <- function(config, active) {
-  show <- function(label, value) if (length(value))
+  home <- rc_normalize("~")
+  show <- function(label, value, path = TRUE) if (length(value)) {
+    if (path) value <- rc_startup_path(value, home)
     message("  ", label, ": ", paste(value, collapse = ", "))
+  }
   show("Project", active$project)
   show("Project library", active$project_library)
   if (is.null(active)) show("Project library root", config$library_root)
   show("Site library", config$site_library)
   show("System library", .Library)
   show("Cache", config$cache)
-  show("Repositories", names(config$repos))
+  show("Repositories", names(config$repos), path = FALSE)
   if (!length(config$write_cache)) message("  Cache access: read-only")
   else if (length(config$cache) > 1L) show("Writable cache", config$write_cache)
 }

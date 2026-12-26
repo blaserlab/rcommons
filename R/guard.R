@@ -32,11 +32,11 @@ rc_check_destination <- function(path, config) {
   }
 }
 
-rc_guard_start <- function(root, config) {
+rc_guard_start <- function(root, config, notify = message) {
   if (!is.null(root) && !rc_protected(root, config) && !rc_protected(getwd(), config, working_directory = TRUE))
     return(root)
   if (config$project_guard == "warn") {
-    message("WARNING: OUTSIDE PROJECT. Open an RStudio project before working.")
+    notify("WARNING: OUTSIDE PROJECT. Open an RStudio project before working.")
     rc_prompt(NULL, FALSE)
     return(NULL)
   }
@@ -48,7 +48,7 @@ rc_guard_start <- function(root, config) {
   if (dir.exists(base) && !identical(rc_project_root(base), base) &&
       (file.access(base, 4L) != 0L || length(list.files(base, all.files=TRUE, no..=TRUE))))
     stop("Base project directory contains unrelated files: ", base)
-  message("Outside a project. Starting in ", base)
+  notify("Outside a project. Starting in ", rc_startup_path(base))
   if (!dir.exists(base) && !dir.create(base, recursive=TRUE, mode="0700") && !dir.exists(base))
     stop("Cannot create base project: ", base)
   setwd(base)

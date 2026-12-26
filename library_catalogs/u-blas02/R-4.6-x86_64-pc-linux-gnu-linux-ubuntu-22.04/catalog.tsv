@@ -1,0 +1,2 @@
+"package"	"version"	"source"	"hash"	"runtime"
+"crayon"	"1.5.3"	"cran::crayon@1.5.3"	"4f95398131c1e523c313ba62e3db40d79c36a15826ded121642c9b181d3f8616"	"R-4.6-x86_64-pc-linux-gnu-linux-ubuntu-22.04"

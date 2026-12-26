@@ -497,6 +497,35 @@ test_that("startup inference distinguishes overrides, missing files, and disabli
                    "working directory")
 })
 
+test_that("the startup banner shows the loaded version, selection and reader's paths", {
+  banner <- rc_test_ns("rc_startup_banner")
+  home <- rc_test_ns("rc_normalize")("~")
+  private <- file.path(home, ".rcommons/cache")
+  shared <- paste0(home, "-shared/cache")
+  cfg <- list(cache = c(shared, private), write_cache = private,
+              site_library = file.path(home, "tools"), repos = c(CRAN = "https://example.org"))
+  active <- list(project = file.path(home, "work/study"),
+                 project_library = file.path(home, ".rcommons/user_project/study"),
+                 records = data.frame(package = c("a", "b")))
+  lines <- capture.output(banner(cfg, active), type = "message")
+  expect_identical(lines, c(
+    paste("rcommons", getNamespaceVersion("rcommons")),
+    "study: 2 packages in the active project library.",
+    "  Project: ~/work/study",
+    "  Project library: ~/.rcommons/user_project/study",
+    "  Site library: ~/tools",
+    paste0("  System library: ", rc_test_ns("rc_startup_path")(.Library)),
+    paste0("  Cache: ", shared, ", ~/.rcommons/cache"),
+    "  Repositories: CRAN",
+    "  Writable cache: ~/.rcommons/cache"
+  ))
+  active$records <- active$records[1L, , drop = FALSE]
+  expect_identical(capture.output(banner(cfg, active), type = "message")[2L],
+                   "study: 1 package in the active project library.")
+  expect_identical(rc_test_ns("rc_startup_path")(home), "~")
+  expect_identical(cfg$cache, c(shared, private))
+})
+
 test_that("real startup finds the home profile without R_PROFILE_USER", {
   rc_startup_candidate()
   config <- rc_test_config(repos = character())
@@ -521,13 +550,16 @@ test_that("real startup finds the home profile without R_PROFILE_USER", {
     user <- answer$diagnostic$selection[answer$diagnostic$selection$role == "user_profile", , drop = FALSE]
     expect_identical(user$source, "home directory")
     expect_true(is.na(answer$diagnostic$environment[["R_PROFILE_USER"]]))
+    header <- paste("rcommons", answer$version)
     if (mode == "interactive") {
-      expect_match(answer$stderr, "rcommons startup loaded", fixed = TRUE)
+      lines <- strsplit(answer$stderr, "\r?\n")[[1L]]
+      expect_identical(lines[1:2], c(header,
+        "Open or create an RStudio project to activate a project library."))
       expect_match(answer$stderr, config$library_root, fixed = TRUE)
       expect_match(answer$stderr, config$cache, fixed = TRUE)
       expect_match(answer$stderr, "System library:", fixed = TRUE)
     } else {
-      expect_false(grepl("rcommons startup loaded", answer$stderr, fixed = TRUE))
+      expect_false(grepl(header, answer$stderr, fixed = TRUE))
     }
   }
   expect_false(dir.exists(config$library_root))
@@ -554,6 +586,25 @@ test_that("a discovered home profile initializes a new RStudio project from the 
   expect_true(file.exists(file.path(project, ".rcommons")))
   expect_false(file.exists(file.path(project, ".Rprofile")))
   expect_false(any(c("fs", "filelock", "digest", "pak") %in% answer$loaded_before_probe))
+})
+
+test_that("the enforced base project leads the interactive site banner", {
+  rc_startup_candidate()
+  root <- withr::local_tempdir()
+  home <- file.path(root, "reader")
+  dir.create(home)
+  profile <- file.path(root, "Rprofile.site")
+  cfg <- commons_config(project_guard = "enforce", repos = character(), verbose = FALSE)
+  write_profile(profile, cfg, verbose = FALSE)
+  answer <- rc_run_profile(profile, home, "site", extra_env = c(HOME = home, R_USER = home),
+                           mode = "interactive")
+  expect_false(is.null(answer))
+  if (is.null(answer)) return(invisible(NULL))
+  lines <- strsplit(answer$stderr, "\r?\n")[[1L]]
+  expect_identical(lines[1:3], c(paste("rcommons", answer$version),
+    "baseproject: 0 packages in the active project library.",
+    "  Project: ~/.rcommons/baseproject"))
+  expect_true("Outside a project. Starting in ~/.rcommons/baseproject" %in% lines)
 })
 
 test_that("preexisting R_PROFILE_USER and project profiles can bypass a home profile", {
