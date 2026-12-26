@@ -172,6 +172,38 @@ startup fetches a template.
 If the snapshot is missing, a new project requesting it will stop and
 tell the user to contact the administrator.
 
+### Set a site policy for working outside projects
+
+By default, `project_guard = "off"`. Use `"warn"` to alert investigators
+when they work outside a project. Use `"enforce"` to start an interactive
+session in a fallback project when there is no valid project, and to
+return to the active project between console tasks.
+
+For example, give each investigator a fallback project and keep projects
+out of the site's installation and raw data directories. Include your
+other site settings in the same call.
+
+```r
+proposal <- rcommons::setup_site(
+  shared, path = "Rprofile.site.guarded",
+  publishers = unname(Sys.info()[["user"]]),
+  project_guard = "enforce",
+  base_project = "~/workspace/baseproject",
+  protected_paths = c("/opt/rcommons", "/data/raw")
+)
+```
+
+Use absolute paths or leave `~/` in the proposal so each user's session
+resolves it. Choose a new directory, an empty directory or an existing
+project for the fallback, outside the protected trees. The default is
+`~/.rcommons/baseproject`. With the guard enabled, creating a project in
+a protected tree or at one of its ancestors warns or fails even in scripts.
+Filesystem permissions still control who can change the files.
+
+To test enforcement, start an interactive session outside a project
+using the test profile below. Run `getwd()` and check that it points to
+the investigator's fallback project.
+
 ### Review the proposal
 
 Review the proposed code and merge it into a **copy** of your current
@@ -255,6 +287,124 @@ The default location is `file.path(R.home("etc"), "Rprofile.site")`
 unless your site sets `R_PROFILE`. If startup fails, start
 `R --vanilla` to bypass both profiles and restore the backup.
 Investigators can now follow [Using rcommons in RStudio](getting-started.html).
+
+## Upgrade R
+
+Suppose the server runs R 4.6 and you want to prepare R 4.7 before
+switching users over. Keep both installations available. They can share
+`/opt/rcommons/cache` because rcommons separates builds by R major and
+minor version, platform and operating system. Each version needs its own
+tools library and site profile. A patch update within R 4.6 normally
+uses the same cache and tools.
+
+### Make a package list in R 4.6
+
+Start `R --vanilla` in a writable directory containing the rcommons source
+archive. Query just the site cache so your personal packages do not enter the
+list. Save the full inventory for reference and make a second file with
+one row per package, even if the cache holds several versions.
+
+```r
+stopifnot(as.character(getRversion()[1, 1:2]) == "4.6")
+.libPaths(c("/opt/rcommons/tools/R-4.6", .Library), include.site = FALSE)
+site <- list(cache = "/opt/rcommons/cache")
+old <- rcommons::cache_catalog(config = site)
+stopifnot(nrow(old) > 0L)
+write.csv(old, "cache-4.6.csv", row.names = FALSE)
+
+pkgs <- sort(setdiff(old$package, "rcommons"))
+plan <- data.frame(package = pkgs, ref = pkgs, stringsAsFactors = FALSE)
+review <- old$package[!startsWith(old$source, "cran::") | is.na(old$source)]
+plan$ref[plan$package %in% review] <- ""
+write.csv(plan, "build-4.7.csv", row.names = FALSE)
+```
+
+Review `build-4.7.csv` before installing anything. Remove packages you
+no longer support. A plain name asks pak for a current repository version.
+The example leaves `ref` blank if any build has an unknown or non-CRAN source.
+Fill in each blank `ref` using the `source` column in `cache-4.6.csv` as a
+guide. For example, use a Bioconductor package name with repositories
+for the new R release, or `owner/repo@commit` for a GitHub revision.
+An `installed::` entry gives no download location. Locate the original
+source or an approved replacement. Keep rcommons in the tools library.
+
+### Build and import packages in R 4.7
+
+Quit R. From the same directory, run the new executable directly while
+the server still defaults to R 4.6. Substitute the path to your build.
+
+```bash
+umask 0027
+/usr/local/stow/R-4.7.0/bin/R --vanilla
+```
+
+Run the R code in [Install rcommons](#install-rcommons) in this session
+to populate `/opt/rcommons/tools/R-4.7`. Configure the repositories for the new R
+release and build into an empty library. The example uses CRAN. Add any
+other repositories your site requires before calling pak.
+
+```r
+stopifnot(as.character(getRversion()[1, 1:2]) == "4.7")
+plan <- read.csv("build-4.7.csv", colClasses = "character",
+                 na.strings = character())
+stopifnot(all(c("package", "ref") %in% names(plan)), nrow(plan) > 0L,
+          all(nzchar(plan$package)), !anyDuplicated(plan$package),
+          all(nzchar(trimws(plan$ref))), !"rcommons" %in% plan$package)
+options(repos = c(CRAN = "https://cloud.r-project.org"))
+build <- tempfile("library-4.7-")
+stopifnot(dir.create(build))
+pak::pkg_install(plan$ref, lib = build, dependencies = NA)
+
+# R itself may already supply some recommended packages.
+built <- rownames(installed.packages(lib.loc = build))
+bundled <- rownames(installed.packages(lib.loc = .Library,
+                                       priority = c("base", "recommended")))
+absent <- setdiff(plan$package, c(built, bundled))
+if (length(absent)) stop("Missing packages: ", paste(absent, collapse = ", "))
+stopifnot(length(built) > 0L, !"rcommons" %in% built)
+```
+
+Resolve any missing packages. In the same R 4.7 session, import the entire
+build library, including dependencies. Import checks compatibility and copies
+installed packages. It cannot convert R 4.6 builds to R 4.7.
+
+```r
+site <- list(cache = "/opt/rcommons/cache")
+imported <- rcommons::cache_import(build, config = site)
+current <- rcommons::cache_catalog(config = site)
+checks <- rcommons::cache_verify(config = site)
+stopifnot(setequal(built, imported$package),
+          all(imported$hash %in% current$hash),
+          nrow(checks) > 0L, all(checks$ok))
+```
+
+### Test and switch over
+
+Under R 4.7, set `shared <- site$cache` and
+[prepare the site profile](#prepare-the-site-profile). Preserve your
+repository, publisher, cache policy, project guard and template settings.
+Replace the old rcommons startup block in a copy of the profile.
+Test that copy as an investigator before changing the default R.
+
+```bash
+R_PROFILE=/opt/rcommons/Rprofile.site.test-4.7 \
+    /usr/local/stow/R-4.7.0/bin/R --no-init-file
+```
+
+Repeat the [investigator tests](#test-the-installation-as-an-investigator)
+using the new executable and a fresh test project. Check that
+`rcommons::startup_status()$site_library` points to the R 4.7 tools
+and run a representative analysis.
+After testing, deploy the new profile for R 4.7, change the server's
+default R and ask users to restart their sessions.
+
+By default, when a user first opens an existing project under R 4.7,
+rcommons creates a separate library for that user and runtime from the
+latest compatible cached builds. The site inventory does not preserve
+each project's version choices. To reconstruct specific versions, use
+`rcommons::rebuild()` with a snapshot containing usable source references
+and validate the results. Keep R 4.6, its profile, tools and cache
+available so users can return to their original project libraries.
 
 ## Update rcommons
 

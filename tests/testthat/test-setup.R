@@ -27,6 +27,9 @@ test_that("site setup prepares a read-only proposal and respects existing files"
   expect_match(paste(readLines(result), collapse = " "), "write_cache = FALSE")
   expect_error(setup_site(cache), "already exists")
   expect_error(setup_site(result, path = "other"), "directory")
+  expect_error(setup_site(cache, project_guard = "invalid"), "arg")
+  expect_error(setup_site(cache, base_project = "relative"), "absolute")
+  expect_error(setup_site(cache, protected_paths = "relative"), "absolute")
 })
 
 test_that("site profiles choose the cache for the login at startup", {
@@ -48,10 +51,21 @@ test_that("site profiles choose the cache for the login at startup", {
     getOption("rcommons.config")
   }
   reader <- read_config(publishers = paste0(login, "-other"))
+  expect_identical(reader$project_guard, "off")
+  expect_identical(reader$base_project, "~/.rcommons/baseproject")
+  expect_identical(reader$protected_paths, character())
   expect_identical(reader$write_cache, character())
   expect_identical(reader$library_root, file.path(home, ".rcommons", "user_project"))
   expect_identical(reader$cache, normalizePath(shared))
   expect_false(dir.exists(file.path(home, ".rcommons", "cache")))
+  protected <- c(file.path(home, "raw data"), "~/archive")
+  guarded <- read_config(project_guard = "warn", base_project = "~/workspace/base",
+                         protected_paths = protected)
+  expect_identical(guarded$project_guard, "warn")
+  expect_identical(guarded$base_project, "~/workspace/base")
+  expect_identical(guarded$protected_paths, protected)
+  expect_identical(guarded$write_cache, character())
+  expect_true(rc_test_ns("rc_protected")(file.path(home, "archive", "new"), guarded))
   hybrid <- read_config(cache_policy = "hybrid")
   private <- normalizePath(file.path(home, ".rcommons", "cache"), mustWork = TRUE)
   expect_identical(hybrid$cache, c(reader$cache, private))

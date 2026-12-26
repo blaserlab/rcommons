@@ -13,7 +13,10 @@ setup_site(cache, path = "Rprofile.site.proposed", repos = NULL,
            overwrite = FALSE, verbose = TRUE,
            cache_policy = c("readonly", "hybrid", "shared"),
            publishers = character(), template = NULL,
-           template_root = dirname(cache))
+           template_root = dirname(cache),
+           project_guard = c("off", "warn", "enforce"),
+           base_project = "~/.rcommons/baseproject",
+           protected_paths = character())
 }
 \arguments{
 \item{overwrite}{Allow a managed block to be added to or updated in an
@@ -37,6 +40,16 @@ published default. NULL omits the fallback.}
 \item{template_root}{Existing protected Unix directory containing the
 shared \file{templates/} directory. Defaults to the parent of the normalized
 package cache. An explicit root also applies to defaults published later.}
+\item{project_guard}{Site project policy. The default \code{"off"} preserves
+normal startup. \code{"warn"} reports work outside a project.
+\code{"enforce"} starts interactive sessions outside a valid project in
+\code{base_project} and returns users to the active project between tasks.}
+\item{base_project}{Fallback project for \code{"enforce"}. Use an absolute
+path or a path starting with \file{~/} for a separate project per user.}
+\item{protected_paths}{Additional directory trees to protect from project
+creation. Supply absolute or \file{~/} paths. With the guard enabled,
+project creation in these trees or at their ancestors warns or fails
+according to the policy, including in scripts.}
 \item{path}{Destination for the site profile. By default a proposal in
 the working directory.}
 }
@@ -48,6 +61,10 @@ and deployed by an administrator. By default, the site cache is
 read-only. Both site and group profiles resolve the login and private paths
 at startup. Use a read-only or hybrid default to designate specific publishers.
 A shared default requires write access for every user.
+
+Site profiles preserve \file{~/} in the guard settings until each user's
+session resolves the paths. Keep the fallback outside protected trees.
+See \link{rcommons_config} for built-in protections and limitations.
 
 To select a default without regenerating the profile, use
 \code{template_update(template, site = root, default = TRUE)}

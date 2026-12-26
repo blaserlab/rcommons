@@ -20,7 +20,10 @@ setup_site <- function(cache, path = "Rprofile.site.proposed", repos = NULL,
                        overwrite = FALSE, verbose = TRUE,
                        cache_policy = c("readonly", "hybrid", "shared"),
                        publishers = character(), template = NULL,
-                       template_root = dirname(cache)) {
+                       template_root = dirname(cache),
+                       project_guard = c("off", "warn", "enforce"),
+                       base_project = "~/.rcommons/baseproject",
+                       protected_paths = character()) {
   cache_policy <- match.arg(cache_policy)
   rc_policy(cache_policy, publishers)
   verbose <- rc_scalar_flag(verbose, "verbose")
@@ -36,7 +39,9 @@ setup_site <- function(cache, path = "Rprofile.site.proposed", repos = NULL,
       stop("Keep the site template directory separate from the package cache.")
   }
   cfg <- commons_config(site_library = rc_tools_library(), cache = cache,
-                        write_cache = FALSE, repos = repos, verbose = FALSE)
+                        write_cache = FALSE, repos = repos, verbose = FALSE,
+                        project_guard = match.arg(project_guard),
+                        base_project = base_project, protected_paths = protected_paths)
   path <- rc_normalize(rc_scalar_text(path, "path"))
   overwrite <- rc_scalar_flag(overwrite, "overwrite")
   policy <- c(
