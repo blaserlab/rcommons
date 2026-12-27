@@ -42,6 +42,11 @@ cache_verify(config = NULL, verbose = TRUE,
   hashes as well as validating artifact metadata.}
 }
 \details{
+Cache queries and maintenance run in a separate R process using the installed
+rcommons build. Configuration, group scope and the default import library
+come from the caller. Inspecting the cache before \code{install()} leaves
+the session free to load management dependencies from the new generation.
+
 Import preserves the source library. It validates installed metadata and
 runtime compatibility, fingerprints installed contents, and publishes complete
 artifacts under an operating-system writer lock. Identical existing artifacts

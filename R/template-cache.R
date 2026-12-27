@@ -72,7 +72,9 @@ rc_publish_template_default <- function(root, scope, spec) {
   if (!Sys.chmod(tmp, "0640", use_umask = FALSE) ||
       !file.rename(tmp, file.path(store, paste0("DEFAULT-", scope))))
     stop("Cannot publish the template default in ", store)
+}
 
+rc_select_template_default <- function(root, scope, spec) {
   # A standalone administrator can use the snapshot without joining a group.
   group <- getOption("rcommons.group")
   if (scope == "group" && (is.null(group) || identical(group, root))) {
@@ -199,6 +201,14 @@ template_update <- function(template = getOption("rcommons.template"),
       stop("Template cache must be writable by its owner and protected: ",d)
     if (shared && !Sys.chmod(d,"2750",use_umask=FALSE)) stop("Cannot set shared access on ",d)
   }
+  scope <- if (length(group)) "group" else "site"
+  result <- rc_manage("rc_template_update", dest = dest, root = root, scope = scope,
+                      s = s, shared = shared, default = default, verbose = verbose)
+  if (default) rc_select_template_default(root, scope, s$spec)
+  invisible(result)
+}
+
+rc_template_update <- function(dest, root, scope, s, shared, default, verbose) {
   rc_with_lock(file.path(dest,".update.lock"), {
     stage <- tempfile(".stage-",tmpdir=dest)
     if (!dir.create(stage)) stop("Cannot stage templates.")
@@ -219,7 +229,7 @@ template_update <- function(template = getOption("rcommons.template"),
     if (!Sys.chmod(tmp,if(shared) "0640" else "0600",use_umask=FALSE) ||
         !file.rename(tmp,file.path(dest,"CURRENT"))) stop("Cannot activate template.")
     if (default)
-      rc_publish_template_default(root, if (length(group)) "group" else "site", s$spec)
+      rc_publish_template_default(root, scope, s$spec)
     if (verbose) message("Template ",s$spec," at ",id)
     invisible(list(template=s$spec,commit=id,path=target))
   },timeout=120000)

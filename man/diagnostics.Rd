@@ -25,6 +25,12 @@ doctor(project = getwd(), config = NULL,
   \item{config}{\code{NULL} for the session settings or a named list. See \link{rcommons_config}.}
 }
 \details{
+\code{catalog()} and \code{status()} read session and project information
+directly. \code{doctor()} and \code{snapshot()} check the caller's loaded
+namespaces and active generation, then use a separate R process for filesystem
+checks and hashing. Packages already loaded from another library can still
+require a restart after a generation change.
+
 Catalogs describe the latest committed generation for this user and runtime.
 An older running session may still have a previous generation active. These
 functions do not update packages or repair state automatically.

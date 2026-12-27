@@ -52,7 +52,7 @@ test_that("shared writes preserve the generation and journal permissions", {
   withr::local_options(list(rcommons.timing=TRUE))
   lib <- tempfile()
   rc_test_package("rcMulti",library=lib)
-  expect_message(x <- cache_import(lib,config=cfg), "Lock wait")
+  expect_message(x <- cache_import(lib,config=cfg,verbose=FALSE), "Lock wait")
   current <- file.path(ns,".rcommons","CURRENT")
   expect_equal(as.integer(file.mode(current)), strtoi("640",8))
   expect_equal(as.integer(file.mode(dirname(dirname(x$path)))), strtoi("2770",8))

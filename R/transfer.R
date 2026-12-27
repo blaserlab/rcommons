@@ -2,9 +2,15 @@
 cache_transfer <- function(from, to, packages = NULL, dry_run = FALSE,
                            config = NULL, verbose = TRUE,
                            verify = FALSE) {
+  rc_manage("rc_cache_transfer", from = from, to = to, packages = packages,
+            dry_run = dry_run, config = rc_config(config), verbose = verbose,
+            verify = verify)
+}
+
+rc_cache_transfer <- function(from, to, packages, dry_run, config, verbose, verify) {
   rc_scalar_flag(verify, "verify")
   rc_management()
-  cfg <- rc_config(config)
+  cfg <- config
   rc_scalar_flag(dry_run, "dry_run")
   rc_scalar_flag(verbose, "verbose")
   from <- rc_normalize(rc_scalar_text(from, "from"), mustWork = TRUE)
@@ -75,11 +81,16 @@ rc_transfer_rows <- function(rows, dst, dry_run, verbose, verify) {
 promote <- function(packages = NULL, dry_run = FALSE, config = NULL,
                     verbose = TRUE,
                     verify = FALSE) {
+  rc_manage("rc_promote", packages = packages, dry_run = dry_run,
+            config = rc_config(config), verbose = verbose, verify = verify)
+}
+
+rc_promote <- function(packages, dry_run, config, verbose, verify) {
   rc_management()
   rc_scalar_flag(dry_run, "dry_run")
   rc_scalar_flag(verbose, "verbose")
   rc_scalar_flag(verify, "verify")
-  cfg <- rc_config(config)
+  cfg <- config
   dst <- src <- cfg
   dst$cache <- dst$write_cache <- rc_scopes(cfg, "shared")
   src$cache <- rc_scopes(cfg, "personal")

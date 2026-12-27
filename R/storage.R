@@ -445,7 +445,8 @@ rc_assert_record <- function(record, verify = FALSE) {
 cache_catalog <- function(config = NULL, verify = FALSE,
   verbose = TRUE,
   scope = c("effective", "shared", "personal", "all")) {
-  rc_display(rc_cache_catalog(config, verify, verbose, match.arg(scope)))
+  rc_display(rc_manage("rc_cache_catalog", config = rc_config(config),
+                       verify = verify, verbose = verbose, scope = match.arg(scope)))
 }
 
 rc_cache_catalog <- function(config = NULL, verify = FALSE,
@@ -498,9 +499,14 @@ rc_record_dependencies <- function(record) {
 #' @export
 cache_dependencies <- function(config = NULL,
   verbose = TRUE) {
+  rc_display(rc_manage("rc_cache_dependencies", config = rc_config(config),
+                       verbose = verbose))
+}
+
+rc_cache_dependencies <- function(config, verbose) {
   verbose <- rc_scalar_flag(verbose, "verbose")
   rc_management()
-  rc_display(rc_index_view(rc_config(config), verbose)$deps)
+  rc_index_view(config, verbose)$deps
 }
 
 #' Verify cache artifacts without modifying them
@@ -512,7 +518,8 @@ cache_dependencies <- function(config = NULL,
 #' @export
 cache_verify <- function(config = NULL, verbose = TRUE,
                          packages = NULL) {
-  rc_audit(config, verbose, packages, TRUE)
+  rc_manage("rc_audit", config = rc_config(config), verbose = verbose,
+            packages = packages, full = TRUE)
 }
 
 rc_audit <- function(config, verbose, packages = NULL, full = FALSE) {
@@ -694,8 +701,13 @@ rc_audit <- function(config, verbose, packages = NULL, full = FALSE) {
 cache_import <- function(library = .libPaths()[1L], packages = NULL,
                            config = NULL, source = NULL,
   verbose = TRUE) {
+  # Force the default library before the worker resets its paths.
+  rc_manage("rc_cache_import", library = library, packages = packages,
+            config = rc_config(config), source = source, verbose = verbose)
+}
+
+rc_cache_import <- function(library, packages, config, source, verbose) {
   rc_management()
-  config <- rc_config(config)
   library <- rc_normalize(library, mustWork = TRUE)
   if (length(library) != 1L || !dir.exists(library))
     stop("library must identify one installed-package directory.", call. = FALSE)

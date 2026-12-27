@@ -35,8 +35,7 @@ rc_template <- function(project, template, kind, args, verbose) {
   } else render()
   if (!dir.exists(path) || isTRUE(nzchar(Sys.readlink(path),keepNA=TRUE)))
     stop("The template must leave a real project directory.")
-  rc_management()
-  entries <- .rc_storage_tree(path)
+  entries <- rc_manage("rc_template_entries", path = path)
   reserved <- intersect(entries$relative,c(".git",".rcommons",".Rprofile",".Renviron","library_catalogs"))
   if (length(reserved)) stop("Template wrote reserved paths: ",paste(reserved,collapse=", "))
   if (length(rc_rstudio_projects(path))>1L) stop("Provide at most one RStudio project file.")
@@ -54,4 +53,9 @@ rc_template <- function(project, template, kind, args, verbose) {
   if (!available() || !file.rename(path,target)) stop("Cannot place template at ",target)
   if (verbose) message("Created ",sum(entries$type=="file")," template files in ",target)
   invisible(target)
+}
+
+rc_template_entries <- function(path) {
+  rc_management()
+  .rc_storage_tree(path)
 }

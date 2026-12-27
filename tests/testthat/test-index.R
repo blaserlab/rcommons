@@ -14,6 +14,8 @@ test_that("indexed readers work without artifact enumeration and fall back safel
   expect_warning(d <- cache_dependencies(cfg), "cache_reindex")
   expect_equal(d$package, "stats")
   cache_reindex(config = cfg)
+  # Run the indexed readers in this process so these bindings apply.
+  withr::local_options(list(rcommons.worker = TRUE))
   local_mocked_bindings(.rc_storage_artifacts = function(...) stop("scan"),
     .rc_storage_read_record = function(...) stop("read artifact"), .package = "rcommons")
   expect_equal(cache_catalog(cfg), x)

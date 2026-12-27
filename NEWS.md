@@ -1,3 +1,12 @@
+# rcommons 0.1.0.9025
+
+* Run cache queries and maintenance, project diagnostics and snapshots in
+  isolated R processes. Inspecting the cache before a cache install no longer
+  loads digest, filelock or fs into the project session.
+* Keep generation and namespace checks tied to the calling session. A real
+  conflict between loaded packages and a new generation still requires a restart.
+* Isolate template locking and validation and Git workflow hashing as well.
+
 # rcommons 0.1.0.9021
 
 * Use `update_rcommons()` to update the tools library from GitHub or a local checkout.

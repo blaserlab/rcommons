@@ -47,6 +47,14 @@ snapshot <- function(project = getwd(), file = NULL, config = NULL,
   extra <- rc_untracked(paths$library, manifest$records)
   if (length(extra)) stop("Untracked entries in the project library: ", paste(extra, collapse = ", "),
                            ". Import or remove them explicitly before snapshotting.", call. = FALSE)
+  conflicts <- rc_loaded_conflicts(manifest$records)
+  if (length(conflicts))
+    stop("Loaded and on-disk package builds disagree: ", paste(conflicts, collapse = ", "), call. = FALSE)
+  invisible(rc_manage("rc_snapshot", paths = paths, manifest = manifest, file = file,
+                      config = config, verbose = verbose, verify = verify))
+}
+
+rc_snapshot <- function(paths, manifest, file, config, verbose, verify) {
   rc_management()
   progress <- rc_progress("Checking project",manifest$records$package,verbose)
   for (i in seq_len(nrow(manifest$records))) {
@@ -58,9 +66,6 @@ snapshot <- function(project = getwd(), file = NULL, config = NULL,
            ". Inspect doctor() before recording it.", call. = FALSE)
   }
   progress()
-  conflicts <- rc_loaded_conflicts(manifest$records)
-  if (length(conflicts))
-    stop("Loaded and on-disk package builds disagree: ", paste(conflicts, collapse = ", "), call. = FALSE)
   manifest$snapshot_at <- rc_now()
   if (!is.null(file)) {
     rc_one_string(file, "file")
@@ -131,6 +136,20 @@ doctor <- function(project = getwd(), config = NULL,
   rc_scalar_flag(verify, "verify")
   verbose <- rc_scalar_flag(verbose, "verbose")
   config <- rc_config(config)
+  # Pin one selection for both the session checks and the worker's disk audit.
+  root <- rc_project_root(project)
+  paths <- if (length(root)) rc_project_paths(root, config)
+  manifest <- if (length(root)) rc_manifest(root, config, paths)
+  active <- getOption("rcommons.active")
+  stale <- !is.null(active) && identical(active$project, root) &&
+    !identical(active$generation, paths$generation)
+  conflicts <- if (!is.null(manifest)) rc_loaded_conflicts(manifest$records)
+  rc_manage("rc_doctor", config = config, verbose = verbose, verify = verify,
+            root = root, paths = paths, manifest = manifest,
+            stale = stale, conflicts = conflicts)
+}
+
+rc_doctor <- function(config, verbose, verify, root, paths, manifest, stale, conflicts) {
   checks <- data.frame(check = character(), package = character(), ok = logical(),
                        message = character(), stringsAsFactors = FALSE)
   add <- function(check, package = "", ok = TRUE, message = "") {
@@ -140,13 +159,10 @@ doctor <- function(project = getwd(), config = NULL,
   cache <- rc_audit(config, verbose, full = verify)
   if (nrow(cache)) for (i in seq_len(nrow(cache)))
     add("cache-artifact", cache$package[i], cache$ok[i], cache$message[i])
-  root <- rc_project_root(project)
-  if (is.null(root) || !length(root)) {
+  if (!length(root)) {
     add("project", ok = FALSE, message = "No project marker found.")
     return(checks)
   }
-  paths <- rc_project_paths(root, config)
-  manifest <- rc_manifest(root, config, paths)
   if (is.null(manifest)) {
     add("project", ok = FALSE, message = "No library exists for this user/runtime.")
     return(checks)
@@ -156,9 +172,7 @@ doctor <- function(project = getwd(), config = NULL,
   extra <- rc_untracked(paths$library, manifest$records)
   if (length(extra)) add("untracked-library-entries", ok = FALSE,
                          message = paste(extra, collapse = ", "))
-  active <- getOption("rcommons.active")
-  if (!is.null(active) && identical(active$project, root) &&
-      !identical(active$generation, paths$generation))
+  if (stale)
     add("active-generation", ok = FALSE, message = "This session still uses an older committed library generation.")
   progress <- rc_progress("Checking project",manifest$records$package,verbose)
   for (i in seq_len(nrow(manifest$records))) {
@@ -171,7 +185,6 @@ doctor <- function(project = getwd(), config = NULL,
   progress()
   deps <- tryCatch({rc_validate_set(manifest$records); ""}, error = conditionMessage)
   add("dependencies", ok = !nzchar(deps), message = if (nzchar(deps)) deps else "Requirements satisfied.")
-  conflicts <- rc_loaded_conflicts(manifest$records)
   add("loaded-namespaces", ok = !length(conflicts), message = paste(conflicts, collapse = "; "))
   if (file.exists(file.path(root, ".Rprofile")))
     add("startup-profile", ok = FALSE, message = "A project .Rprofile exists; R may read it instead of the user's profile. rcommons never creates this file.")

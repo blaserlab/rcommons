@@ -2,8 +2,19 @@ test_that("direct cache operations show item counts and can run quietly", {
   cfg <- rc_test_config()
   lib <- tempfile()
   rc_test_package("rcProgress", library=lib)
-  expect_message(cache_import(lib, config=cfg, verbose=TRUE), "0/1.*rcProgress")
-  expect_message(cache_verify(cfg,verbose=TRUE), "1/1")
+  # Live worker progress goes directly to stderr, outside expect_message().
+  skip_if_not_installed("callr")
+  log <- tempfile()
+  callr::r(function(lib, cfg, bootstrap) {
+    loadNamespace("rcommons", lib.loc = bootstrap)
+    rcommons::cache_import(lib, config = cfg, verbose = TRUE)
+    rcommons::cache_verify(cfg, verbose = TRUE)
+    NULL
+  }, args = list(lib, cfg, dirname(getNamespaceInfo(asNamespace("rcommons"), "path"))),
+     libpath = .libPaths(), stderr = log)
+  output <- paste(readLines(log, warn = FALSE), collapse = "\n")
+  expect_match(output, "0/1.*rcProgress")
+  expect_match(output, "Verifying cache.*1/1")
   expect_silent(cache_import(lib, config=cfg, verbose=FALSE))
   expect_silent(cache_verify(cfg,verbose=FALSE))
   expect_error(cache_import(lib, config=cfg, verbose=NA),"verbose")

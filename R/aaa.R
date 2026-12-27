@@ -45,7 +45,15 @@ rc_bootstrap_match <- function(name, first, second) {
   !anyNA(a) && identical(a,b)
 }
 
-rc_subprocess <- function(fun, args, config = NULL, stream = FALSE) {
+# Resolve session defaults before this boundary. Management calls do not
+# rescan or reactivate projects. Reuse an existing install or migration worker.
+rc_manage <- function(fun, ...) {
+  args <- list(...)
+  if (rc_worker()) return(do.call(get(fun, asNamespace("rcommons")), args))
+  rc_subprocess(fun, args, stream = isTRUE(args$verbose), management = TRUE)
+}
+
+rc_subprocess <- function(fun, args, config = NULL, stream = FALSE, management = FALSE) {
   if (is.null(config)) config <- args$config
   root <- tempfile("rcommons-child-")
   dir.create(root)
@@ -63,7 +71,8 @@ rc_subprocess <- function(fun, args, config = NULL, stream = FALSE) {
     stop("The bootstrap library no longer contains the loaded rcommons build. Restart R with a stable bootstrap library.", call. = FALSE)
   package_library <- candidates[which(matches)[1L]]
   payload <- list(fun = fun, args = args, libs = unique(c(config$site_library, package_library, .rc_state$bootstrap)),
-                  package_library = package_library,
+                  package_library = package_library, management = management,
+                  group = if (management) getOption("rcommons.group"),
                   http_options = options()[startsWith(names(options()), "async_http_") |
                     names(options()) %in% c("rcommons.timing", "pkg.package_cache_dir", "pkg.cache_dir",
                                            "pkg.metadata_cache_dir")],
@@ -91,7 +100,15 @@ rc_subprocess <- function(fun, args, config = NULL, stream = FALSE) {
     "options(rcommons.worker=TRUE, rcommons.worker.verbose=isTRUE(input$args$verbose), rcommons.test.fault=input$test_fault)",
     "if (length(input$http_options)) options(input$http_options)",
     "warnings <- list()",
-    "result <- tryCatch(withCallingHandlers(list(ok=TRUE,value=do.call(get(input$fun,asNamespace('rcommons')),input$args)), warning=function(w) if (inherits(w,'rcommons_catalog_warning')) { warnings[[length(warnings)+1L]] <<- w; invokeRestart('muffleWarning') }), error=function(e) list(ok=FALSE,error=conditionMessage(e)))",
+    "if (input$management) options(rcommons.group = input$group)",
+    "result <- tryCatch(withCallingHandlers(",
+    "  list(ok=TRUE, value=do.call(get(input$fun, asNamespace('rcommons')), input$args)),",
+    "  warning=function(w) {",
+    "    if (inherits(w, 'rcommons_catalog_warning') || input$management) {",
+    "      warnings[[length(warnings)+1L]] <<- w",
+    "      invokeRestart('muffleWarning')",
+    "    }",
+    "  }), error=function(e) list(ok=FALSE, error=conditionMessage(e)))",
     "result$warnings <- warnings",
     "saveRDS(result,args[3L])",
     "if (!isTRUE(result$ok)) quit(status=1L)"

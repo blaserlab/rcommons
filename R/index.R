@@ -114,8 +114,13 @@ rc_index_write <- function(cfg, data) {
 
 cache_reindex <- function(cache = NULL, config = NULL,
                           verbose = TRUE) {
+  invisible(rc_manage("rc_cache_reindex", cache = cache,
+                      config = rc_config(config), verbose = verbose))
+}
+
+rc_cache_reindex <- function(cache, config, verbose) {
   rc_management()
-  cfg <- rc_config(config)
+  cfg <- config
   rc_scalar_flag(verbose, "verbose")
   if (is.null(cache)) cache <- cfg$write_cache
   cfg$cache <- rc_normalize(rc_scalar_text(cache, "cache"), mustWork = TRUE)

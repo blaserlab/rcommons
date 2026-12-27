@@ -189,18 +189,23 @@ rc_drop_alias <- function(dir, name) {
 cache_consolidate <- function(cache, dry_run = TRUE, config = NULL,
                               relink_only = FALSE, verbose = TRUE) {
   if (.Platform$OS.type != "unix") stop("Consolidation requires Unix.")
-  rc_management()
-  cfg <- rc_config(config)
   rc_scalar_flag(dry_run,"dry_run")
   rc_scalar_flag(relink_only,"relink_only")
   rc_scalar_flag(verbose,"verbose")
+  if (!dry_run && !is.null(getOption("rcommons.active")))
+    stop("Close project sessions and run from Rscript --vanilla.")
+  rc_manage("rc_cache_consolidate", cache = cache, dry_run = dry_run,
+            config = rc_config(config), relink_only = relink_only, verbose = verbose)
+}
+
+rc_cache_consolidate <- function(cache, dry_run, config, relink_only, verbose) {
+  rc_management()
+  cfg <- config
   cfg$cache <- rc_normalize(rc_scalar_text(cache,"cache"),mustWork=TRUE)
   ns <- file.path(cfg$cache,cfg$runtime)
   if (.rc_storage_entry_type(ns) != "directory") stop("Missing runtime: ", ns)
   if (!dry_run && !relink_only && rc_multiwriter(ns))
     stop("Consolidate only a single-owner cache during a maintenance window.")
-  if (!dry_run && !is.null(getOption("rcommons.active")))
-    stop("Close project sessions and run from Rscript --vanilla.")
   run <- function() {
     plan <- rc_consolidation_plan(cfg,relink_only)
     changes <- rc_retarget_plan(cfg,plan)

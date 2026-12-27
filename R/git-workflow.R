@@ -49,6 +49,10 @@ rc_git_targets <- function(p, remotes) {
 }
 
 rc_git_signature <- function(trunk, remotes, urls) {
+  rc_manage("rc_git_hash", trunk = trunk, remotes = remotes, urls = urls)
+}
+
+rc_git_hash <- function(trunk, remotes, urls) {
   digest::digest(paste(c(trunk, remotes, urls), collapse = "\n"), algo = "sha256", serialize = FALSE)
 }
 
@@ -454,7 +458,7 @@ git_checkpoint <- function(tag, message = tag, project = getwd(), config = NULL,
   head <- rc_git_ref(p, plan$ref)
   if (!all(rc_git_inspect(plan)$commit == head)) stop("Synchronize all trunks first.")
   paths <- rc_project_paths(p, rc_config(config))
-  check <- rc_project_catalog_check(paths)
+  check <- rc_manage("rc_project_catalog_check", paths = paths)
   if (!check$ok) stop(check$message)
   rc_git(p, "ls-files", "--error-unmatch", "--", paths$project_catalog, paths$project_dependencies)
   id <- rc_git_ref(p, ref)
