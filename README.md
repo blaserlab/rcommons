@@ -157,6 +157,30 @@ brewer.pal(3, "Dark2")
 #> [1] "#1B9E77" "#D95F02" "#7570B3"
 ```
 
+### What if I used another installer?
+
+If `install.packages()`, devtools or pak wrote directly into your active
+project library, R may already be able to load the package. rcommons checks
+for these changes at activation and before changing project generations.
+It leaves the files in place and asks you to review them.
+
+```r
+rcommons::adopt(dry_run = TRUE)
+```
+
+Check the package names, versions and destination caches. If a destination
+is shared, other users may have access to the published build. When you
+trust all the listed installations and their dependencies, run
+
+```r
+rcommons::adopt()
+```
+
+This registers additions and replacements together, preserves unrelated
+packages and refreshes the project catalog. A read-only cache can supply
+identical builds. For an interrupted `rcommons::install()`, use
+`rcommons::cache_resume()` instead.
+
 ### Can Sam use a package I installed?
 
 That depends on where you installed it. In a group installation, run
@@ -204,6 +228,7 @@ in the cache.
 |:--|:--|
 | Inspect your current package selection | `rcommons::catalog()` |
 | Finish an interrupted install after pak succeeded | `rcommons::cache_resume()` |
+| Review and register packages installed directly in the project library | `rcommons::adopt(dry_run = TRUE)` then `rcommons::adopt()` |
 | Find available builds and their hashes | `rcommons::cache_catalog()` |
 | Restore Sam's selection from an earlier commit | `rcommons::restore("sam", ref = "HEAD~5")` |
 | Return to your previous library | `rcommons::rollback()` |

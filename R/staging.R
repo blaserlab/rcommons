@@ -9,11 +9,7 @@ rc_probe_staged <- function(stage, packages, context) {
   }, error = function(e) FALSE), logical(1))
 }
 
-rc_stage_identity <- function(stage, name, metadata, expected_versions) {
-  path <- file.path(stage, name)
-  if (.rc_storage_entry_type(path) != "directory" ||
-      dir.exists(file.path(stage, paste0("00LOCK-", name))))
-    stop("incomplete staging directory", call. = FALSE)
+rc_installed_identity <- function(path, name) {
   desc <- rc_read_description(path)
   index <- file.path(path, "Meta", "package.rds")
   if (!file.exists(index)) stop("missing installed metadata", call. = FALSE)
@@ -24,6 +20,16 @@ rc_stage_identity <- function(stage, name, metadata, expected_versions) {
       !identical(meta$DESCRIPTION[["Version"]], version) ||
       is.null(meta$Built$R) || !file.exists(file.path(path, "NAMESPACE")))
     stop("incomplete or inconsistent installed metadata", call. = FALSE)
+  desc
+}
+
+rc_stage_identity <- function(stage, name, metadata, expected_versions) {
+  path <- file.path(stage, name)
+  if (.rc_storage_entry_type(path) != "directory" ||
+      dir.exists(file.path(stage, paste0("00LOCK-", name))))
+    stop("incomplete staging directory", call. = FALSE)
+  desc <- rc_installed_identity(path, name)
+  version <- desc[["Version"]]
   row <- match(name, metadata$package)
   if (is.na(row)) stop("not in pak plan", call. = FALSE)
   planned <- metadata$version[row]

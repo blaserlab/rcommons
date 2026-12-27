@@ -1,3 +1,11 @@
+# rcommons 0.1.0.9032
+
+* Activation reports packages installed outside rcommons. Managed updates
+  stop before switching generations when external installs need attention.
+* Preview additions and replacements with `adopt(dry_run = TRUE)`. Use
+  `adopt()` to validate the complete selection, reuse identical cached builds
+  and publish new builds under the configured cache policy.
+
 # rcommons 0.1.0.9031
 
 * On Unix, repeated installs can reuse GitHub dependencies whose installed

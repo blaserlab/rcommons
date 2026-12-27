@@ -337,6 +337,37 @@ native repositories. This detection is offline, and explicit repository vectors
 are kept unchanged. pak >= 0.11.2 is required for this installation path. See
 [Posit's binary compatibility documentation](https://packagemanager.posit.co/__docs__/admin/serving-binaries.html).
 
+### External installations in a project library
+
+An installer using the first entry of `.libPaths()` can add a directory
+or replace a link in a committed project library. Activation reports those
+changes even with a quiet site profile. The check runs at activation and
+before managed generation changes. It does not intercept R functions or
+poll the library after every console command. Detection never publishes
+anything. Copy-mode activation compares DESCRIPTION files. Adoption and
+the final generation check compare full content hashes for managed copies.
+
+1. Finish other installations and review `rcommons::adopt(dry_run = TRUE)`.
+   The preview covers the current user's project and runtime. It includes
+   every external package, including dependencies. Review replacements
+   carefully, particularly when the destination is the group cache.
+2. Run `rcommons::adopt()` to adopt the current set. This checks installed
+   metadata, runtime compatibility and the combined dependency graph before
+   publishing new builds. Identical cached builds keep their original
+   provenance. With read-only access every build must already be cached.
+3. Check `rcommons::catalog()` and restart R if a loaded namespace prevents
+   activation. A successful switch preserves the previous generation.
+
+Foreign links, incomplete installs and lock directories require inspection.
+The physical `_cache` working directory is skipped. Use `doctor()` to
+investigate a damaged library. If an external install occurred during a
+pending managed install, review both before choosing which work to retain.
+To retain the external installation, explicitly abandon the pending install
+with `cache_resume(discard = TRUE)` before adopting. This discards unpublished
+pending files. A failed commit may leave validated cache artifacts available
+for retry. Other installers do not honor rcommons locks, so keep them idle
+throughout adoption.
+
 ### Source downloads and installed caches
 
 For `install()`, pak writes into `generations/.pending/next/library` under the

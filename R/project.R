@@ -123,7 +123,7 @@ rc_write_tsv <- function(x, path) {
 
 rc_commit <- function(records, project, config, reason = "update", expected = NULL,
                       allow_loaded = FALSE, verbose = getOption("rcommons.worker.verbose", FALSE),
-                      requirements = NULL, pending = NULL) {
+                      requirements = NULL, pending = NULL, adopting = NULL) {
   records <- rc_project_records(records)
   if ("rcommons" %in% requirements$parent)
     requirements <- requirements[requirements$parent != "rcommons", , drop = FALSE]
@@ -204,6 +204,7 @@ rc_commit <- function(records, project, config, reason = "update", expected = NU
     rc_fault("project_metadata")
     writeLines("rcommons-project-generation-1", file.path(stage, "COMPLETE"))
     rc_fault("project_before_commit")
+    rc_external_guard(current, config, adopting, full = TRUE)
     if (!file.rename(stage, target)) stop("Unable to commit the new project generation; the previous library is unchanged.", call. = FALSE)
     if (!is.null(pending)) rc_pending_cleanup(pending$root)
     # A fresh clone may already contain this user's recorded environment.
@@ -365,12 +366,16 @@ rc_activate <- function(project = getwd(), config = NULL,
     stop("This user has no initialized library for the project. Call rcommons::init().", call. = FALSE)
   if (!identical(manifest$runtime, config$runtime))
     stop("The project library belongs to a different R/platform runtime.", call. = FALSE)
+  # Site profiles activate quietly. External changes still need a visible
+  # notice, and a bootstrap repair must never strand them in an old generation.
+  notice <- rc_external_notice(rc_external_scan(paths, manifest))
+  if (nzchar(notice)) message(notice)
   # Repair a tracked or manually installed copy before checking conflicts.
   # Rebuild from the other exact cache records in a clean worker, preserving
   # previous generations and refusing a concurrent generation change.
   entry <- file.path(paths$library, "rcommons")
-  if ("rcommons" %in% manifest$records$package || file.exists(entry) ||
-      isTRUE(nzchar(Sys.readlink(entry), keepNA = TRUE))) {
+  if (!nzchar(notice) && ("rcommons" %in% manifest$records$package || file.exists(entry) ||
+      isTRUE(nzchar(Sys.readlink(entry), keepNA = TRUE)))) {
     if (verbose) message("Removing the project copy of rcommons from the active selection.")
     rc_subprocess("rc_commit", list(records = rc_project_records(manifest$records),
       project = project, config = config, reason = "remove-project-rcommons",

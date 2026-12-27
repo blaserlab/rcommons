@@ -46,6 +46,7 @@ rc_pending_install <- function(project, config, verbose, request = NULL, refs = 
     if (!is.null(request) && kind != "missing")
       stop("An installation is pending. Run cache_resume() or cache_resume(discard = TRUE).",
            call. = FALSE)
+    rc_external_guard(paths, config, full = TRUE)
     rc_pending_run(root, project, config, verbose, request, refs, reuse)
   }, timeout = config$lock_timeout)
 }

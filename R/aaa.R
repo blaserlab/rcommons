@@ -148,9 +148,25 @@ rc_worker <- function() isTRUE(getOption("rcommons.worker"))
 
 rc_mutation <- function(fun, args, project, config, activate_after = FALSE) {
   active <- getOption("rcommons.active")
+  # Stop before a lengthy pak run or an import. rc_commit also checks the
+  # library under the writer lock in case an external installer ran meanwhile.
+  if (fun %in% c("install", "restore", "rebuild", "remove", "rollback",
+                 "migrate_library", "cache_resume")) {
+    paths <- rc_project_paths(project, config)
+    if (identical(active$project, project) && !identical(active$generation, paths$generation) &&
+        file.exists(file.path(active$generation, "manifest.rds"))) {
+      previous <- list(library = active$project_library)
+      changes <- rc_external_scan(previous, readRDS(file.path(active$generation, "manifest.rds")))
+      if (length(changes$packages) || length(changes$unsafe))
+        stop("External changes in an older session library. Review and preserve them before restarting: ",
+             active$project_library, call. = FALSE)
+    }
+    rc_external_guard(paths, config)
+  }
   verbose <- isTRUE(args$verbose)
   started <- proc.time()[["elapsed"]]
-  if (verbose && fun != "install") message("rcommons::",fun,"() for ",project)
+  label <- if (fun == "rc_adopt") "adopt" else fun
+  if (verbose && fun != "install") message("rcommons::",label,"() for ",project)
   value <- rc_subprocess(fun, args, config, stream = verbose)
   root <- rc_project_root(project)
   if (!is.null(root)) rc_autoscan(root, config, verbose)
@@ -164,6 +180,6 @@ rc_mutation <- function(fun, args, project, config, activate_after = FALSE) {
     }
   }
   if (verbose && fun != "install")
-    message(sprintf("%s finished in %.1fs.",if (fun=="init") "Library initialization" else fun,proc.time()[["elapsed"]]-started))
+    message(sprintf("%s finished in %.1fs.",if (fun=="init") "Library initialization" else label,proc.time()[["elapsed"]]-started))
   invisible(value)
 }
