@@ -58,8 +58,49 @@ test_that("tools satisfy versioned requirements without a project copy", {
 })
 
 test_that("updates require the running tools library and an rcommons source tree", {
+  expect_true(formals(update_rcommons)$build_vignettes)
+  expect_error(update_rcommons(build_vignettes = NA), "build_vignettes")
+  expect_error(update_rcommons(build_vignettes = "yes"), "build_vignettes")
   withr::local_options(list(rcommons.group = NULL, rcommons.config = list(site_library = tempfile())))
   expect_error(update_rcommons(tempdir()))
   options(rcommons.config = NULL)
   expect_error(update_rcommons(tempdir()), "source directory|Cannot write|tools installation")
+})
+
+test_that("checkout installation and updates share the vignette policy", {
+  root <- withr::local_tempdir()
+  src <- file.path(root, "local checkout")
+  lib <- file.path(root, "test tools")
+  dir.create(lib)
+  dir.create(file.path(src, "inst", "bootstrap"), recursive = TRUE)
+  script <- system.file("bootstrap", "install.R", package = "rcommons", mustWork = TRUE)
+  file.copy(script, file.path(src, "inst", "bootstrap"))
+  writeLines(c("Package: rcommons", "Version: 1.0", "Title: Test Installer",
+               "Author: Test Writer", "Maintainer: Test Writer <writer@example.org>",
+               "Description: A tiny local installation fixture.", "License: GPL-3",
+               "VignetteBuilder: knitr", "Suggests: knitr, rmarkdown"),
+             file.path(src, "DESCRIPTION"))
+  file.create(file.path(src, "NAMESPACE"))
+  stale <- file.path(src, "rcommons_1.0.tar.gz")
+  writeLines("unrelated", stale)
+  installer <- new.env()
+  sys.source(script, installer)
+  before <- Sys.getenv(c("R_LIBS", "R_LIBS_USER", "R_LIBS_SITE"), unset = NA)
+  wd <- getwd()
+  expect_error(installer$install_rcommons(lib, src), "No vignette sources")
+  expect_false(dir.exists(file.path(lib, "rcommons")))
+  installer$install_rcommons(lib, src, build_vignettes = FALSE)
+  expect_identical(getwd(), wd)
+  expect_identical(Sys.getenv(names(before), unset = NA), before)
+  expect_identical(readLines(stale), "unrelated")
+
+  testthat::local_mocked_bindings(rc_update_library = function() lib, .package = "rcommons")
+  desc <- file.path(src, "DESCRIPTION")
+  writeLines(sub("Version: 1.0", "Version: 1.1", readLines(desc), fixed = TRUE), desc)
+  installed <- function() unname(read.dcf(file.path(lib, "rcommons", "DESCRIPTION"))[1, "Version"])
+  expect_error(update_rcommons(src, FALSE), "No vignette sources")
+  expect_identical(installed(), "1.0")
+  expect_identical(update_rcommons(src, FALSE, build_vignettes = FALSE), lib)
+  expect_identical(installed(), "1.1")
+  expect_identical(readLines(stale), "unrelated")
 })

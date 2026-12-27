@@ -1,3 +1,12 @@
+# rcommons 0.1.0.9038
+
+* `update_rcommons()` builds a source archive by default, checks for the
+  rendered guides before installation and verifies the installed vignette
+  index. Use `build_vignettes = FALSE` to skip rendering.
+* First installations from a checkout use the same installer. Personal,
+  group, site and OSC setup keep rendering tools out of project libraries.
+  The OSC installer also accepts a single versioned source archive.
+
 # rcommons 0.1.0.9037
 
 * In a project with no remote, `git_finish()` now asks before merging

@@ -17,9 +17,11 @@ rc_update_library <- function() {
   lib
 }
 
-update_rcommons <- function(source = "blaserlab/rcommons", verbose = TRUE) {
+update_rcommons <- function(source = "blaserlab/rcommons", verbose = TRUE,
+                            build_vignettes = TRUE) {
   source <- rc_scalar_text(source, "source")
   verbose <- rc_scalar_flag(verbose, "verbose")
+  build_vignettes <- rc_scalar_flag(build_vignettes, "build_vignettes")
   lib <- rc_update_library()
   if (identical(source, "blaserlab/rcommons")) {
     source <- tempfile("rcommons-source-")
@@ -34,20 +36,18 @@ update_rcommons <- function(source = "blaserlab/rcommons", verbose = TRUE) {
       !file.exists(file.path(source, "NAMESPACE")) || dir.exists(file.path(source, "Meta")))
     stop("Supply the rcommons source directory containing DESCRIPTION and NAMESPACE.")
 
-  # Install in a fresh process with R's standard lock, staged install and
-  # load checks. Keep project libraries out of the dependency search path.
-  if (verbose) message("Updating rcommons in ", lib)
-  exe <- file.path(R.home("bin"), if (.Platform$OS.type == "windows") "R.exe" else "R")
+  # Rscript can hold its input file open on Windows. Run a private copy
+  # so the installer can replace the package containing the original.
+  installer <- system.file("bootstrap", "install.R", package = "rcommons",
+                           lib.loc = lib, mustWork = TRUE)
   script <- tempfile(fileext = ".R")
   on.exit(unlink(script), add = TRUE)
-  writeLines(c(
-    'args <- commandArgs(TRUE)',
-    'Sys.setenv(R_LIBS = args[2L], R_LIBS_USER = args[2L], R_PROFILE_USER = "", R_PROFILE = "")',
-    'status <- system2(args[1L], c("CMD", "INSTALL", shQuote(paste0("--library=", args[2L])), shQuote(args[3L])))',
-    'quit(status = status)'
-  ), script)
+  if (!file.copy(installer, script)) stop("Cannot copy the rcommons installer.")
+  if (verbose) message("Updating rcommons in ", lib,
+                       if (build_vignettes) " with vignettes" else " without building vignettes")
   output <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"),
-    c("--vanilla", shQuote(c(script, exe, lib, source))), stdout = TRUE, stderr = TRUE))
+    c("--vanilla", shQuote(c(script, lib, source, as.character(build_vignettes)))),
+    stdout = TRUE, stderr = TRUE))
   if (!is.null(attr(output, "status")))
     stop("rcommons update failed in ", lib, ":\n", paste(output, collapse = "\n"), call. = FALSE)
   if (verbose) message("Updated rcommons. Restart R before continuing.")

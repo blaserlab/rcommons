@@ -90,6 +90,20 @@ Run `rcommons::update_rcommons()` to install the current GitHub source, or
 Restart R afterward. For a group or site, the tools library owner updates
 each R runtime once. Users then restart their sessions.
 
+From 0.1.0.9038 onward, updates build the HTML guides by default. For the
+first upgrade from an older updater, use the checkout instructions in your
+setup guide above. They install `knitr` and `rmarkdown` in a separate
+build library next to the tools library. Make Pandoc available to R.
+To skip rendering, use `rcommons::update_rcommons(build_vignettes = FALSE)`.
+
+After a normal update, restart R and open a guide.
+
+```r
+vignette(package = "rcommons")
+vignette("quick-start", package = "rcommons")
+vignette("git-workflow", package = "rcommons")
+```
+
 The tools library supplies rcommons to every project. Opening a project
 with a legacy copy creates a clean generation and preserves earlier ones.
 Use `install()` for analysis packages. To switch projects, open the other

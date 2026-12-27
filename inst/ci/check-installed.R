@@ -45,6 +45,13 @@ files <- c("DESCRIPTION", "NAMESPACE", "R/rcommons", "R/rcommons.rdb",
 if (!all(file.exists(file.path(package_path, files)))) {
   stop("The installed package is incomplete.")
 }
+topics <- tools::file_path_sans_ext(list.files(file.path(source_root, "vignettes"),
+                                               pattern = "[.]Rmd$"))
+index <- utils::vignette(package = "rcommons", lib.loc = library)$results
+if (!length(topics) || !all(topics %in% index[, "Item"]) ||
+    !all(file.exists(file.path(package_path, "doc", paste0(topics, ".html"))))) {
+  stop("The installed package is missing vignette entries or rendered HTML.")
+}
 checksums <- unname(tools::md5sum(file.path(package_path, files)))
 names(checksums) <- files
 identity <- list(

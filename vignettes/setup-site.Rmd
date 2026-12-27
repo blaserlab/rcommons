@@ -79,10 +79,12 @@ and executables (`0555`). A recursive `chmod` can undo that protection.
 
 ## Install rcommons
 
-From the directory containing the rcommons source archive
-(`rcommons_*.tar.gz`), start R as the owner, without `sudo`. If you have
-a source checkout, run `R CMD build .` from its root to make the archive
-first. Use the same R installation you use for analysis (R 4.1.3 or later).
+Start R as the owner, without `sudo`, in the root of the rcommons Git checkout
+or in a directory with one built `rcommons_*.tar.gz` archive. Use the same
+R installation as your analysis sessions (R 4.1.3 or later). A checkout
+builds the HTML guides by default. Make Pandoc available to R or set
+`build_vignettes <- FALSE` below. An archive includes the guides from its
+build and needs no local rendering tools.
 
 ```bash
 umask 0027
@@ -104,9 +106,26 @@ dir.create(lib, recursive = TRUE, showWarnings = FALSE, mode = "2750")
 # Install rcommons and the packages it uses.
 tools <- c("digest", "filelock", "fs", "pak", "rstudioapi")
 install.packages(tools, lib = lib, repos = "https://cloud.r-project.org")
-rcommons_archive <- list.files(pattern = "^rcommons_[0-9.]+[.]tar[.]gz$")
-stopifnot(length(rcommons_archive) == 1L)
-install.packages(rcommons_archive, lib = lib, repos = NULL, type = "source")
+build_vignettes <- TRUE
+if (file.exists("inst/bootstrap/install.R")) {
+  if (build_vignettes) {
+    build <- paste0(lib, "-build")
+    dir.create(build, showWarnings = FALSE, mode = "2750")
+    install.packages(c("knitr", "rmarkdown"), lib = build,
+                     repos = "https://cloud.r-project.org")
+  }
+  source("inst/bootstrap/install.R")
+  install_rcommons(lib, build_vignettes = build_vignettes)
+} else {
+  archive <- list.files(pattern = "^rcommons_[0-9.]+[.]tar[.]gz$")
+  stopifnot(length(archive) == 1L)
+  install.packages(archive, lib = lib, repos = NULL, type = "source")
+}
+if (build_vignettes) {
+  guides <- vignette(package = "rcommons", lib.loc = lib)
+  stopifnot("quick-start" %in% guides$results[, "Item"])
+  print(guides)
+}
 
 # Which packages, if any, failed to install?
 setdiff(c(tools, "rcommons"), rownames(installed.packages(lib.loc = lib)))
@@ -525,7 +544,13 @@ Start a session with the site's tools library and check
 `rcommons::update_rcommons()` for each R runtime. Ask users to restart R.
 The site profile and cache policy stay in place.
 
-The default updater uses Git to fetch the GitHub repository. For the first
-upgrade from a version without this function, repeat the installation step
-above. Older project copies are removed from the active selection on the
+The default updater uses Git to fetch the GitHub repository, then builds
+and checks the HTML guides. For the first upgrade from before 0.1.0.9038,
+run the checkout installation above in a clean session. Keep the separate
+`-build` library for future updates. If you started from an archive,
+prepare this library before updating from source. To skip rendering, run
+`rcommons::update_rcommons(build_vignettes = FALSE)` instead. After a
+normal update, restart R and check `vignette(package = "rcommons")`.
+
+Older project copies are removed from the active selection on the
 next project startup. The original generations remain on disk.

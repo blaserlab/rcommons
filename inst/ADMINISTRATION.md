@@ -146,7 +146,7 @@ For a site profile, this should be an administrator-managed site library, not
 one administrator's private user library. For example:
 
 ```sh
-R CMD INSTALL --library=/usr/local/lib/R/site-library rcommons_0.1.0.9019.tar.gz
+R CMD INSTALL --library=/usr/local/lib/R/site-library rcommons_0.1.0.9038.tar.gz
 ```
 
 Install dependencies first and use the actual site-library location reported by
@@ -190,8 +190,9 @@ write.dcf(data.frame(
 pak::pkg_install(paste0("deps::", request), lib = bootstrap,
                  dependencies = NA, upgrade = FALSE)
 unlink(request, recursive = TRUE)  # Only this newly created temporary request
-install.packages("/path/to/rcommons_0.1.0.9019.tar.gz",
+install.packages("/path/to/rcommons_0.1.0.9038.tar.gz",
                  lib = bootstrap, repos = NULL, type = "source")
+stopifnot("quick-start" %in% vignette(package = "rcommons", lib.loc = bootstrap)$results[, "Item"])
 ```
 
 The temporary dependency request keeps pak's binary preference for the bootstrap
@@ -605,6 +606,41 @@ profiles continue to work. On activation each older project with its own copy
 of rcommons receives a new generation that omits that package. Other packages
 retain their exact cache identities. Previous generations remain available.
 If a required cache artifact is missing, restore it before retrying.
+
+### Install from a checkout or upgrade from before 0.1.0.9038
+
+An older updater installs the source directory directly and skips the
+vignette build. For the first upgrade, start `R --vanilla` in the checkout
+as the tools owner with the intended R executable. Use the existing tools
+library for that runtime. The commands below assume its runtime dependencies
+are already installed. On a shared server, use the same protected parent
+directory and umask as for the tools library.
+
+```r
+lib <- file.path("/opt/rcommons/tools", paste0("R-", getRversion()[1, 1:2]))
+stopifnot(dir.exists(lib))
+build <- paste0(lib, "-build")
+dir.create(build, showWarnings = FALSE, mode = "2750")
+install.packages(c("knitr", "rmarkdown"), lib = build,
+                 repos = "https://cloud.r-project.org")
+source("inst/bootstrap/install.R")
+install_rcommons(lib)
+vignette(package = "rcommons", lib.loc = lib)
+```
+
+Keep Pandoc on PATH or set `RSTUDIO_PANDOC` to its directory. The build
+library is used only during rendering. Do not add it to startup profiles.
+For an offline host, install an archive previously built with `R CMD build`
+as in section 2. To omit the guides, skip installing the rendering packages
+and use `install_rcommons(lib, build_vignettes = FALSE)` or
+`rcommons::update_rcommons(build_vignettes = FALSE)`. This can replace
+a previous installation that included guides.
+
+For OSC, run `source("inst/osc/install_group.R")` from the checkout in
+a clean R session. The script also supports running from a directory with
+one built archive when sourced by absolute path. Set the environment
+variable `RCOMMONS_BUILD_VIGNETTES=FALSE` to skip rendering and the guide
+check. Use the updater for an existing group installation.
 
 ## 7. Update R and the operating environment
 
