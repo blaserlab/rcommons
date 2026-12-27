@@ -259,8 +259,9 @@ Use the same workflow for a new project or an existing clone. In a new
 repository, review `git_status()` and your exclusions in `.gitignore` first.
 `git_easy_branch()` asks before staging all changes and committing
 `Initial project setup` on main. If empty remotes are configured, it asks
-separately before publishing main. You can decline publication and work
-locally. Publish main before using `git_finish()`.
+separately before publishing main. You can decline and work locally.
+When all configured remotes are still empty, `git_finish()` asks whether
+to merge your work and publish main. Press Enter to leave everything local.
 
 ```r
 rcommons::git_status()

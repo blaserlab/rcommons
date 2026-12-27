@@ -89,9 +89,10 @@ rcommons::git_easy_branch()
    Inspect any partial pushes and retry with `git_push_all()` from trunk
    once the problem is resolved.
 
-If you deferred publication, commit any work on your working branch first.
-Once a remote is configured, publish trunk before updating or finishing.
-This example assumes the project uses `main`.
+If you deferred publication, commit your work on the working branch.
+You can now run `git_finish()` directly with an empty remote. To publish
+only the initial commit before running `git_update_branch()`, use the
+following sequence on a project that uses `main`.
 
 ```r
 working <- rcommons::git_easy_branch(NULL)
@@ -169,6 +170,31 @@ Commit all remaining work. From the working branch run one command.
 ```r
 git_finish()
 ```
+
+### First publication
+
+If every configured destination is empty, the console asks for approval
+before changing either branch. For example, Sam sees this prompt.
+
+```text
+Empty remote: origin
+Merge sam_working into main and publish main to origin? [y/N]
+```
+
+Press Enter to stay on the working branch with all commits intact.
+Answer `y` or `yes` to rebase onto local main, fast-forward main, and
+publish main to every listed destination. The working branch is deleted
+only after verification. If publication fails, follow the recovery steps
+below. Remote updates are independent, so a partial push can leave some
+destinations updated.
+
+An empty remote has no advertised refs. A remote with another branch or
+only tags still has history. If any destination is unreachable, lacks
+trunk despite having history, or only some destinations are empty, review
+the remote configuration and history before retrying. In non-interactive
+scripts, publish trunk explicitly before using `git_finish()`.
+
+### After trunk has been published
 
 For more control, these are the individual steps.
 

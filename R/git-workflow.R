@@ -157,7 +157,7 @@ rc_git_inspect <- function(plan, fetch = TRUE, strict = TRUE, allow_empty = FALS
   empty <- rep(FALSE, length(plan$remotes))
   ids <- vapply(seq_along(plan$remotes), function(i) {
     tryCatch({
-      if (fetch && allow_empty && !length(rc_git(p, "ls-remote", "--heads", plan$remotes[i]))) {
+      if (fetch && allow_empty && !length(rc_git(p, "ls-remote", "--refs", plan$remotes[i]))) {
         empty[i] <<- TRUE
         return(NA_character_)
       }
@@ -283,14 +283,13 @@ rc_git_reapply <- function(p, id) {
   if (identical(rc_git_ref(p, "refs/stash"), id)) rc_git(p, "stash", "drop", "stash@{0}")
 }
 
-rc_git_refresh <- function(plan, create = NULL) {
+rc_git_refresh <- function(plan, create = NULL, remote = rc_git_inspect(plan)) {
   p <- plan$p
   rc_git_ready(p)
   branch <- rc_git_current(p)
   trunk <- plan$trunk
   local <- rc_git_ref(p, plan$ref)
   if (is.na(local)) stop("Create or check out local trunk ", trunk, " first.")
-  remote <- rc_git_inspect(plan)
   target <- if (nrow(remote)) remote$commit[1] else local
   direction <- rc_git_relation(p, local, target)
   if (direction == "diverged" && branch != trunk)
@@ -324,8 +323,8 @@ rc_git_refresh <- function(plan, create = NULL) {
 
 rc_git_confirm <- function(question) {
   if (!interactive())
-    stop("No initial commit. Run git_easy_branch() interactively or commit on trunk ",
-         "and publish to any empty remotes explicitly first.", call. = FALSE)
+    stop("Run this step interactively or create the initial commit and publish trunk ",
+         "explicitly with git_push_all() before continuing.", call. = FALSE)
   tolower(trimws(readline(paste0(question, " [y/N] ")))) %in% c("y", "yes")
 }
 
@@ -381,8 +380,8 @@ rc_git_first_branch <- function(plan, branch, verbose) {
       rc_git_check_empty_remotes(plan)
       git_push_all(project = p, verbose = verbose)
     } else if (verbose) {
-      message("Kept the commit local. Run git_push_all() from ", trunk,
-              " before the first update or finish.")
+      message("Kept the commit local. Use git_finish() when ready to publish, ",
+              "or run git_push_all() from ", trunk, " before updating.")
     }
   }
   # A normal refresh would try to fetch a branch that may still be unpublished.
@@ -435,7 +434,12 @@ git_safe_merge <- function(branch = NULL, project = getwd(), verbose = TRUE) {
   if (branch == plan$trunk || is.na(rc_git_ref(p, paste0("refs/heads/", branch))))
     stop("Select an existing working branch distinct from trunk.")
   if (rc_git_current(p) != branch) rc_git(p, "switch", branch)
-  rc_git_refresh(plan)
+  rc_git_integrate(plan, branch, verbose)
+}
+
+rc_git_integrate <- function(plan, branch, verbose, remote = rc_git_inspect(plan)) {
+  p <- plan$p
+  rc_git_refresh(plan, remote = remote)
   rc_git_ready(p, TRUE)
   rc_git(p, "switch", plan$trunk)
   rc_git(p, "merge", "--ff-only", paste0("refs/heads/", branch))
@@ -500,6 +504,10 @@ git_push_all <- function(project = getwd(), verbose = TRUE) {
   info <- rc_git_inspect(plan, allow_empty = TRUE)
   if (info$vs_primary[1] != "empty" && !rc_git_relation(p, id, info$commit[1]) %in% c("equal", "ahead"))
     stop("Update trunk with git_update_branch() before pushing.")
+  rc_git_push_verified(plan, id, verbose)
+}
+
+rc_git_push_verified <- function(plan, id, verbose) {
   result <- rc_git_publish(plan, id, plan$ref, verbose)
   final <- rc_git_inspect(plan)
   if (!all(final$commit == id)) stop("Remote changed during verification. Inspect git_status(fetch = TRUE).")
@@ -507,13 +515,57 @@ git_push_all <- function(project = getwd(), verbose = TRUE) {
 }
 
 git_finish <- function(project = getwd(), verbose = TRUE) {
+  verbose <- rc_scalar_flag(verbose, "verbose")
   p <- rc_git_root(project)
   branch <- rc_git_current(p)
-  if (!length(rc_git_plan(p)$remotes)) stop("Configure a remote first.")
-  id <- git_safe_merge(branch, p, verbose = verbose)
-  result <- git_push_all(p, verbose)
+  plan <- rc_git_plan(p)
+  if (!length(plan$remotes)) stop("Configure a remote first.")
+  rc_git_ready(p, TRUE)
+  branch <- rc_git_name(p, branch)
+  work_ref <- paste0("refs/heads/", branch)
+  work <- rc_git_ref(p, work_ref)
+  trunk <- rc_git_ref(p, plan$ref)
+  if (branch == plan$trunk || is.na(work))
+    stop("Select an existing working branch distinct from trunk.")
+  if (is.na(trunk)) stop("Create or check out local trunk ", plan$trunk, " first.")
+
+  # Inspect before touching either branch. A missing trunk or failed fetch
+  # on a populated remote is never permission to start a new history.
+  remote <- rc_git_inspect(plan, allow_empty = TRUE)
+  empty <- remote$vs_primary == "empty"
+  if (any(empty) && !all(empty))
+    stop("Only some remotes are empty. Review all destinations before finishing.", call. = FALSE)
+  first <- all(empty)
+  if (first) {
+    destinations <- paste(plan$remotes, collapse = ", ")
+    message(if (length(empty) == 1L) "Empty remote: " else "Empty remotes: ", destinations)
+    question <- paste0("Merge ", branch, " into ", plan$trunk, " and publish ",
+                       plan$trunk, " to ", destinations, "?")
+    if (!rc_git_confirm(question)) {
+      if (verbose) message("Cancelled. Kept the local branches unchanged.")
+      return(invisible(NULL))
+    }
+    rc_git_ready(p, TRUE)
+    if (!identical(rc_git_plan(p), plan) || rc_git_current(p) != branch ||
+        !identical(rc_git_ref(p, work_ref), work) || !identical(rc_git_ref(p, plan$ref), trunk))
+      stop("Git configuration or branches changed. Review git_status() before finishing.")
+    rc_git_check_empty_remotes(plan)
+    # There is no upstream commit to fetch. Rebase onto the local trunk.
+    remote <- remote[FALSE, , drop = FALSE]
+  }
+  id <- rc_git_integrate(plan, branch, verbose, remote)
+  if (first) {
+    rc_git_ready(p, TRUE)
+    if (!identical(rc_git_plan(p), plan) || rc_git_current(p) != plan$trunk ||
+        !identical(rc_git_ref(p, plan$ref), id) || !identical(rc_git_ref(p, work_ref), id))
+      stop("Git configuration or branches changed. Keeping the working branch.")
+    rc_git_check_empty_remotes(plan)
+    result <- rc_git_push_verified(plan, id, verbose)
+  } else {
+    result <- git_push_all(p, verbose)
+  }
   if (!identical(rc_git(p, "rev-parse", "HEAD"), id) ||
-      !identical(rc_git_ref(p, paste0("refs/heads/", branch)), id))
+      !identical(rc_git_ref(p, work_ref), id))
     stop("Branch moved. Keeping the working branch.")
   git_branch_delete(branch, p, verbose = verbose)
   invisible(result)

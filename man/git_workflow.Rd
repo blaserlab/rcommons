@@ -101,7 +101,20 @@ local commits are rebased onto the primary. Use only for unpublished work.
 \code{git_push_all} sends only trunk, primary first, without force.
 Remote updates are independent. After a partial failure correct the
 problem and repeat the push. \code{git_finish} merges, pushes, verifies and
-then deletes the original local branch. \code{git_checkpoint} checks the
+then deletes the original local branch.
+
+If all configured remotes have no refs, interactive \code{git_finish()}
+asks before merging or publishing. Enter \code{y} or \code{yes} to rebase the
+working branch on local trunk, fast-forward trunk and publish it to every
+listed remote. Press Enter to cancel without changing branches. This also
+works after declining publication in \code{git_easy_branch()}. A clean
+working tree and an existing local trunk are required. Non-interactive
+first publication requires an explicit \code{git_push_all()} from trunk.
+Mixed empty and populated remotes, missing remote trunk on a populated
+repository and inspection failures stop the operation. If a push or its
+verification fails, the working branch is retained.
+
+\code{git_checkpoint} checks the
 project catalog and clean synchronized trunk before tagging all destinations.
 It does not configure server protections or archive the underlying data.
 }
@@ -111,8 +124,9 @@ current branch. \code{git_fork} returns GitHub CLI output. Other results
 are invisible. Setup returns a plan or proposal, status returns a list
 with changes, ahead and behind counts and remote details. File operations
 return status lines. Commit and merge return commit IDs.
-Branch operations return the branch name. Declining the initial commit
-returns \code{NULL} invisibly. Publication, finish and checkpoint
+Branch operations return the branch name. Declining the initial commit or
+the first publication in \code{git_finish()} returns \code{NULL} invisibly.
+Publication, finish and checkpoint
 return a verification data frame. A partial push raises an
 \code{rcommons_push_error} with a \code{results} data frame.
 }

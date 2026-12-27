@@ -10,6 +10,8 @@ rc_new_worktree <- function(env = parent.frame()) {
   run <- rc_test_ns("rc_command")
   run("git", c("init", "-q", p))
   g <- function(...) rc_test_ns("rc_git")(p, ...)
+  # The temporary path plus the workflow signature and ref lock can exceed 260.
+  if (.Platform$OS.type == "windows") g("config", "--local", "core.longpaths", "true")
   g("symbolic-ref", "HEAD", "refs/heads/main")
   writeLines("first", file.path(p, "one"))
   withr::local_dir(p, .local_envir = env)
@@ -104,13 +106,129 @@ test_that("first branch can decline publication and keep working locally", {
   questions <- character()
   testthat::local_mocked_bindings(rc_git_confirm = function(question) {
     questions <<- c(questions, question)
-    length(questions) == 1L
+    length(questions) != 2L
   }, .package = "rcommons")
   expect_identical(git_easy_branch("work"), "work")
   expect_length(questions, 2L)
   expect_match(questions[2L], "Publish main to origin")
   expect_length(z$g("ls-remote", "--refs", "origin"), 0L)
   expect_identical(z$g("rev-parse", "main"), z$g("rev-parse", "HEAD"))
+
+  writeLines("analysis", "one")
+  git_add("one")
+  id <- git_commit("First analysis")
+  result <- git_finish(verbose = FALSE)
+  expect_length(questions, 3L)
+  expect_match(questions[3L], "Merge work into main and publish main to origin", fixed = TRUE)
+  expect_true(all(result$verified))
+  expect_identical(git_easy_branch(NULL), "main")
+  expect_identical(z$g("rev-parse", "main"), id)
+  expect_identical(z$g("branch", "--format=%(refname:short)"), "main")
+  expect_identical(z$g("ls-remote", "--refs", "origin"), paste0(id, "\trefs/heads/main"))
+})
+
+rc_unpublished_work <- function(env = parent.frame(), trunk = "main") {
+  z <- rc_new_worktree(env)
+  z$g("symbolic-ref", "HEAD", paste0("refs/heads/", trunk))
+  git_add("one")
+  git_commit("Initial project setup")
+  z$g("switch", "-c", "work")
+  writeLines("analysis", "one")
+  git_add("one")
+  git_commit("First analysis")
+  z
+}
+
+test_that("first finish requires a clean branch and explicit approval", {
+  z <- rc_unpublished_work()
+  expect_error(git_finish(), "Configure a remote")
+  rc_empty_remote(z)
+  writeLines("unfinished", "one")
+  expect_error(git_finish(), "Commit or stash")
+  expect_identical(readLines("one"), "unfinished")
+  z$g("restore", "one")
+  before <- z$g("show-ref")
+  if (!interactive()) expect_error(git_finish(), "interactively")
+  testthat::local_mocked_bindings(rc_git_confirm = function(question) FALSE, .package = "rcommons")
+  expect_null(git_finish())
+  expect_identical(git_easy_branch(NULL), "work")
+  expect_identical(z$g("show-ref"), before)
+  expect_length(z$g("status", "--porcelain"), 0L)
+  expect_length(z$g("ls-remote", "--refs", "origin"), 0L)
+})
+
+test_that("first finish verifies every approved empty remote and uses custom trunk", {
+  z <- rc_unpublished_work(trunk = "stable")
+  rc_empty_remote(z, "lab")
+  rc_empty_remote(z, "student")
+  git_setup("lab", "student", trunk = "stable")
+  id <- z$g("rev-parse", "work")
+  testthat::local_mocked_bindings(rc_git_confirm = function(question) {
+    expect_match(question, "publish stable to lab, student", fixed = TRUE)
+    TRUE
+  }, .package = "rcommons")
+  result <- git_finish()
+  expect_identical(result$remote, c("lab", "student"))
+  expect_identical(result$verified, c(TRUE, TRUE))
+  expect_identical(git_easy_branch(NULL), "stable")
+  expect_identical(z$g("branch", "--format=%(refname:short)"), "stable")
+  for (r in result$remote)
+    expect_identical(z$g("ls-remote", "--refs", r), paste0(id, "\trefs/heads/stable"))
+})
+
+test_that("first finish refuses mixed destinations without merging", {
+  z <- rc_unpublished_work()
+  rc_empty_remote(z, "lab")
+  rc_empty_remote(z, "student")
+  git_setup("lab", "student")
+  z$g("push", "lab", "main")
+  before <- z$g("rev-parse", "main")
+  testthat::local_mocked_bindings(rc_git_confirm = function(question) stop("unexpected prompt"),
+                                  .package = "rcommons")
+  expect_error(git_finish(), "Only some remotes are empty")
+  expect_identical(git_easy_branch(NULL), "work")
+  expect_identical(z$g("rev-parse", "main"), before)
+  expect_length(z$g("ls-remote", "--refs", "student"), 0L)
+})
+
+test_that("first finish rechecks remote state after confirmation", {
+  z <- rc_unpublished_work()
+  rc_empty_remote(z)
+  before <- z$g("rev-parse", "main")
+  testthat::local_mocked_bindings(rc_git_confirm = function(question) {
+    z$g("push", "origin", "main:refs/tags/other")
+    TRUE
+  }, .package = "rcommons")
+  expect_error(git_finish(), "not empty")
+  expect_identical(git_easy_branch(NULL), "work")
+  expect_identical(z$g("rev-parse", "main"), before)
+  expect_identical(z$g("ls-remote", "--refs", "origin"), paste0(before, "\trefs/tags/other"))
+  expect_error(git_finish(), "Check remote")
+})
+
+test_that("first finish keeps the working branch on publication failure", {
+  z <- rc_unpublished_work()
+  rc_empty_remote(z)
+  id <- z$g("rev-parse", "work")
+  testthat::local_mocked_bindings(rc_git_confirm = function(question) TRUE,
+    rc_git_publish = function(...) stop("simulated push failure"), .package = "rcommons")
+  expect_error(git_finish(), "simulated push failure")
+  expect_identical(git_easy_branch(NULL), "main")
+  expect_identical(z$g("rev-parse", "main"), id)
+  expect_identical(z$g("rev-parse", "work"), id)
+  expect_length(z$g("ls-remote", "--refs", "origin"), 0L)
+})
+
+test_that("published trunk finishes normally without a first publication prompt", {
+  z <- rc_unpublished_work()
+  rc_empty_remote(z)
+  z$g("push", "origin", "main")
+  id <- z$g("rev-parse", "work")
+  testthat::local_mocked_bindings(rc_git_confirm = function(question) stop("unexpected prompt"),
+                                  .package = "rcommons")
+  expect_true(all(git_finish()$verified))
+  expect_identical(git_easy_branch(NULL), "main")
+  expect_identical(z$g("ls-remote", "--refs", "origin"), paste0(id, "\trefs/heads/main"))
 })
 
 test_that("first branch publishes only approved trunk to all empty destinations", {

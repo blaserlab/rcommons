@@ -1,3 +1,11 @@
+# rcommons 0.1.0.9036
+
+* If you kept the initial commit local, `git_finish()` now asks before
+  merging and publishing to empty remotes. Press Enter to leave the branches
+  unchanged. The working branch is kept until all pushes are verified.
+* A remote with tags or other refs counts as nonempty, even without trunk.
+  Mixed empty and populated destinations require review before finishing.
+
 # rcommons 0.1.0.9035
 
 * In a new repository, `git_easy_branch()` offers to stage the project and

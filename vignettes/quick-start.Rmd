@@ -39,7 +39,9 @@ Run one line at a time. The branch name defaults to your login followed
 by `_working`. On the first run in a new repository, check the file list
 and `.gitignore`. Approve the initial commit only if you want to include
 all changes. Publishing main to empty remotes is a separate choice.
-Both prompts default to no.
+Both prompts default to no. If you keep the initial commit local,
+`git_finish()` offers to publish once you have committed your work and
+all configured remotes are empty. Press Enter to cancel before merging.
 
 ```r
 rcommons::git_status()
@@ -48,7 +50,7 @@ rcommons::git_easy_branch()
 rcommons::git_add("*")  # Stage all changes, including new files and deletions
 # Review the diff in RStudio's Git pane.
 rcommons::git_commit()
-# After publishing main, merge, push and delete the verified local branch.
+# Merge, publish main and delete the working branch after verification.
 rcommons::git_finish()
 ```
 
