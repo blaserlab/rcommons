@@ -12,6 +12,9 @@ pending_fixture <- function(method = "auto", packages = c("rcPendA", "rcPendZ"),
   lib <- file.path(root, "next", "library")
   worker <- function(stage, ...) {
     stopifnot(identical(stage, lib))
+    # pkgdepends leaves extraction and lock files in the destination library.
+    dir.create(file.path(stage, "_cache"))
+    file.create(file.path(stage, "_cache", "rcPendA.lock"))
     for (name in packages) rc_test_package(name, library = stage)
     list(packages = packages, failure = failure, metadata = data.frame(
       package = packages, ref = paste0("cran::", packages), version = "1.0.0",
@@ -48,6 +51,8 @@ test_that("resume skips links, preserves exact builds and commits the pending li
   expect_true(all(startsWith(out$source, "cran::")))
   expect_false(dir.exists(x$root))
   expect_true(dir.exists(x$paths$library))
+  current <- rc_test_ns("rc_project_paths")(x$project, x$cfg)
+  expect_false(file.exists(file.path(current$library, "_cache")))
   expect_identical(nrow(catalog(x$project, x$cfg, verbose = FALSE)), 2L)
   expect_error(x$resume(), "No pending")
 })

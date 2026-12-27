@@ -139,6 +139,11 @@ usually use it immediately. If a package or dependency is missing and
 your policy allows installation, rcommons asks pak to install it from
 the configured repositories.
 
+On Unix, `rcommons::install("github::owner/repo@revision")` asks pak to
+install that GitHub revision. If the cache already contains repository
+dependencies at the versions pak selects for this runtime, pak can reuse
+them. The same applies to shorthand requests such as `"owner/repo"`.
+
 In your analysis script, load the package as usual.
 
 ```r

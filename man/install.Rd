@@ -57,10 +57,19 @@ constraints of unchanged project packages. Exact pins never silently fall
 back to another build. Suggests packages are not added by the default required
 dependency policy.
 
-For ordinary unpinned repository requests on Unix, pak can reuse matching
-repository dependencies from a temporary secondary library of cache links.
-Only staged builds are imported. Upgrades, pins, source builds and explicit
-references use the full isolated staging path.
+On Unix, requests for bare package names, GitHub references or a mixture of
+both can reuse cached repository dependencies. For example,
+\code{install("github::owner/repo@revision")} still installs the requested
+GitHub revision through pak. The revision does not force a fresh installation
+of every dependency.
+
+After pak resolves the request, rcommons offers a temporary secondary library
+of cache links for repository dependencies matching the planned names and
+versions for this runtime. It prefers the project's current build when
+several match. Direct requests and remote dependencies are excluded. If pak
+installs a replacement, the staged build takes precedence. Upgrades, explicit
+package version or hash pins, \code{type = "source"}, \code{dependencies = FALSE},
+references with query options and other source types bypass this optimization.
 
 pak 0.11.2 or newer installs directly into a pending project generation.
 After pak succeeds, completed builds are published to the configured writable

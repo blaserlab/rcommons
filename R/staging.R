@@ -140,14 +140,23 @@ rc_collect_stage <- function(stage, result, project, config, type, verbose,
 # Only the first library is writable by pak. Never pass a project generation
 # or a shared cache directory as its installation destination.
 rc_pak_reuse <- function(metadata, records) {
-  if (.Platform$OS.type != "unix" || is.null(records) || !nrow(records))
-    return(rc_empty_records())
+  if (is.null(records) || !nrow(records)) return(rc_empty_records())
   roots <- attr(metadata, "rcommons.requested_packages")
+  # Use the resolved package names, not the GitHub repository basename.
+  # The latter may differ for aliases, subdirectories and renamed packages.
+  if (!length(roots)) return(rc_empty_records())
   ids <- which(metadata$type %in% c("standard", "cran", "bioc") &
-               !metadata$package %in% roots & !is.na(metadata$version))
+               !metadata$package %in% c(roots, "rcommons") & !is.na(metadata$version))
   eligible <- records[grepl("^(standard|cran|bioc)::", records$source), , drop = FALSE]
+  if (!length(ids) || !nrow(eligible)) return(rc_empty_records())
   key <- function(x) paste(x$package, x$version, sep = "@")
-  hits <- match(key(metadata)[ids], key(eligible))
-  found <- eligible[unique(hits[!is.na(hits)]), , drop = FALSE]
-  found[!duplicated(found$package) & dir.exists(found$path), , drop = FALSE]
+  # Records are already ordered with the current project's hashes first.
+  # A missing preferred build must not hide a second usable match.
+  plan <- metadata[ids, , drop = FALSE]
+  type <- plan$type[match(key(eligible), key(plan))]
+  origin <- sub("::.*", "", eligible$source)
+  found <- eligible[!is.na(type) & (type == "standard" | origin == "standard" |
+                                    type == origin), , drop = FALSE]
+  found <- found[dir.exists(found$path), , drop = FALSE]
+  found[!duplicated(found$package), , drop = FALSE]
 }

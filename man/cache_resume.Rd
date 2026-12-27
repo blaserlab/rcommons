@@ -21,7 +21,15 @@ cache_resume(project = getwd(), config = NULL, verbose = TRUE,
 }
 \details{
 After pak succeeds, the pending generation contains the installation plan and
-the actual installed package directories. Each validated build is published to
+the actual installed package directories. Starting in 0.1.0.9029, rcommons
+saves the plan before validating the library. It sets aside pak's
+\file{_cache} working directory and repeats any unfinished validation on
+resume. Unexpected entries, including install locks, block publication.
+Inspect the reported entries before retrying. Never treat a remaining lock
+as evidence that a package finished installing. If the library is incomplete,
+discard the pending work and rerun the original request.
+
+Each validated build is published to
 the configured cache or matched to an identical existing build. Its directory
 is replaced by a link. Resume checks completed links against cache metadata,
 then processes remaining directories without rehashing linked package trees.

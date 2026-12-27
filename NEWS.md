@@ -1,3 +1,13 @@
+# rcommons 0.1.0.9029
+
+* On Unix, GitHub installs can now reuse cached repository dependencies
+  at the versions pak selected, including when the GitHub request specifies
+  a commit. pak still installs the requested GitHub package.
+* Keep pak's `_cache` working directory out of package validation and the
+  committed project library. A successful pak plan is saved before checking
+  the staged library, so `cache_resume()` can repeat validation without
+  rerunning pak. Unexpected entries are reported by name and block publication.
+
 # rcommons 0.1.0.9028
 
 * Omit `cache` in `setup_site()` to update selected settings from the

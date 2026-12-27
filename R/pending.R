@@ -50,10 +50,33 @@ rc_pending_install <- function(project, config, verbose, request = NULL, refs = 
   }, timeout = config$lock_timeout)
 }
 
+# pkgdepends creates _cache inside the target library for extraction and
+# locking. Keep it outside next/ so it cannot become part of a generation.
+rc_pending_validate_stage <- function(stage, root, entries) {
+  scratch <- file.path(stage, "_cache")
+  kind <- .rc_storage_entry_type(scratch)
+  if (kind != "missing") {
+    parked <- file.path(root, "pak-cache")
+    if (kind != "directory" || .rc_storage_exists(parked) ||
+        !file.rename(scratch, parked))
+      stop("Cannot set aside pak's _cache directory in ", stage, call. = FALSE)
+  }
+  actual <- list.files(stage, all.files = TRUE, no.. = TRUE)
+  extra <- setdiff(actual, entries)
+  if (length(extra))
+    stop("Unexpected pending library entries in ", stage, ": ",
+         paste(sQuote(extra), collapse = ", "), call. = FALSE)
+  invalid <- entries[vapply(file.path(stage, entries), .rc_storage_entry_type, "") != "directory"]
+  if (length(invalid))
+    stop("Missing or invalid staged package directories: ",
+         paste(sQuote(invalid), collapse = ", "), call. = FALSE)
+}
+
 rc_pending_run <- function(root, project, config, verbose, request, refs, reuse) {
   resuming <- is.null(request)
   next_dir <- file.path(root, "next")
   stage <- file.path(next_dir, "library")
+  staged <- file.path(root, "staged.rds")
   ready <- file.path(root, "ready.rds")
   context <- list(project = project, user = config$user, runtime = config$runtime,
                   cache = config$cache, write_cache = config$write_cache,
@@ -65,7 +88,8 @@ rc_pending_run <- function(root, project, config, verbose, request, refs, reuse)
       stop("Installation needs a writable cache.", call. = FALSE)
     if (!dir.create(root, recursive = TRUE, mode = "0700", showWarnings = FALSE))
       stop("Cannot create pending generation: ", root)
-    on.exit(if (dir.exists(root) && !file.exists(ready)) rc_pending_cleanup(root), add = TRUE)
+    on.exit(if (dir.exists(root) && !file.exists(staged) && !file.exists(ready))
+      rc_pending_cleanup(root), add = TRUE)
     if (!dir.create(stage, recursive = TRUE)) stop("Cannot create pending library.")
     if (verbose) message("Resolving and installing with pak ...")
     # Keep existing builds in pak's secondary library. Never expose writable
@@ -78,22 +102,24 @@ rc_pending_run <- function(root, project, config, verbose, request, refs, reuse)
       rc_collect_stage(stage, result, project, config, request$type, verbose, request$pins)
       stop("pak installation failed.")
     }
-    entries <- list.files(stage, all.files = TRUE, no.. = TRUE)
-    rc_package_names(entries)
-    if (length(setdiff(result$packages, entries)) ||
-        length(setdiff(entries, result$metadata$package)) ||
-        any(vapply(file.path(stage, entries), .rc_storage_entry_type, "") != "directory"))
-      stop("Incomplete or unexpected entries in pak's pending library.")
+    # Checkpoint a successful pak run before validating the directory. Never
+    # infer package identities from unrelated files or a partial pak failure.
+    entries <- intersect(list.files(stage, all.files = TRUE, no.. = TRUE),
+                         result$metadata$package)
     # Store just the plan fields needed for identity, provenance and retries.
     fields <- intersect(c("package", "ref", "version", "type", "platform", "sources"),
                         names(result$metadata))
     result$metadata <- as.data.frame(result$metadata)[, fields, drop = FALSE]
     rc_atomic_save_rds(list(schema = 1L, context = context, request = request,
-                            entries = entries, result = result), ready)
+                            entries = entries, result = result), staged)
+    rc_fault("install_staged")
   }
-  if (.rc_storage_entry_type(ready) != "file")
+  validating <- .rc_storage_entry_type(staged) != "missing"
+  if (validating && .rc_storage_exists(ready)) stop("Conflicting pending installation plans.")
+  plan <- if (validating) staged else ready
+  if (.rc_storage_entry_type(plan) != "file")
     stop("No completed pak plan. Discard with cache_resume(discard = TRUE) and retry install().")
-  state <- readRDS(ready)
+  state <- readRDS(plan)
   if (!identical(state$schema, 1L) || !identical(state$context, context))
     stop("Pending installation configuration changed. Restore the original settings or discard.")
   request <- state$request
@@ -102,8 +128,13 @@ rc_pending_run <- function(root, project, config, verbose, request, refs, reuse)
   if (.rc_storage_entry_type(next_dir) != "directory" ||
       .rc_storage_entry_type(stage) != "directory") stop("Invalid pending library.")
   rc_package_names(state$entries)
-  if (length(state$result$failure) || length(setdiff(state$result$packages, state$entries)))
+  if (length(state$result$failure) || length(setdiff(state$result$packages, state$entries)) ||
+      length(setdiff(state$entries, state$result$metadata$package)))
     stop("Invalid pending installation plan.")
+  if (validating) {
+    rc_pending_validate_stage(stage, root, state$entries)
+    if (!file.rename(staged, ready)) stop("Cannot finalize the pending installation plan.")
+  }
   pending <- list(root = root, next_dir = next_dir, stage = stage, entries = state$entries)
   rc_fault("install_ready")
   if (verbose) message("Pending library: ", stage, ". If interrupted, run cache_resume().")

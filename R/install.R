@@ -235,7 +235,7 @@ rc_pak_worker <- function(refs, stage, context_library, repositories, dependenci
                               !is.na(metadata$platform) & metadata$platform != "source"))
     stop("Source-only resolution returned a binary. No packages were installed.", call. = FALSE)
   options(pkg.platforms = attr(metadata, "rcommons.pak_platforms"))
-  candidates <- rc_pak_reuse(metadata, reuse)
+  candidates <- if (.Platform$OS.type == "unix") rc_pak_reuse(metadata, reuse) else rc_empty_records()
   reference <- NULL
   if (nrow(candidates)) {
     reference <- tempfile("rcommons-reference-")
@@ -372,6 +372,18 @@ install <- function(packages, project = getwd(), dependencies = TRUE,
                  version = version, hash = hash)
 }
 
+# A GitHub revision selects the requested source only. Let pak resolve it
+# unchanged, then offer repository dependencies from the resolved plan.
+# Existing local paths have already been normalized to local:: by rc_reference.
+rc_pak_reuse_request <- function(refs) {
+  plain <- grepl("^[A-Za-z][A-Za-z0-9.]*$", refs)
+  github <- grepl(paste0(
+    "^(?:[A-Za-z][A-Za-z0-9.]*=)?(?:github::|https?://github[.]com/|git@github[.]com:)?",
+    "[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+(?:[/@#][^?[:space:]]+)?$"
+  ), refs, perl = TRUE)
+  all(plain | github)
+}
+
 rc_install_set <- function(packages, project, dependencies, mode, config, upgrade,
                            type, verbose, clean = FALSE, version = NULL, hash = NULL) {
   if (!is.character(packages) || !length(packages) || anyNA(packages))
@@ -428,7 +440,7 @@ rc_install_set <- function(packages, project, dependencies, mode, config, upgrad
   if (length(fetch)) {
     reuse <- NULL
     if (dependencies && !upgrade && type == "auto" && !length(hashes) &&
-        !length(pins) && all(grepl("^[A-Za-z][A-Za-z0-9.]*$", fetch))) {
+        !length(pins) && rc_pak_reuse_request(fetch)) {
       current <- if (clean) rc_empty_records() else rc_current_records(project, config)
       reuse <- rbind(available[available$hash %in% current$hash, , drop = FALSE], rc_sort_records(available))
     }

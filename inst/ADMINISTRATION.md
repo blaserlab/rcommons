@@ -341,7 +341,17 @@ are kept unchanged. pak >= 0.11.2 is required for this installation path. See
 
 For `install()`, pak writes into `generations/.pending/next/library` under the
 current user's project and runtime. Keep room there for unpacked packages.
-Once pak succeeds, rcommons saves the plan privately, publishes builds under
+On Unix, a GitHub revision can use the same dependency cache as a bare
+package request. In verbose output, `Matching cached dependencies available
+to pak: N` counts the builds offered through a temporary secondary library.
+pak may still install a replacement. Check the final per-package report
+for `reused from cache`. Upgrades, source-only installs and explicit
+package version or hash pins bypass the secondary library.
+
+Once pak succeeds, rcommons saves the plan privately before validation.
+It moves pak's `_cache` working directory outside the pending library and
+removes it during cleanup. Other unexpected entries block publication and
+are reported by name. After validation, rcommons publishes builds under
 the configured cache policy, then replaces package directories with links.
 The pending generation becomes active only after validation and commit.
 
