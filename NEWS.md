@@ -1,3 +1,10 @@
+# rcommons 0.1.0.9026
+
+* `install()` now runs pak in the next private project generation. After
+  pak succeeds, `cache_resume()` can finish caching and commit that generation
+  across R restarts. Completed links are reused without hashing their payloads.
+  Use `cache_resume(discard = TRUE)` to abandon an unfinished installation.
+
 # rcommons 0.1.0.9025
 
 * Run cache queries and maintenance, project diagnostics and snapshots in

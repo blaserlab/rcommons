@@ -186,6 +186,7 @@ in the cache.
 | What would you like to do? | Command |
 |:--|:--|
 | Inspect your current package selection | `rcommons::catalog()` |
+| Finish an interrupted install after pak succeeded | `rcommons::cache_resume()` |
 | Find available builds and their hashes | `rcommons::cache_catalog()` |
 | Restore Sam's selection from an earlier commit | `rcommons::restore("sam", ref = "HEAD~5")` |
 | Return to your previous library | `rcommons::rollback()` |

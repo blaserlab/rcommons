@@ -310,3 +310,24 @@ test_that("pak build failures retain an installed dependency without switching g
   expect_identical(cache_catalog(ctx$config, verify = TRUE)$package, "rcValidLeaf")
   expect_identical(catalog(p, ctx$config), before)
 })
+
+test_that("a completed local pak installation survives interrupted publication", {
+  skip_if_not_installed("pak", minimum_version = "0.11.2")
+  ctx <- rc_pak_context()
+  project <- rc_pak_project(ctx, "resume")
+  pkg <- rc_pak_source(file.path(ctx$root, "source"), "rcPakResume", marker = "resumed")
+  before <- rc_test_ns("rc_project_paths")(project, ctx$config)
+  withr::with_options(list(rcommons.test.fault = function(point) {
+    if (point == "install_cached") stop("pause after publication")
+  }), {
+    expect_error(install(paste0("local::", pkg), project, config = ctx$config,
+                         verbose = FALSE), "pause after publication")
+  })
+  expect_identical(rc_test_ns("rc_project_paths")(project, ctx$config)$generation,
+                   before$generation)
+  # A second pak installation would now fail.
+  rc_test_ns("rc_unlink_entry")(pkg)
+  out <- cache_resume(project, ctx$config, verbose = FALSE)
+  expect_match(out$source[out$package == "rcPakResume"], "local::")
+  expect_identical(rc_pak_probe(project, ctx$config, "rcPakResume")$rcPakResume, "resumed")
+})

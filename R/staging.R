@@ -36,16 +36,28 @@ rc_stage_identity <- function(stage, name, metadata, expected_versions) {
 }
 
 rc_collect_stage <- function(stage, result, project, config, type, verbose,
-                             expected_versions = NULL, fetch = rc_fetch_packages) {
+                             expected_versions = NULL, fetch = rc_fetch_packages,
+                             pending = NULL, existing = NULL) {
   plan <- result$metadata
   entries <- list.dirs(stage, recursive = FALSE, full.names = FALSE)
   entries <- entries[grepl("^[A-Za-z][A-Za-z0-9.]*$", entries)]
   errors <- result$failure
-  missing <- setdiff(result$packages, entries)
+  missing <- setdiff(result$packages, if (is.null(pending)) entries else pending$entries)
   if (length(missing)) errors <- c(errors, paste("Missing from staging:", paste(missing, collapse = ", ")))
   if (verbose) message("Checking staged packages against the cache ...")
-  existing <- rc_cache_catalog(config, verify = FALSE)
+  if (is.null(existing)) existing <- rc_cache_catalog(config, verify = FALSE)
   records <- list()
+  if (!is.null(pending)) {
+    records <- rc_pending_scan(pending, existing, config)
+    for (name in names(records)) {
+      planned <- plan$version[match(name, plan$package)]
+      if (length(planned) && !is.na(planned) && nzchar(planned) &&
+          records[[name]]$version != planned)
+        stop("Pending link disagrees with the pak plan: ", name)
+    }
+    entries <- setdiff(pending$entries, names(records))
+    if (verbose) message(length(records), " already cached, ", length(entries), " remaining.")
+  }
   retries <- list()
   eligible <- list()
   for (name in entries) {
@@ -87,7 +99,10 @@ rc_collect_stage <- function(stage, result, project, config, type, verbose,
       rc_import_one(stage, name, config, source, existing)
     }, error = identity)
     if (inherits(entry, "error")) errors <- c(errors, paste0(name, ": ", conditionMessage(entry)))
-    else records[[name]] <- entry
+    else {
+      if (!is.null(pending)) rc_pending_link(pending, entry, config)
+      records[[name]] <- entry
+    }
   }
   progress()
   rc_index_flush(config)
@@ -106,7 +121,10 @@ rc_collect_stage <- function(stage, result, project, config, type, verbose,
       item
     }, error = identity)
     if (inherits(entry, "error")) errors <- c(errors, paste0(retry$reason, " Source retry: ", conditionMessage(entry)))
-    else records[[name]] <- entry
+    else {
+      if (!is.null(pending)) rc_pending_link(pending, entry, config)
+      records[[name]] <- entry
+    }
   }
   if (length(errors)) {
     retained <- if (length(records)) paste(names(records), collapse = ", ") else "none"

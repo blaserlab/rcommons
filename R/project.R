@@ -123,7 +123,7 @@ rc_write_tsv <- function(x, path) {
 
 rc_commit <- function(records, project, config, reason = "update", expected = NULL,
                       allow_loaded = FALSE, verbose = getOption("rcommons.worker.verbose", FALSE),
-                      requirements = NULL) {
+                      requirements = NULL, pending = NULL) {
   records <- rc_project_records(records)
   if ("rcommons" %in% requirements$parent)
     requirements <- requirements[requirements$parent != "rcommons", , drop = FALSE]
@@ -158,9 +158,15 @@ rc_commit <- function(records, project, config, reason = "update", expected = NU
     committed <- committed[grepl("^[0-9]{12}$", committed)]
     number <- if (length(committed)) max(as.numeric(committed)) + 1 else 1
     target <- file.path(paths$generations, sprintf("%012.0f", number))
-    stage <- tempfile(".staging-", tmpdir = paths$generations)
-    dir.create(file.path(stage, "library"), recursive = TRUE)
-    on.exit(if (dir.exists(stage)) rc_unlink_entry(stage), add = TRUE)
+    prepared <- !is.null(pending) && config$link_method != "copy"
+    if (prepared) {
+      stage <- pending$next_dir
+      rc_pending_prepare(pending, records)
+    } else {
+      stage <- tempfile(".staging-", tmpdir = paths$generations)
+      dir.create(file.path(stage, "library"), recursive = TRUE)
+      on.exit(if (dir.exists(stage)) rc_unlink_entry(stage), add = TRUE)
+    }
     links <- data.frame(package = records$package, mode = character(nrow(records)),
                          target = records$path, stringsAsFactors = FALSE)
     if (.Platform$OS.type == "unix" && config$link_method %in% c("auto", "symlink") && nrow(records)) {
@@ -169,15 +175,19 @@ rc_commit <- function(records, project, config, reason = "update", expected = NU
       if (any(missing)) stop("Missing cache target: ", records$path[which(missing)[1L]],
                              ". Run cache_reindex() on the affected cache.")
       dest <- file.path(stage, "library", records$package)
-      if (!all(file.symlink(records$path, dest))) stop("Could not create project symlinks.")
+      add <- if (prepared) !file.exists(dest) else rep(TRUE, length(dest))
+      if (any(add) && !all(file.symlink(records$path[add], dest[add])))
+        stop("Could not create project symlinks.")
       links$mode <- "symlink"
       rc_fault("project_link")
     } else {
       progress <- rc_progress("Linking", records$package, verbose)
       for (i in seq_len(nrow(records))) {
         progress(i)
-        links$mode[i] <- rc_link_package(records$path[i], file.path(stage, "library", records$package[i]),
-                                          method = config$link_method)
+        dest <- file.path(stage, "library", records$package[i])
+        links$mode[i] <- if (prepared && file.exists(dest)) {
+          if (config$link_method == "auto") "junction" else config$link_method
+        } else rc_link_package(records$path[i], dest, method = config$link_method)
         rc_fault("project_link")
       }
       progress()
@@ -195,6 +205,7 @@ rc_commit <- function(records, project, config, reason = "update", expected = NU
     writeLines("rcommons-project-generation-1", file.path(stage, "COMPLETE"))
     rc_fault("project_before_commit")
     if (!file.rename(stage, target)) stop("Unable to commit the new project generation; the previous library is unchanged.", call. = FALSE)
+    if (!is.null(pending)) rc_pending_cleanup(pending$root)
     # A fresh clone may already contain this user's recorded environment.
     # Do not replace that record just because a private library was created.
     if (reason != "initialize" || !file.exists(paths$project_catalog)) {

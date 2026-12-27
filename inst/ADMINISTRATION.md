@@ -323,11 +323,21 @@ are kept unchanged. pak >= 0.11.2 is required for this installation path. See
 
 ### Source downloads and installed caches
 
-rcommons installs through a temporary staging library, imports completed installed
-packages into its immutable cache, and removes the staging library on completion
-or an ordinary failure. An abruptly killed process can leave temporary work for
-later administrative inspection. rcommons does not keep a second pristine source
-archive beside every installed package, and a binary install may download no source.
+For `install()`, pak writes into `generations/.pending/next/library` under the
+current user's project and runtime. Keep room there for unpacked packages.
+Once pak succeeds, rcommons saves the plan privately, publishes builds under
+the configured cache policy, then replaces package directories with links.
+The pending generation becomes active only after validation and commit.
+
+If caching stops, reopen the same project and run `rcommons::cache_resume()`.
+A separate install lock serializes writers to this working library. A newer
+committed generation prevents a stale resume. To abandon pending work, use
+`rcommons::cache_resume(discard = TRUE)`. This keeps published builds and
+committed generations. If the worker stopped before it recorded pak success,
+discard the incomplete work and repeat the original installation.
+
+rcommons does not keep a second pristine source archive beside every installed
+package, and a binary install may download no source.
 
 pak separately uses a persistent cache for downloaded/built archives and a temporary
 download working area. `pak::cache_summary()` reports the persistent `cachepath`;

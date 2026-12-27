@@ -314,14 +314,21 @@ rc_fetch_packages <- function(refs, project, config, dependencies, upgrade,
   stage <- tempfile("rcommons-pak-library-")
   dir.create(stage)
   on.exit(if (dir.exists(stage)) rc_unlink_entry(stage), add = TRUE)
-  context <- c(build_library, rc_project_paths(project, config)$library)
-  result <- rc_subprocess("rc_pak_worker", list(refs = refs, stage = stage,
-    context_library = context, repositories = config$repos,
-    dependencies = dependencies, upgrade = upgrade, expected_versions = expected_versions,
-    type = type, reuse = reuse), config = config, stream = verbose)
+  result <- rc_stage_packages(stage, refs, project, config, dependencies, upgrade,
+                              expected_versions, type, verbose, build_library, reuse)
   collected <- rc_collect_stage(stage, result, project, config, type, verbose, expected_versions)
   if (NROW(result$reused)) collected$records <- rbind(collected$records, result$reused)
   collected
+}
+
+rc_stage_packages <- function(stage, refs, project, config, dependencies, upgrade,
+                              expected_versions, type, verbose, build_library = NULL,
+                              reuse = NULL) {
+  context <- c(build_library, rc_project_paths(project, config)$library)
+  rc_subprocess("rc_pak_worker", list(refs = refs, stage = stage,
+    context_library = context, repositories = config$repos,
+    dependencies = dependencies, upgrade = upgrade, expected_versions = expected_versions,
+    type = type, reuse = reuse), config = config, stream = verbose)
 }
 
 install <- function(packages, project = getwd(), dependencies = TRUE,
@@ -410,47 +417,66 @@ rc_install_set <- function(packages, project, dependencies, mode, config, upgrad
     } else fetch <- c(fetch, request$ref)
   }
   paths <- rc_project_paths(project, config)
-  current <- if (clean) rc_empty_records() else rc_current_records(project, config)
-  fixed <- NULL; fetched <- character()
+  if (dir.exists(file.path(paths$generations, ".pending")))
+    stop("An installation is pending. Run cache_resume() or cache_resume(discard = TRUE).",
+         call. = FALSE)
+  request <- list(base = paths$generation, clean = clean, dependencies = dependencies,
+                  upgrade = upgrade, type = type, pins = pins, hashes = hashes,
+                  cached = vapply(cached, function(x) x$name, character(1)),
+                  mode = mode, repair = FALSE)
   if (length(fetch)) {
-    if (verbose) message("Resolving and installing with pak ...")
     reuse <- NULL
     if (dependencies && !upgrade && type == "auto" && !length(hashes) &&
         !length(pins) && all(grepl("^[A-Za-z][A-Za-z0-9.]*$", fetch))) {
+      current <- if (clean) rc_empty_records() else rc_current_records(project, config)
       reuse <- rbind(available[available$hash %in% current$hash, , drop = FALSE], rc_sort_records(available))
     }
-    result <- rc_fetch_packages(fetch, project, config, dependencies, upgrade,
-                                expected_versions = pins, type = type, verbose = verbose, reuse = reuse)
-    fetched <- setdiff(result$packages, "rcommons")
-    # Explicit source requests stay bound to the artifacts pak actually built;
-    # later cache arrivals may not substitute a different same-version build.
+    return(rc_pending_install(project, config, verbose, request, fetch, reuse))
+  }
+  rc_finish_install(project, config, verbose, request, view, previous_paths)
+}
+
+rc_finish_install <- function(project, config, verbose, request, view, previous_paths,
+                              result = NULL, pending = NULL) {
+  current <- if (request$clean) rc_empty_records() else rc_current_records(project, config)
+  dependencies <- request$dependencies
+  pins <- request$pins
+  hashes <- request$hashes
+  mode <- request$mode
+  fixed <- NULL
+  roots <- request$cached
+  if (!is.null(result) && !request$repair) {
+    # Bind explicit source requests to the exact artifacts pak actually built.
     fixed <- result$records
-    view <- rc_index_view(config)
+    roots <- unique(c(roots, setdiff(result$packages, "rcommons")))
   }
   if (verbose) message("Selecting compatible packages for the project ...")
-  roots <- unique(c(vapply(cached, function(x) x$name, character(1)), fetched))
-  # An earlier interrupted import may have cached a root before its dependencies.
-  # Never switch versions of a requested root just to repair a cache gap.
-  attempted <- character()
+  attempted <- if (request$repair) result$packages else character()
   repeat {
     selected <- tryCatch(rc_index_select(view, roots, FALSE, current = current,
       dependencies = dependencies, versions = pins, hashes = hashes, fixed = fixed),
       rcommons_missing_dependency = identity)
     if (!inherits(selected, "rcommons_missing_dependency")) break
     missing <- selected$package
-    if (mode == "cache" || !dependencies || !length(cached) || missing %in% attempted ||
+    if (mode == "cache" || !dependencies || !length(request$cached) || missing %in% attempted ||
         !length(config$repos) || !length(config$write_cache)) stop(selected)
     attempted <- c(attempted, missing)
     if (verbose) message("Fetching missing cached dependency: ", missing)
-    rc_fetch_packages(missing, project, config, TRUE, upgrade, type = type, verbose = verbose)
+    if (is.null(pending)) {
+      request$repair <- TRUE
+      return(rc_pending_install(project, config, verbose, request, missing))
+    }
+    rc_fetch_packages(missing, project, config, TRUE, request$upgrade,
+                      type = request$type, verbose = verbose)
     view <- rc_index_view(config)
   }
   requirements <- selected$deps
   selected <- selected$records
   combined <- rc_exact_records(rc_merge_records(current, selected), view)
   target <- rc_commit(combined, project, config,
-                      reason = if (length(fetch)) "pak-install" else if (mode == "cache") "cache-link" else "cache-install",
-                      expected = paths$generation, verbose = verbose, requirements = requirements)
+                      reason = if (!is.null(result)) "pak-install" else if (mode == "cache") "cache-link" else "cache-install",
+                      expected = request$base, verbose = verbose, requirements = requirements,
+                      pending = pending)
   if (verbose) {
     # Read this operation's immutable manifest, even if another writer has
     # already advanced the project. Never claim success for an aborted commit.

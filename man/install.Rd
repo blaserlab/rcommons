@@ -62,8 +62,9 @@ repository dependencies from a temporary secondary library of cache links.
 Only staged builds are imported. Upgrades, pins, source builds and explicit
 references use the full isolated staging path.
 
-pak 0.11.2 or newer installs into an isolated staging library, and completed installed builds
-are imported into the configured writable cache. Explicit source requests remain
+pak 0.11.2 or newer installs directly into a pending project generation.
+After pak succeeds, completed builds are published to the configured writable
+cache. Use \code{\link{cache_resume}()} after an interruption during caching. Explicit source requests remain
 bound to the artifacts pak actually installed. A writable personal overlay may
 be used alongside a read-only shared cache. pak is optional for cache-only
 operations and does not automatically install operating-system packages here.
@@ -121,9 +122,9 @@ committed on failure. With dependencies enabled, \code{install()} can fetch a
 missing dependency of an already cached root using configured repositories
 and a writable cache. Use \code{mode = "cache"} for offline operation.
 
-The temporary staging library and temporary dependency-request directory are
-removed after the operation, including on failure. The imported installed
-package remains in the rcommons cache. Downloaded source or binary archives
+Once pak succeeds, the pending library persists until commit or explicit
+discard. An ordinary pak error cleans up the failed working library after
+salvage. The temporary dependency-request directory is separate. Downloaded source or binary archives
 and locally built archives normally remain in pak's separate, user-scoped
 persistent cache. A binary installation does not necessarily download any
 source archive. Inspect the actual location with
