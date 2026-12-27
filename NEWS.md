@@ -1,3 +1,10 @@
+# rcommons 0.1.0.9031
+
+* On Unix, repeated installs can reuse GitHub dependencies whose installed
+  metadata matches the exact commit and repository resolved by pak. Direct
+  GitHub requests still go through pak. Changed commits and incomplete
+  identities remain eligible for a fresh installation.
+
 # rcommons 0.1.0.9030
 
 * Unix installs now offer cached repository dependencies by package name and

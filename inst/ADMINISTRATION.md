@@ -358,6 +358,15 @@ to that source. If several builds match, the current project's build is
 preferred. A matching version alone does not establish identical contents.
 Use an exact cache hash when a specific build is required.
 
+Starting in 0.1.0.9031, GitHub dependencies can also be linked into the
+secondary library. rcommons compares pak's resolved commit with `RemoteSha`
+in the cached package's `DESCRIPTION`, along with the package, version,
+GitHub host, owner, repository and subdirectory. A branch name, abbreviated
+commit or cache content hash alone cannot identify a GitHub checkout.
+Missing metadata leaves the dependency for pak to install. Existing builds
+with complete metadata need no reimport. The directly requested GitHub
+package still goes through pak, which may contact GitHub to resolve refs.
+
 Once pak succeeds, rcommons saves the plan privately before validation.
 It moves pak's `_cache` working directory outside the pending library and
 removes it during cleanup. Other unexpected entries block publication and

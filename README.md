@@ -143,9 +143,11 @@ On Unix, `rcommons::install("github::owner/repo@revision")` asks pak to
 install that GitHub revision. If the cache already contains repository
 dependencies at the exact versions pak selects for this runtime, pak can
 reuse them, including builds imported from an existing R library. A stored
-URL or an incomplete source label does not disqualify a build. Explicit
-remote dependencies still use their requested sources. The same applies to
-shorthand requests such as `"owner/repo"`.
+URL or an incomplete source label does not disqualify a repository build.
+For dependencies listed as GitHub remotes, rcommons also checks the
+repository, subdirectory and full commit SHA. Repeating the install can
+reuse unchanged GitHub dependencies even when the requested package is
+rebuilt. The same applies to shorthand requests such as `"owner/repo"`.
 
 In your analysis script, load the package as usual.
 

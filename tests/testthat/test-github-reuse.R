@@ -111,7 +111,54 @@ test_that("only usable repository dependencies at the planned versions are offer
   expect_identical(hits$hash, c(2L, 6L))
 })
 
-test_that("a GitHub install preserves reused builds across scratch cleanup and resume", {
+rc_test_github_meta <- function(repo, sha = strrep("a", 40)) {
+  c(RemoteType = "github", RemoteHost = "api.github.com", RemoteUsername = "org",
+    RemoteRepo = repo, RemoteSha = sha, RemoteRef = "HEAD")
+}
+
+rc_test_github_build <- function(path, package, meta) {
+  dir.create(path)
+  fields <- c(Package = package, Version = "1.0", meta)
+  write.dcf(as.data.frame(as.list(fields)), file.path(path, "DESCRIPTION"))
+  path
+}
+
+test_that("GitHub reuse requires a resolved commit and matching installed metadata", {
+  p <- withr::local_tempdir()
+  meta <- c(rc_test_github_meta("repo"), RemoteSubdir = "pkg")
+  plan <- data.frame(package = c("root", "leaf"), version = "1.0", type = "github")
+  plan$metadata <- list(meta, meta)
+  attr(plan, "rcommons.requested_packages") <- "root"
+  attr(plan, "rcommons.pak_refs") <- "github::org/root"
+  build <- function(name, fields, package = "leaf") {
+    data.frame(package = package, version = "1.0", hash = name,
+      path = rc_test_github_build(file.path(p, name), package, fields),
+      source = paste0(package, "=github::org/repo/pkg@", strrep("a", 40)))
+  }
+  bad <- rbind(build("root", meta, "root"),
+    build("old", replace(meta, "RemoteSha", strrep("b", 40))),
+    build("fork", replace(meta, "RemoteUsername", "fork")),
+    build("host", replace(meta, "RemoteHost", "other.example")),
+    build("repo", replace(meta, "RemoteRepo", "other")),
+    build("path", replace(meta, "RemoteSubdir", "Pkg")),
+    build("unknown", meta[names(meta) != "RemoteSha"]),
+    build("short", replace(meta, "RemoteSha", "aaaaaaa")))
+  good <- build("good", replace(meta, "RemoteRef", "main"))
+  select <- rc_test_ns("rc_pak_reuse")
+  expect_equal(nrow(select(plan, bad)), 0L)
+  hits <- select(plan, rbind(bad, good))
+  expect_identical(hits$hash, "good")
+  # GitHub-only matches must not add a repository pin or a deps:: request.
+  tmp <- file.path(p, "constraints")
+  expect_identical(rc_test_ns("rc_pak_reuse_refs")(plan, hits, tmp), "github::org/root")
+  expect_false(dir.exists(tmp))
+  plan$metadata[[2]]["RemoteSha"] <- strrep("c", 40)
+  expect_equal(nrow(select(plan, good)), 0L)
+  plan$metadata <- NULL
+  expect_equal(nrow(select(plan, good)), 0L)
+})
+
+test_that("a GitHub install preserves 404 repository and four GitHub builds on resume", {
   project <- withr::local_tempdir()
   cfg <- commons_config(cache = file.path(project, "cache"), verbose = FALSE)
   root <- file.path(project, ".pending")
@@ -120,20 +167,30 @@ test_that("a GitHub install preserves reused builds across scratch cleanup and r
   deps <- paste0("dep", seq_len(408))
   records <- data.frame(package = deps, version = "1.0", path = project,
                         source = paste0("repository:RSPM::", deps, "@1.0"), hash = seq_along(deps))
+  remote <- 405:408
+  for (i in remote) {
+    records$path[i] <- rc_test_github_build(file.path(project, deps[i]), deps[i],
+                                            rc_test_github_meta(deps[i]))
+    records$source[i] <- paste0("github::org/", deps[i], "@", strrep("a", 40))
+  }
   worker <- function(stage, refs, ..., reuse) {
     expect_identical(refs, ref)
     plan <- data.frame(package = c("blaseRtools", deps), version = "1.0",
                        type = c("github", rep("standard", length(deps))))
+    plan$type[1L + remote] <- "github"
+    plan$metadata <- vector("list", nrow(plan))
+    plan$metadata[1L + remote] <- lapply(deps[remote], rc_test_github_meta)
     attr(plan, "rcommons.requested_packages") <- "blaseRtools"
-    attr(plan, "rcommons.pak_refs") <- c(ref, paste0("standard::", deps, "@1.0"))
+    attr(plan, "rcommons.pak_refs") <- c(ref, paste0("standard::", deps[-remote], "@1.0"))
     hits <- rc_test_ns("rc_pak_reuse")(plan, reuse)
+    expect_identical(hits$package, deps)
     directory <- tempfile()
     on.exit(unlink(directory, recursive = TRUE))
     request <- rc_test_ns("rc_pak_reuse_refs")(plan, hits, directory)
     expect_identical(request, c(ref, paste0("deps::", normalizePath(directory, winslash = "/"))))
     desc <- read.dcf(file.path(directory, "DESCRIPTION"))[1, ]
     constraints <- rc_test_ns("rc_parse_dependencies")(desc, "test", strrep("a", 64))
-    expect_identical(constraints$package, deps)
+    expect_identical(constraints$package, deps[-remote])
     expect_true(all(constraints$op == "==" & constraints$version == "1.0"))
     dir.create(file.path(stage, "blaseRtools"))
     dir.create(file.path(stage, "_cache"))
@@ -155,15 +212,17 @@ test_that("the Unix worker offers links and records only builds pak did not repl
   p <- withr::local_tempdir()
   stage <- file.path(p, "stage")
   ref <- "github::owner/repo@abcdef"
-  plan <- data.frame(package = c("actualName", "leaf", "rebuilt"),
-                     type = c("github", "standard", "standard"), version = "1.0",
-                     ref = c(ref, "leaf", "rebuilt"))
+  plan <- data.frame(package = c("actualName", "leaf", "rebuilt", "remote"),
+                     type = c("github", "standard", "github", "github"), version = "1.0",
+                     ref = c(ref, "leaf", "org/rebuilt", "org/remote"))
+  plan$metadata <- lapply(plan$package, rc_test_github_meta)
   attr(plan, "rcommons.requested_packages") <- "actualName"
-  attr(plan, "rcommons.pak_refs") <- c(ref, "standard::leaf@1.0", "standard::rebuilt@1.0")
+  attr(plan, "rcommons.pak_refs") <- c(ref, "standard::leaf@1.0")
   builds <- data.frame(package = plan$package, version = "1.0",
                        source = paste0("installed::", plan$package, "@1.0"),
                        path = file.path(p, plan$package))
-  for (path in builds$path) dir.create(path)
+  for (i in seq_len(nrow(builds)))
+    rc_test_github_build(builds$path[i], builds$package[i], plan$metadata[[i]])
   withr::local_options(list(repos = getOption("repos"), pkg.platforms = NULL, pkg.sysreqs = FALSE,
     pkg.sysreqs_db_update = FALSE, pkg.sysreqs_lookup_system = FALSE,
     pkg.include_linkingto = TRUE))
@@ -181,14 +240,15 @@ test_that("the Unix worker offers links and records only builds pak did not repl
       expect_length(refs, 2L)
       constraints <<- sub("^deps::", "", refs[2])
       expect_true(file.exists(file.path(constraints, "DESCRIPTION")))
-      expect_identical(list.files(reference), c("leaf", "rebuilt"))
+      expect_identical(list.files(reference), c("leaf", "rebuilt", "remote"))
       expect_identical(Sys.readlink(file.path(reference, "leaf")), builds$path[2])
+      expect_identical(Sys.readlink(file.path(reference, "remote")), builds$path[4])
       for (name in c("actualName", "rebuilt", "_cache")) dir.create(file.path(stage, name))
       list(packages = "actualName", metadata = metadata)
     }, .package = "rcommons")
   expect_message(out <- rc_test_ns("rc_pak_worker")(ref, stage, character(),
-    getOption("repos"), TRUE, FALSE, reuse = builds), "available to pak: 2")
-  expect_identical(out$reused$package, "leaf")
+    getOption("repos"), TRUE, FALSE, reuse = builds), "available to pak: 3")
+  expect_identical(out$reused$package, c("leaf", "remote"))
   expect_false(dir.exists(secondary))
   expect_false(dir.exists(constraints))
   expect_true(all(dir.exists(builds$path)))

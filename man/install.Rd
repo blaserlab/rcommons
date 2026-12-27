@@ -71,9 +71,15 @@ these matches. For example, a package imported with an \code{installed::}
 label or a URL can satisfy a repository dependency. The stored source and
 hash are preserved. No reimport is necessary.
 
-rcommons passes the matching versions to pak as exact dependency constraints.
-Direct requests and dependencies that the plan specifies as GitHub, URL,
-local or other remote sources are excluded from reuse. If pak installs a
+rcommons passes matching repository versions to pak as exact dependency
+constraints. For a GitHub dependency, the cached package must also match
+the GitHub host, owner, repository, subdirectory and full commit SHA
+resolved by pak. rcommons checks the installed \file{DESCRIPTION} and
+preserves the GitHub requirement. A branch that moves to a new commit
+requires a matching build even when the package version is unchanged.
+
+Direct requests, local paths, URLs and other remote types are excluded
+from this secondary library. If pak installs a
 replacement, the staged build takes precedence. Upgrades, explicit
 package version or hash pins, \code{type = "source"}, \code{dependencies = FALSE},
 references with query options and other source types bypass this optimization.

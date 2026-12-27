@@ -136,7 +136,29 @@ rc_collect_stage <- function(stage, result, project, config, type, verbose,
   list(records = imported, packages = result$packages)
 }
 
-# Limit pak's secondary library to exact repository dependencies of this plan.
+# Compare pak's resolved GitHub metadata with the installed DESCRIPTION.
+# Branch names can move and unrelated commits often share a package version.
+rc_pak_github_identity <- function(desc) {
+  if (!is.character(desc) || anyDuplicated(names(desc))) return(NULL)
+  fields <- c("RemoteType", "RemoteHost", "RemoteUsername", "RemoteRepo", "RemoteSha")
+  id <- tolower(desc[fields])
+  if (anyNA(id) || any(!nzchar(id)) || id[1L] != "github" ||
+      !grepl("^[0-9a-f]{40}$", id[5L])) return(NULL)
+  # GitHub owner and repository names are case-insensitive, paths are not.
+  c(unname(id), .rc_storage_description_field(desc, "RemoteSubdir"))
+}
+
+rc_pak_github_match <- function(metadata, row, path) {
+  if (is.null(metadata$metadata)) return(FALSE)
+  target <- rc_pak_github_identity(metadata$metadata[[row]])
+  if (is.null(target)) return(FALSE)
+  desc <- tryCatch(rc_read_description(path), error = function(e) NULL)
+  !is.null(desc) && identical(desc[["Package"]], metadata$package[[row]]) &&
+    identical(desc[["Version"]], metadata$version[[row]]) &&
+    identical(rc_pak_github_identity(desc), target)
+}
+
+# Limit pak's secondary library to exact dependencies of this plan.
 # Only the first library is writable by pak. Never pass a project generation
 # or a shared cache directory as its installation destination.
 rc_pak_reuse <- function(metadata, records) {
@@ -149,8 +171,10 @@ rc_pak_reuse <- function(metadata, records) {
   # rc_index_view already restricts records to the configured runtime. Their
   # source strings describe provenance, including imports and repository URLs.
   repository <- metadata$type %in% c("standard", "cran", "bioc")
-  excluded <- c(roots, "rcommons", metadata$package[!repository])
-  ids <- which(repository & !metadata$package %in% excluded &
+  github <- metadata$type %in% "github"
+  # Ambiguous source requirements must go back through pak.
+  excluded <- c(roots, "rcommons", metadata$package[duplicated(metadata$package)])
+  ids <- which((repository | github) & !metadata$package %in% excluded &
                !is.na(metadata$version) & nzchar(metadata$version))
   if (!length(ids)) return(rc_empty_records())
   key <- function(x) paste(x$package, x$version, sep = "@")
@@ -158,6 +182,14 @@ rc_pak_reuse <- function(metadata, records) {
   # Records are already ordered with the current project's hashes first.
   # A missing preferred build must not hide a second usable match.
   found <- found[dir.exists(found$path), , drop = FALSE]
+  rows <- match(found$package, metadata$package)
+  remote <- which(github[rows])
+  if (length(remote)) {
+    keep <- rep(TRUE, nrow(found))
+    keep[remote] <- vapply(remote, function(i)
+      rc_pak_github_match(metadata, rows[i], found$path[i]), logical(1))
+    found <- found[keep, , drop = FALSE]
+  }
   found[!duplicated(found$package), , drop = FALSE]
 }
 
@@ -167,6 +199,12 @@ rc_pak_reuse <- function(metadata, records) {
 rc_pak_reuse_refs <- function(metadata, candidates, directory) {
   refs <- attr(metadata, "rcommons.pak_refs")
   rows <- match(candidates$package, metadata$package)
+  # Leave GitHub Remotes intact so pak can check the installed commit again.
+  # Only repository matches need to move into the version constraints.
+  repository <- metadata$type[rows] %in% c("standard", "cran", "bioc")
+  if (!any(repository)) return(refs)
+  candidates <- candidates[repository, , drop = FALSE]
+  rows <- rows[repository]
   pins <- paste0(metadata$type[rows], "::", candidates$package, "@", candidates$version)
   exact <- sprintf("%s (== %s)", candidates$package, candidates$version)
   proxy <- rc_pak_proxy(directory, Imports = paste(exact, collapse = ", "))
