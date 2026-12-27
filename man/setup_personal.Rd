@@ -16,19 +16,24 @@ setup_site(cache, path = "Rprofile.site.proposed", repos = NULL,
            template_root = dirname(cache),
            project_guard = c("off", "warn", "enforce"),
            base_project = "~/.rcommons/baseproject",
-           protected_paths = character(), bioc_version = NULL)
+           protected_paths = character(), bioc_version = NULL,
+           from = NULL)
 }
 \arguments{
 \item{overwrite}{Allow a managed block to be added to or updated in an
-existing file. Changed files are backed up. Preserve any custom settings
-by specifying them again.}
+existing file. Changed files are backed up. This controls the destination
+only. Use \code{from} to select a source profile.}
+\item{from}{Optional existing site profile to read without executing it.
+If both \code{cache} and \code{from} are omitted, use \env{R_PROFILE}
+when set, otherwise \file{Rprofile.site} in \code{R.home("etc")}.}
 \item{bioc_version}{Optional Bioconductor release string for the R major.minor
 running setup, e.g. \code{"3.24"} for R 4.6. A named character vector can
 cover multiple R series. See \code{\link{rcommons_config}}. The default
 \code{NULL} leaves \env{R_BIOC_VERSION} alone.}
 \item{repos}{Optional named character vector of repository URLs.}
 \item{cache}{Personal package cache or, for site setup, an existing shared
-cache directory that readers can access.}
+cache directory that readers can access. Supplying \code{cache} without
+\code{from} creates a fresh site configuration using the argument defaults.}
 \item{library_root}{Optional location for private project libraries.}
 \item{verbose}{Print a message about the generated file.}
 \item{cache_policy}{Site default for logins outside \code{publishers}.
@@ -65,6 +70,22 @@ and deployed by an administrator. By default, the site cache is
 read-only. Both site and group profiles resolve the login and private paths
 at startup. Use a read-only or hybrid default to designate specific publishers.
 A shared default requires write access for every user.
+
+When updating a site, supply only the changes. For example, run
+\code{rcommons::setup_site(bioc_version = "3.24")} under R 4.6.
+The reader recovers the saved policy and publisher list before any
+login-specific changes. Omitted settings and code outside the managed
+block are preserved. Explicit \code{repos = NULL} restores repository
+defaults and \code{publishers = character()} clears the publisher list.
+A scalar release replaces the pin for the current R series alone.
+A named vector replaces the entire mapping and \code{bioc_version = NULL}
+clears all pins.
+
+Load rcommons from the same tools library used by the source profile.
+If the block is missing, ambiguous or cannot be reproduced, setup stops.
+To change the cache, supply both \code{from} and \code{cache}. To edit
+in place, use the same file for \code{from} and \code{path} and set
+\code{overwrite = TRUE}. Review a separate proposal before deployment.
 
 Site profiles preserve \file{~/} in the guard settings until each user's
 session resolves the paths. Keep the fallback outside protected trees.

@@ -271,31 +271,38 @@ rc_profile_read <- function(path) {
   rawToChar(readBin(path, "raw", n = size))
 }
 
-rc_profile_merge <- function(existing, block) {
+rc_profile_region <- function(existing) {
   begin <- gregexpr("(?m)^# >>> rcommons managed startup >>>\\r?$",
                     existing, perl = TRUE)[[1L]]
   end <- gregexpr("(?m)^# <<< rcommons managed startup <<<\\r?$",
                   existing, perl = TRUE)[[1L]]
   nb <- if (begin[[1L]] < 0L) 0L else length(begin)
   ne <- if (end[[1L]] < 0L) 0L else length(end)
-  newline <- if (grepl("\r\n", existing, fixed = TRUE)) "\r\n" else "\n"
-  remove <- is.null(block)
-  if (remove && nb == 0L && ne == 0L) return(existing)
-  block <- paste(block, collapse = newline)
-  if (nb == 0L && ne == 0L) {
-    separator <- if (!nzchar(existing)) "" else if (endsWith(existing, "\n")) newline else paste0(newline, newline)
-    return(paste0(existing, separator, block, newline))
-  }
+  if (nb == 0L && ne == 0L) return(NULL)
   if (nb != 1L || ne != 1L || begin[[1L]] >= end[[1L]]) {
     stop("The existing profile has incomplete or duplicate rcommons managed markers; it has not been changed.",
          call. = FALSE)
   }
-  before <- if (begin[[1L]] > 1L) substr(existing, 1L, begin[[1L]] - 1L) else ""
   after_start <- end[[1L]] + attr(end, "match.length")[[1L]]
   if (substr(existing, after_start, after_start) == "\n") after_start <- after_start + 1L
-  after <- if (after_start <= nchar(existing)) substring(existing, after_start) else ""
-  if (remove) return(paste0(before, after))
-  paste0(before, block, newline, after)
+  list(before = substr(existing, 1L, begin[[1L]] - 1L),
+       block = substr(existing, begin[[1L]], after_start - 1L),
+       after = substring(existing, after_start))
+}
+
+rc_profile_merge <- function(existing, block) {
+  region <- rc_profile_region(existing)
+  if (is.null(block)) {
+    if (is.null(region)) return(existing)
+    return(paste0(region$before, region$after))
+  }
+  newline <- if (grepl("\r\n", existing, fixed = TRUE)) "\r\n" else "\n"
+  block <- gsub("\r?\n", newline, paste(block, collapse = "\n"))
+  if (is.null(region)) {
+    separator <- if (!nzchar(existing)) "" else if (endsWith(existing, "\n")) newline else paste0(newline, newline)
+    return(paste0(existing, separator, block, newline))
+  }
+  paste0(region$before, block, newline, region$after)
 }
 
 write_profile <- function(path, config = NULL, overwrite = FALSE,
@@ -307,7 +314,8 @@ write_profile <- function(path, config = NULL, overwrite = FALSE,
   rc_profile_save(path, rc_profile_lines(config), overwrite, verbose)
 }
 
-rc_profile_save <- function(path, block, overwrite, verbose, validate = NULL) {
+rc_profile_save <- function(path, block, overwrite, verbose, validate = NULL,
+                            source_text = NULL, source_path = NULL) {
   if (dir.exists(path)) stop("Profile path is a directory: ", path, call. = FALSE)
   exists <- file.exists(path)
   if (exists && !overwrite) {
@@ -315,7 +323,12 @@ rc_profile_save <- function(path, block, overwrite, verbose, validate = NULL) {
          call. = FALSE)
   }
   original <- if (exists) rc_profile_read(path) else ""
-  result <- rc_profile_merge(original, block)
+  if (!is.null(source_text) && !identical(source_text, rc_profile_read(source_path)))
+    stop("Site profile changed while preparing the update. Retry.", call. = FALSE)
+  if (!is.null(source_text) && exists &&
+      !identical(rc_profile_merge(original, NULL), rc_profile_merge(source_text, NULL)))
+    stop("Unmanaged profile content differs. Choose a new proposal path.", call. = FALSE)
+  result <- rc_profile_merge(if (is.null(source_text)) original else source_text, block)
   if (identical(original, result)) {
     if (!is.null(validate)) validate(path)
     return(invisible(path))

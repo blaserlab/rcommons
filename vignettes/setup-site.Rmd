@@ -152,22 +152,47 @@ It leaves the running installation alone. By default, everyone can add
 cached packages only to their private project libraries. Only a maintainer can add new
 builds to the site cache.
 
+### Change an existing site
+
+Start R with the same tools library that generated the site profile.
+Omit `cache` to read the installed settings. The input is the file
+selected by `R_PROFILE` or, by default, `file.path(R.home("etc"), "Rprofile.site")`.
+The output is a complete proposal, including custom code outside the managed
+block. Review the diff and test the proposal before deploying it.
+
+```r
+proposal <- rcommons::setup_site(project_guard = "enforce")
+```
+
+To build on an earlier proposal, name it explicitly. This example clears
+the publisher list and keeps the default cache policy and other settings.
+
+```r
+revised <- rcommons::setup_site(from = proposal, publishers = character(),
+                                path = "Rprofile.site.revised")
+```
+
+Supply both `from` and `cache` when moving the cache. Supplying `cache`
+alone starts a fresh configuration. Use `overwrite = TRUE` to replace
+an existing proposal after review. If the code outside the managed block
+differs, choose a new output path. Setup never executes the source profile.
+It stops if it cannot reproduce the managed site block with the loaded tools.
+
 ### Select a Bioconductor release {#bioconductor}
 
 Two Bioconductor releases can use the same R series. If pak selects an
 older release, set the release explicitly when you generate the profile.
-For example, to use Bioconductor 3.24 throughout R 4.6, add
-`bioc_version = "3.24"` to your usual call. Keep your repository URLs,
-publishers, cache policy, project guard and other site settings.
+For example, to use Bioconductor 3.24 throughout R 4.6 on an existing site,
+change only the current R series. Pins for other series stay in place.
 
 ```r
 stopifnot(as.character(getRversion()[1, 1:2]) == "4.6")
-proposal <- rcommons::setup_site(shared, bioc_version = "3.24",
+proposal <- rcommons::setup_site(bioc_version = "3.24",
                                  path = "Rprofile.site.bioc")
 ```
 
-The example uses the default read-only policy. Review and deploy the
-proposal as described below. Start a fresh session and check both processes.
+The proposal retains the site's cache policy. Test the proposal as
+described below. Start a fresh session and check both processes.
 
 ```r
 s <- rcommons::startup_status(verbose = FALSE)
@@ -293,10 +318,10 @@ the investigator's fallback project.
 
 ### Review the proposal
 
-Review the proposed code and merge it into a **copy** of your current
-site profile. If you have no existing profile, use the proposal as
-your test copy. In this example the copy is saved as
-`/opt/rcommons/Rprofile.site.test`.
+For a partial update, compare the complete proposal with the installed
+profile and use the proposal as your test copy. For a fresh configuration,
+merge the proposed block into a copy of any existing site profile first.
+In this example the test copy is saved as `/opt/rcommons/Rprofile.site.test`.
 
 ## Test the installation as an investigator
 

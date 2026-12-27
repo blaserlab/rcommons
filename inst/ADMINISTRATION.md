@@ -97,9 +97,10 @@ appears in cache queries.
 
 ### Pin Bioconductor for a specific R series
 
-For R 4.6 and Bioconductor 3.24, add `bioc_version = "3.24"` when
-regenerating the site proposal or the group's R 4.6 configuration.
-Keep all other setup arguments. Finish pending installs before changing
+For an existing site, run `rcommons::setup_site(bioc_version = "3.24")`
+under R 4.6 to generate a proposal from the installed site profile.
+For a group, add `bioc_version = "3.24"` to your full `setup_group()`
+call. Finish pending installs before changing
 the pin. Deploy the reviewed profile and restart R. The configured pin
 overrides an inherited `R_BIOC_VERSION` for that R series. Removing the
 pin leaves external settings in effect on the next fresh start.

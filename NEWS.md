@@ -1,3 +1,10 @@
+# rcommons 0.1.0.9028
+
+* Omit `cache` in `setup_site()` to update selected settings from the
+  installed site profile. Use `from` for a saved profile or to change
+  the cache path. The default output remains `Rprofile.site.proposed`.
+  The reader checks the generated block without executing startup code.
+
 # rcommons 0.1.0.9027
 
 * `setup_site()`, `setup_group()` and `setup_personal()` accept
