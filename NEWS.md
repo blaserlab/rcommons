@@ -1,3 +1,12 @@
+# rcommons 0.1.0.9037
+
+* In a project with no remote, `git_finish()` now asks before merging
+  locally. It removes the integrated working branch and explains how to
+  publish later. Press Enter to keep both branches unchanged.
+* New `git_publish()` creates a GitHub repository, adds `origin` and
+  verifies the push of main. It defaults to a private repository named
+  after the project directory and refuses to replace an existing remote.
+
 # rcommons 0.1.0.9036
 
 * If you kept the initial commit local, `git_finish()` now asks before

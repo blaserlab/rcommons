@@ -1,12 +1,12 @@
 # All transfers stay inside temporary directories.
-rc_new_worktree <- function(env = parent.frame()) {
+rc_new_worktree <- function(env = parent.frame(), name = "working tree") {
   skip_if_not(nzchar(Sys.which("git")))
   d <- withr::local_tempdir(.local_envir = env)
   withr::local_envvar(c(GIT_CONFIG_GLOBAL = file.path(d, "none"), GIT_CONFIG_NOSYSTEM = "1",
     GIT_AUTHOR_NAME = "Test Writer", GIT_AUTHOR_EMAIL = "writer@example.org",
     GIT_COMMITTER_NAME = "Test Writer", GIT_COMMITTER_EMAIL = "writer@example.org",
     GIT_ALLOW_PROTOCOL = "file"), .local_envir = env)
-  p <- file.path(d, "working tree")
+  p <- file.path(d, name)
   run <- rc_test_ns("rc_command")
   run("git", c("init", "-q", p))
   g <- function(...) rc_test_ns("rc_git")(p, ...)
@@ -139,9 +139,158 @@ rc_unpublished_work <- function(env = parent.frame(), trunk = "main") {
   z
 }
 
+test_that("local finish integrates work and explains how to publish later", {
+  z <- rc_unpublished_work()
+  id <- z$g("rev-parse", "work")
+  testthat::local_mocked_bindings(
+    rc_git_confirm = function(question) {
+      expect_identical(question, "Merge work into main and finish locally?")
+      TRUE
+    },
+    rc_git_gh = function(...) stop("unexpected GitHub call"), .package = "rcommons")
+  log <- capture.output(result <- git_finish(), type = "message")
+  expect_true(any(grepl("No remote repository configured", log, fixed = TRUE)))
+  expect_true(any(grepl("rcommons::git_publish() from main", log, fixed = TRUE)))
+  expect_identical(result, id)
+  expect_identical(git_easy_branch(NULL), "main")
+  expect_identical(z$g("rev-parse", "main"), id)
+  expect_identical(z$g("branch", "--format=%(refname:short)"), "main")
+  expect_length(z$g("remote"), 0L)
+})
+
+test_that("local finish preserves work on cancellation or changed configuration", {
+  z <- rc_unpublished_work()
+  before <- z$g("show-ref")
+  writeLines("unfinished", "one")
+  expect_error(git_finish(), "Commit or stash")
+  expect_identical(readLines("one"), "unfinished")
+  z$g("restore", "one")
+  if (!interactive()) expect_error(git_finish(), "interactively")
+  approve <- FALSE
+  testthat::local_mocked_bindings(rc_git_confirm = function(question) {
+    if (approve) z$g("remote", "add", "origin", z$d)
+    approve
+  }, .package = "rcommons")
+  expect_null(git_finish())
+  expect_length(z$g("remote"), 0L)
+  approve <- TRUE
+  expect_error(git_finish(), "configuration or branches changed")
+  expect_identical(git_easy_branch(NULL), "work")
+  expect_identical(z$g("show-ref"), before)
+})
+
+test_that("git_publish creates a private origin and verifies only main", {
+  z <- rc_new_worktree(name = "test2")
+  withr::local_envvar(c(GH_HOST = "github.com"))
+  git_add("one")
+  id <- git_commit("initial")
+  z$g("branch", "other")
+  z$g("tag", "local")
+  dir.create("analysis")
+  created <- NULL
+  real_git <- rc_test_ns("rc_git")
+  testthat::local_mocked_bindings(
+    rc_git_gh = function(...) {
+      args <- c(...)
+      if (args[1] == "api") {
+        expect_identical(args, c("api", "user", "--hostname", "github.com", "--jq", ".login"))
+        return("sam")
+      }
+      created <<- args
+      rc_empty_remote(z)
+    },
+    # Simulate the URL reported by gh. Real transfers use the temporary bare repo.
+    rc_git = function(project, ...) {
+      if (identical(c(...)[1:2], c("remote", "get-url"))) return("git@github.com:sam/test2.git")
+      real_git(project, ...)
+    }, .package = "rcommons")
+  result <- git_publish(project = "analysis", confirm = TRUE)
+  expect_identical(created, c("repo", "create", "sam/test2", "--private", "--source",
+                              normalizePath(z$p, winslash = "/"), "--remote", "origin"))
+  expect_identical(result$remote, "origin")
+  expect_true(result$verified)
+  expect_identical(z$g("ls-remote", "--refs", "origin"), paste0(id, "\trefs/heads/main"))
+  expect_error(git_publish(confirm = TRUE), "already has a remote")
+})
+
+test_that("git_publish keeps origin for a verified retry after a failed push", {
+  z <- rc_new_worktree(name = "counts")
+  withr::local_envvar(c(GH_HOST = "github.com"))
+  git_add("one")
+  id <- git_commit("initial")
+  fail <- TRUE
+  real_git <- rc_test_ns("rc_git")
+  testthat::local_mocked_bindings(
+    rc_git_gh = function(...) {
+      if (c(...)[1] == "api") return("sam")
+      rc_empty_remote(z)
+    },
+    rc_git = function(project, ...) {
+      args <- c(...)
+      if (identical(args[1:2], c("remote", "get-url"))) return("https://github.com/sam/counts")
+      if (fail && "push" %in% args) stop("push rejected")
+      real_git(project, ...)
+    }, .package = "rcommons")
+  log <- capture.output(
+    expect_error(git_publish(confirm = TRUE), class = "rcommons_push_error"),
+    type = "message")
+  expect_true(any(grepl("rcommons::git_push_all()", log, fixed = TRUE)))
+  expect_identical(z$g("remote"), "origin")
+  expect_length(z$g("ls-remote", "--refs", "origin"), 0L)
+  fail <- FALSE
+  expect_true(git_push_all()$verified)
+  expect_identical(z$g("ls-remote", "--refs", "origin"), paste0(id, "\trefs/heads/main"))
+})
+
+test_that("git_publish checks local state before calling GitHub", {
+  z <- rc_new_worktree(name = "test2")
+  testthat::local_mocked_bindings(rc_git_gh = function(...) stop("unexpected GitHub call"),
+                                  .package = "rcommons")
+  expect_error(git_publish("../test2"), "owner/name")
+  expect_error(git_publish(confirm = TRUE), "Commit or stash")
+  file.remove("one")
+  expect_error(git_publish(confirm = TRUE), "initial commit")
+  z$g("commit", "--allow-empty", "-m", "initial")
+  if (!interactive()) expect_error(git_publish(), "confirm = TRUE")
+  z$g("switch", "-c", "work")
+  expect_error(git_publish(confirm = TRUE), "git_finish")
+  z$g("remote", "add", "lab", z$d)
+  expect_error(git_publish(confirm = TRUE), "already has a remote")
+  expect_identical(z$g("remote"), "lab")
+})
+
+test_that("git_publish asks before creation and protects against redirection", {
+  z <- rc_collaboration(remotes = FALSE)
+  withr::local_envvar(c(GH_HOST = "github.com"))
+  publish <- git_publish
+  environment(publish) <- list2env(list(interactive = function() TRUE), parent = environment(publish))
+  mode <- "cancel"
+  testthat::local_mocked_bindings(
+    rc_git_confirm = function(question) {
+      expect_match(question, "public repository github.com/lab/counts as sam", fixed = TRUE)
+      FALSE
+    },
+    rc_git_gh = function(...) {
+      if (mode == "auth") stop("signed out")
+      if (c(...)[1L] == "api") return("sam")
+      expect_identical(c(...)[1:4], c("repo", "create", "lab/counts", "--public"))
+      if (mode == "create") stop("already exists")
+      z$g("remote", "add", "origin", "https://github.com/other/counts.git")
+    }, .package = "rcommons")
+  expect_null(publish("lab/counts", private = FALSE))
+  expect_length(z$g("remote"), 0L)
+  mode <- "auth"
+  expect_error(git_publish("counts", confirm = TRUE), "gh auth login")
+  mode <- "create"
+  expect_error(git_publish("lab/counts", private = FALSE, confirm = TRUE), "already exists")
+  expect_length(z$g("remote"), 0L)
+  mode <- "redirect"
+  expect_error(git_publish("lab/counts", private = FALSE, confirm = TRUE), "Unexpected GitHub")
+  expect_identical(z$g("rev-parse", "HEAD"), z$g("rev-parse", "main"))
+})
+
 test_that("first finish requires a clean branch and explicit approval", {
   z <- rc_unpublished_work()
-  expect_error(git_finish(), "Configure a remote")
   rc_empty_remote(z)
   writeLines("unfinished", "one")
   expect_error(git_finish(), "Commit or stash")

@@ -12,6 +12,7 @@
 \alias{git_branch_delete}
 \alias{git_push_all}
 \alias{git_finish}
+\alias{git_publish}
 \alias{git_fork}
 \alias{git_checkpoint}
 \title{Work on short-lived branches and synchronize Git repositories}
@@ -34,6 +35,8 @@ git_safe_merge(branch = NULL, project = getwd(), verbose = TRUE)
 git_branch_delete(branch, project = getwd(), verbose = TRUE)
 git_push_all(project = getwd(), verbose = TRUE)
 git_finish(project = getwd(), verbose = TRUE)
+git_publish(repo = NULL, private = TRUE, project = getwd(),
+                        confirm = FALSE, verbose = TRUE)
 git_fork(repo, confirm = FALSE, verbose = TRUE)
 git_checkpoint(tag, message = tag, project = getwd(), config = NULL,
                            retry = FALSE, verbose = TRUE)
@@ -57,21 +60,28 @@ except for restore, which uses literal paths. A single \code{"*"} in
 \item{message}{Commit or annotated tag message. Interactive \code{git_commit()}
 prompts in the R console. Blank input cancels and leaves the index intact.
 Supply an explicit message for scripts.}
-\item{confirm}{Explicitly allow discarding unstaged changes or creating a GitHub fork.}
+\item{confirm}{Explicitly allow discarding unstaged changes or creating a GitHub
+fork. For \code{git_publish}, \code{TRUE} approves creation and the push
+without prompting. The default asks interactively and stops in scripts.}
 \item{n}{Positive number of commits to show.}
 \item{branch}{Local branch. By default \code{git_easy_branch()} uses the value of
 \env{USER} followed by \code{_working}, falling back to \env{USERNAME}.
 Supply a name if neither is set. Use \code{git_easy_branch(NULL)} to report
 the current branch without switching. With \code{git_safe_merge(NULL)}, merge
 the current branch into trunk.}
-\item{repo}{GitHub owner/repository to fork under the authenticated account.}
+\item{repo}{For \code{git_publish}, a GitHub name or \code{owner/name}.
+Defaults to the Git root directory name under the authenticated account.
+For \code{git_fork}, the GitHub owner/repository to fork.}
+\item{private}{Create a private repository by default. Set to \code{FALSE}
+to publish the entire history of main publicly.}
 \item{tag}{New annotated checkpoint tag name.}
 \item{config}{Optional rcommons configuration for checking the local library catalog.}
 \item{retry}{Resume an incomplete checkpoint with the identical local tag at HEAD.}
 }
 \details{
-Git 2.23 or newer is recommended. Only \code{git_fork} requires the GitHub
-CLI. It creates a remote fork without cloning or changing remotes.
+Git 2.23 or newer is recommended. \code{git_fork} and \code{git_publish}
+require an authenticated GitHub CLI. \code{git_fork} creates a remote fork
+without cloning or changing remotes.
 \code{git_setup} records approval in local Git configuration. A single remote
 without a shared proposal works automatically, using its local remote HEAD
 or main. Each approved remote must have a single matching fetch and push URL.
@@ -100,8 +110,25 @@ local commits are rebased onto the primary. Use only for unpublished work.
 
 \code{git_push_all} sends only trunk, primary first, without force.
 Remote updates are independent. After a partial failure correct the
-problem and repeat the push. \code{git_finish} merges, pushes, verifies and
+problem and repeat the push. With remotes, \code{git_finish} merges, pushes, verifies and
 then deletes the original local branch.
+
+With no remote, interactive \code{git_finish()} asks before rebasing the
+clean working branch onto local main, fast-forwarding main and deleting
+the integrated branch. Press Enter to leave both branches unchanged.
+After a local finish, the default message explains how to publish later.
+For local scripts, call \code{git_safe_merge()} and then
+\code{git_branch_delete()} with the original working branch name.
+
+\code{git_publish()} requires a clean, committed main branch and no remotes.
+Review the history and the proposed account, destination and visibility.
+Press Enter to cancel or answer \code{yes} to create the repository and add
+\code{origin}. The GitHub CLI uses \env{GH_HOST} if set. rcommons checks
+that the new remote matches the destination and is empty, then pushes
+and verifies main alone. If the push fails after creation, check
+\code{git remote -v} in the terminal, correct the issue and retry with
+\code{git_push_all()} from main. Use \code{git_setup()} to connect an
+existing repository.
 
 If all configured remotes have no refs, interactive \code{git_finish()}
 asks before merging or publishing. Enter \code{y} or \code{yes} to rebase the
@@ -124,10 +151,11 @@ current branch. \code{git_fork} returns GitHub CLI output. Other results
 are invisible. Setup returns a plan or proposal, status returns a list
 with changes, ahead and behind counts and remote details. File operations
 return status lines. Commit and merge return commit IDs.
-Branch operations return the branch name. Declining the initial commit or
-the first publication in \code{git_finish()} returns \code{NULL} invisibly.
-Publication, finish and checkpoint
-return a verification data frame. A partial push raises an
+Branch operations return the branch name. Cancelling the initial commit,
+\code{git_finish()} or \code{git_publish()} returns \code{NULL} invisibly.
+A local finish returns the integrated commit ID. A finish with remotes,
+\code{git_publish()}, \code{git_push_all()} and checkpoints return a
+verification data frame. A partial push raises an
 \code{rcommons_push_error} with a \code{results} data frame.
 }
 \seealso{\code{\link{clone}}, \code{\link{sync_catalog}}}

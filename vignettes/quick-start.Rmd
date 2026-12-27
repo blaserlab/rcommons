@@ -50,10 +50,15 @@ rcommons::git_easy_branch()
 rcommons::git_add("*")  # Stage all changes, including new files and deletions
 # Review the diff in RStudio's Git pane.
 rcommons::git_commit()
-# Merge, publish main and delete the working branch after verification.
+# Finish locally or push main to the configured remotes.
 rcommons::git_finish()
 ```
 
+With the default local project, `git_finish()` asks before merging into
+main and removing the integrated branch. Press Enter to cancel. If you
+want to publish later, run `rcommons::git_publish()` from a clean main
+branch. The GitHub CLI must be installed and signed in. Review the proposed
+private repository and answer `yes` to create it and push main.
 
 See [Working together with Git](git-workflow.html) for more detailed instructions on the git workflow.
 

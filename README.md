@@ -278,8 +278,17 @@ rcommons::git_finish()
 Pass a branch or a commit message explicitly when scripting. These defaults
 let the team track a shared `git_commands.R` without editing it for each commit.
 
-`git_finish()` rebases the committed work, advances trunk, pushes to
-the configured repositories and deletes the working branch after verification.
+With no remote, `git_finish()` asks to merge locally. Answer `yes` to
+advance main and delete the integrated working branch, or press Enter to
+leave both branches unchanged. You can repeat this workflow entirely offline.
+
+To publish later, run `rcommons::git_publish()` from a clean main branch.
+Review the account, repository and visibility before approving. By default,
+the GitHub CLI creates a private repository named after the project directory.
+rcommons adds `origin` through the CLI and pushes and verifies main.
+
+With remotes configured, `git_finish()` pushes to the configured repositories
+and deletes the working branch after verification.
 [Working together with Git](vignettes/git-workflow.Rmd) explains how to
 use a lab repository and a student fork, check for differences and recover
 from interrupted updates.

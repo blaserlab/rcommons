@@ -171,7 +171,55 @@ Commit all remaining work. From the working branch run one command.
 git_finish()
 ```
 
-### First publication
+### Finish a local project
+
+The default project has Git enabled and no remote. You can use the same
+working branch workflow without a GitHub account. After committing your
+changes, run `git_finish()` on your working branch.
+
+```text
+No remote repository configured.
+Merge sam_working into main and finish locally? [y/N]
+```
+
+Press Enter to keep both branches unchanged. Answer `yes` to rebase your
+work onto local main, fast-forward main, and remove the integrated working
+branch. Your commits remain on this computer. The console explains how
+to publish them later. You can start another branch immediately.
+
+### Publish a local project to GitHub
+
+Review the full history of main for sensitive files. Install the GitHub
+CLI and sign in with `gh auth login` in a terminal. With a clean working
+tree on main and no remotes, run this once in R.
+
+```r
+rcommons::git_publish()
+```
+
+For example, in the directory `test2`, Sam sees this prompt.
+
+```text
+Create private repository github.com/sam/test2 as sam and push the history of main? [y/N]
+```
+
+Press Enter to cancel. Answer `yes` to create the repository and add
+`origin`. rcommons checks the destination, pushes only main and verifies
+the remote commit. Other branches and tags stay local. Future calls to
+`git_finish()` use this remote.
+
+To choose a different destination, use `rcommons::git_publish("lab/counts")`
+instead of the default call. A bare name uses the signed-in account.
+Set `private = FALSE` only if the full history should be public.
+Scripts must explicitly approve creation and publication with `confirm = TRUE`.
+
+If creation succeeds but the push fails, inspect `git remote -v` in the
+terminal. Once you have verified the destination and corrected the problem,
+retry from main with `rcommons::git_push_all()`. If the repository already
+exists on GitHub but has no local remote, connect it with
+`rcommons::git_setup("lab/counts")` using its actual owner and name.
+
+### First push to empty remotes
 
 If every configured destination is empty, the console asks for approval
 before changing either branch. For example, Sam sees this prompt.

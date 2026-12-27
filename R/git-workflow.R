@@ -323,8 +323,7 @@ rc_git_refresh <- function(plan, create = NULL, remote = rc_git_inspect(plan)) {
 
 rc_git_confirm <- function(question) {
   if (!interactive())
-    stop("Run this step interactively or create the initial commit and publish trunk ",
-         "explicitly with git_push_all() before continuing.", call. = FALSE)
+    stop("Confirmation required. Run this step interactively. ", question, call. = FALSE)
   tolower(trimws(readline(paste0(question, " [y/N] ")))) %in% c("y", "yes")
 }
 
@@ -519,7 +518,7 @@ git_finish <- function(project = getwd(), verbose = TRUE) {
   p <- rc_git_root(project)
   branch <- rc_git_current(p)
   plan <- rc_git_plan(p)
-  if (!length(plan$remotes)) stop("Configure a remote first.")
+  local_only <- !length(plan$remotes)
   rc_git_ready(p, TRUE)
   branch <- rc_git_name(p, branch)
   work_ref <- paste0("refs/heads/", branch)
@@ -535,12 +534,17 @@ git_finish <- function(project = getwd(), verbose = TRUE) {
   empty <- remote$vs_primary == "empty"
   if (any(empty) && !all(empty))
     stop("Only some remotes are empty. Review all destinations before finishing.", call. = FALSE)
-  first <- all(empty)
-  if (first) {
-    destinations <- paste(plan$remotes, collapse = ", ")
-    message(if (length(empty) == 1L) "Empty remote: " else "Empty remotes: ", destinations)
-    question <- paste0("Merge ", branch, " into ", plan$trunk, " and publish ",
-                       plan$trunk, " to ", destinations, "?")
+  first <- !local_only && all(empty)
+  if (local_only || first) {
+    if (local_only) {
+      message("No remote repository configured.")
+      question <- paste0("Merge ", branch, " into ", plan$trunk, " and finish locally?")
+    } else {
+      destinations <- paste(plan$remotes, collapse = ", ")
+      message(if (length(empty) == 1L) "Empty remote: " else "Empty remotes: ", destinations)
+      question <- paste0("Merge ", branch, " into ", plan$trunk, " and publish ",
+                         plan$trunk, " to ", destinations, "?")
+    }
     if (!rc_git_confirm(question)) {
       if (verbose) message("Cancelled. Kept the local branches unchanged.")
       return(invisible(NULL))
@@ -549,18 +553,22 @@ git_finish <- function(project = getwd(), verbose = TRUE) {
     if (!identical(rc_git_plan(p), plan) || rc_git_current(p) != branch ||
         !identical(rc_git_ref(p, work_ref), work) || !identical(rc_git_ref(p, plan$ref), trunk))
       stop("Git configuration or branches changed. Review git_status() before finishing.")
-    rc_git_check_empty_remotes(plan)
+    if (first) rc_git_check_empty_remotes(plan)
     # There is no upstream commit to fetch. Rebase onto the local trunk.
     remote <- remote[FALSE, , drop = FALSE]
   }
   id <- rc_git_integrate(plan, branch, verbose, remote)
-  if (first) {
+  if (local_only || first) {
     rc_git_ready(p, TRUE)
     if (!identical(rc_git_plan(p), plan) || rc_git_current(p) != plan$trunk ||
         !identical(rc_git_ref(p, plan$ref), id) || !identical(rc_git_ref(p, work_ref), id))
       stop("Git configuration or branches changed. Keeping the working branch.")
-    rc_git_check_empty_remotes(plan)
-    result <- rc_git_push_verified(plan, id, verbose)
+    if (local_only) {
+      result <- id
+    } else {
+      rc_git_check_empty_remotes(plan)
+      result <- rc_git_push_verified(plan, id, verbose)
+    }
   } else {
     result <- git_push_all(p, verbose)
   }
@@ -568,6 +576,87 @@ git_finish <- function(project = getwd(), verbose = TRUE) {
       !identical(rc_git_ref(p, work_ref), id))
     stop("Branch moved. Keeping the working branch.")
   git_branch_delete(branch, p, verbose = verbose)
+  if (local_only && verbose)
+    message("Project history is stored locally.\n",
+            "Run rcommons::git_publish() from ", plan$trunk,
+            " to create a private GitHub repository and push ", plan$trunk, ".")
+  invisible(result)
+}
+
+# Keep GitHub creation separate from Git transport. gh adds origin but
+# never pushes. Use the same single-ref publication and verification as finish.
+rc_git_gh <- function(...) rc_command("gh", c(...))
+
+rc_git_publish_ready <- function(p) {
+  if (length(rc_git(p, "remote")))
+    stop("This repository already has a remote. Review git_status() and use git_push_all().",
+         call. = FALSE)
+  rc_git_ready(p, TRUE)
+  plan <- rc_git_plan(p)
+  if (rc_git_current(p) != plan$trunk)
+    stop("Finish your working branch with git_finish() or switch to ", plan$trunk,
+         " before publishing.", call. = FALSE)
+  id <- rc_git_ref(p, plan$ref)
+  if (is.na(id)) stop("Create an initial commit before publishing.", call. = FALSE)
+  list(plan = plan, id = id)
+}
+
+rc_git_origin_matches <- function(url, host, repo) {
+  expected <- paste0(c("https://", "ssh://git@", "git@"), host, c("/", "/", ":"), repo)
+  tolower(url) %in% tolower(c(expected, paste0(expected, ".git")))
+}
+
+git_publish <- function(repo = NULL, private = TRUE, project = getwd(),
+                        confirm = FALSE, verbose = TRUE) {
+  private <- rc_scalar_flag(private, "private")
+  confirm <- rc_scalar_flag(confirm, "confirm")
+  verbose <- rc_scalar_flag(verbose, "verbose")
+  p <- rc_git_root(project)
+  if (is.null(repo)) repo <- basename(p)
+  repo <- rc_scalar_text(repo, "repo")
+  if (!grepl("^([A-Za-z0-9][A-Za-z0-9-]*/)?[A-Za-z0-9_.][A-Za-z0-9_.-]*$", repo) ||
+      basename(repo) %in% c(".", "..") ||
+      endsWith(tolower(repo), ".git"))
+    stop("Supply a GitHub repository name or owner/name.", call. = FALSE)
+  before <- rc_git_publish_ready(p)
+  if (!confirm && !interactive())
+    stop("Run git_publish() interactively or explicitly set confirm = TRUE.", call. = FALSE)
+  host <- Sys.getenv("GH_HOST", "github.com")
+  login <- tryCatch(rc_git_gh("api", "user", "--hostname", host, "--jq", ".login"),
+    error = function(e) stop("Install the GitHub CLI and authenticate with gh auth login. ",
+                             conditionMessage(e), call. = FALSE))
+  if (length(login) != 1L || !grepl("^[A-Za-z0-9][A-Za-z0-9-]*$", login))
+    stop("Could not identify the authenticated GitHub account.", call. = FALSE)
+  if (!grepl("/", repo, fixed = TRUE)) repo <- paste0(login, "/", repo)
+  visibility <- if (private) "private" else "public"
+  trunk <- before$plan$trunk
+  if (!confirm) {
+    question <- paste0("Create ", visibility, " repository ", host, "/", repo,
+                       " as ", login, " and push the history of ", trunk, "?")
+    if (!rc_git_confirm(question)) {
+      if (verbose) message("Cancelled. No repository created.")
+      return(invisible(NULL))
+    }
+  }
+  if (!identical(rc_git_publish_ready(p), before))
+    stop("Local repository changed. Review git_status() before publishing.", call. = FALSE)
+  if (verbose) message("Creating ", visibility, " repository ", host, "/", repo)
+  rc_git_gh("repo", "create", repo, paste0("--", visibility), "--source", p, "--remote", "origin")
+
+  # Never send commits to a different destination, including a rewritten push URL.
+  plan <- rc_git_plan(p)
+  if (!identical(plan$remotes, "origin") || !identical(plan$trunk, trunk) ||
+      !rc_git_origin_matches(rc_git_targets(p, "origin"), host, repo))
+    stop("Unexpected GitHub destination. Inspect origin before pushing.", call. = FALSE)
+  rc_git_check_empty_remotes(plan)
+  rc_git_ready(p, TRUE)
+  if (rc_git_current(p) != trunk || !identical(rc_git_ref(p, plan$ref), before$id))
+    stop("Trunk changed after repository creation. Review git_status() before pushing.")
+  result <- withCallingHandlers(rc_git_push_verified(plan, before$id, verbose),
+    error = function(e) message("Created ", host, "/", repo, " and kept origin. ",
+                                "Check the destination and resolve the error, then retry with ",
+                                "rcommons::git_push_all() from ", trunk, "."))
+  if (verbose) message("Published ", trunk, " to https://", host, "/", repo)
   invisible(result)
 }
 
