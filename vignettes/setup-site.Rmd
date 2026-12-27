@@ -152,6 +152,45 @@ It leaves the running installation alone. By default, everyone can add
 cached packages only to their private project libraries. Only a maintainer can add new
 builds to the site cache.
 
+### Select a Bioconductor release {#bioconductor}
+
+Two Bioconductor releases can use the same R series. If pak selects an
+older release, set the release explicitly when you generate the profile.
+For example, to use Bioconductor 3.24 throughout R 4.6, add
+`bioc_version = "3.24"` to your usual call. Keep your repository URLs,
+publishers, cache policy, project guard and other site settings.
+
+```r
+stopifnot(as.character(getRversion()[1, 1:2]) == "4.6")
+proposal <- rcommons::setup_site(shared, bioc_version = "3.24",
+                                 path = "Rprofile.site.bioc")
+```
+
+The example uses the default read-only policy. Review and deploy the
+proposal as described below. Start a fresh session and check both processes.
+
+```r
+s <- rcommons::startup_status(verbose = FALSE)
+stopifnot(identical(s$bioc_version, "3.24"),
+          identical(s$r_bioc_version, "3.24"),
+          isTRUE(s$pak_worker$ok),
+          identical(s$pak_worker$r_bioc_version, "3.24"))
+pak::repo_get()[, c("name", "url")]
+```
+
+Check that the Bioconductor URLs contain `/3.24/`. The pin controls pak's
+automatic selection. Explicit URLs stay as supplied. A pin for R 4.6
+also covers patch upgrades such as 4.6.2. To share a profile across
+series, use `bioc_version = c("4.5" = "3.22", "4.6" = "3.24")`.
+For other series, or with the default `NULL`, rcommons leaves the
+inherited `R_BIOC_VERSION` alone. Verify release compatibility when
+upgrading R. Startup checks the format without contacting a server.
+
+Existing libraries and cache paths stay in place. To request a fresh
+build of a cached package, a publisher can run
+`rcommons::install("BiocParallel", mode = "new")` in the intended project.
+Finish pending installations before switching the release.
+
 ### Choose who can add packages
 
 Suppose you want to add packages from your normal R session while

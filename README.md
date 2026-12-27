@@ -51,6 +51,12 @@ from compatible packages already in the cache. After that, opening the
 project or switching Git branches leaves your package selection alone.
 You decide when to update a package or restore a colleague's catalog.
 
+If your lab uses Bioconductor, you can select the release for each R
+series. For example, add `bioc_version = "3.24"` to your existing
+`setup_site()`, `setup_group()` or `setup_personal()` call under R 4.6.
+The [site guide](vignettes/setup-site.Rmd#bioconductor) shows how to
+check the release in R and in the installation worker.
+
 ## Where are my packages?
 
 Personal, group and site installations use the same private directories.

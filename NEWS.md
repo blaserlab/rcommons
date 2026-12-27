@@ -1,3 +1,13 @@
+# rcommons 0.1.0.9027
+
+* `setup_site()`, `setup_group()` and `setup_personal()` accept
+  `bioc_version` to select a Bioconductor release per R series. Startup
+  and isolated workers apply the same pin before pak loads. Existing
+  profiles keep their previous behavior.
+* `startup_status()` reports the configured release and the session and
+  worker values of `R_BIOC_VERSION`. A changed pin requires finishing a
+  pending installation under its original configuration.
+
 # rcommons 0.1.0.9026
 
 * `install()` now runs pak in the next private project generation. After

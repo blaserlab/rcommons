@@ -7,7 +7,7 @@ the loaded rcommons package. Use a dedicated library for management tools
 because its packages remain visible in active projects.}
 \usage{
 setup_personal(overwrite = FALSE, repos = NULL, cache = NULL,
-               library_root = NULL, verbose = TRUE)
+               library_root = NULL, verbose = TRUE, bioc_version = NULL)
 
 setup_site(cache, path = "Rprofile.site.proposed", repos = NULL,
            overwrite = FALSE, verbose = TRUE,
@@ -16,12 +16,16 @@ setup_site(cache, path = "Rprofile.site.proposed", repos = NULL,
            template_root = dirname(cache),
            project_guard = c("off", "warn", "enforce"),
            base_project = "~/.rcommons/baseproject",
-           protected_paths = character())
+           protected_paths = character(), bioc_version = NULL)
 }
 \arguments{
 \item{overwrite}{Allow a managed block to be added to or updated in an
 existing file. Changed files are backed up. Preserve any custom settings
 by specifying them again.}
+\item{bioc_version}{Optional Bioconductor release string for the R major.minor
+running setup, e.g. \code{"3.24"} for R 4.6. A named character vector can
+cover multiple R series. See \code{\link{rcommons_config}}. The default
+\code{NULL} leaves \env{R_BIOC_VERSION} alone.}
 \item{repos}{Optional named character vector of repository URLs.}
 \item{cache}{Personal package cache or, for site setup, an existing shared
 cache directory that readers can access.}

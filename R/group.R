@@ -47,7 +47,8 @@ rc_group_file <- function(path, lines, overwrite) {
 setup_group <- function(root, personal_cache = NULL, repos = NULL, overwrite = FALSE, verbose = TRUE,
                         cache_policy = c("hybrid", "shared", "readonly"), publishers = character(),
   project_guard = c("off", "warn", "enforce"),
-  base_project = "~/.rcommons/baseproject", protected_paths = character(), template = NULL) {
+  base_project = "~/.rcommons/baseproject", protected_paths = character(), template = NULL,
+  bioc_version = NULL) {
   template <- rc_shared_template(template)
   rc_scalar_flag(verbose, "verbose")
   if (!is.null(personal_cache)) {
@@ -70,6 +71,7 @@ setup_group <- function(root, personal_cache = NULL, repos = NULL, overwrite = F
     stop("Group tools require pak >= 0.11.2 and rstudioapi >= 0.13.")
   cfg <- commons_config(site_library = lib, cache = file.path(root, "cache"),
                         write_cache = FALSE, repos = repos, verbose = FALSE,
+                        bioc_version = bioc_version,
                         project_guard = match.arg(project_guard), base_project = base_project,
                         protected_paths = unique(c(root, protected_paths)))
   arg <- paste(utils::capture.output(dput(rc_profile_arguments(cfg))), collapse = "\n")
@@ -173,5 +175,6 @@ group_status <- function(verbose = TRUE) {
        guard_active = rc_guard_mode(cfg) != "off" && "rcommons.branch" %in% getTaskCallbackNames(),
        personal_cache = rc_user_path("cache"),
        write_cache = cfg$write_cache, library_root = cfg$library_root,
-       runtime = cfg$runtime, startup_error = getOption("rcommons.startup_error"))
+       runtime = cfg$runtime, bioc_version = cfg$bioc_version,
+       startup_error = getOption("rcommons.startup_error"))
 }

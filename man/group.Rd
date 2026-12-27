@@ -9,7 +9,8 @@ setup_group(root, personal_cache = NULL, repos = NULL, overwrite = FALSE,
             verbose = TRUE, cache_policy = c("hybrid", "shared", "readonly"),
             publishers = character(),
   project_guard = c("off", "warn", "enforce"),
-  base_project = "~/.rcommons/baseproject", protected_paths = character(), template = NULL)
+  base_project = "~/.rcommons/baseproject", protected_paths = character(), template = NULL,
+  bioc_version = NULL)
 join_group(root, verbose = TRUE)
 group_status(verbose = TRUE)
 leave_group(verbose = TRUE)
@@ -41,6 +42,10 @@ Shared reads and publishes directly to the shared cache. Readonly uses the
 shared cache without a write destination.}
 \item{publishers}{Unix login names assigned the shared policy regardless
 of the default. Filesystem permissions must be arranged separately.}
+\item{bioc_version}{Optional Bioconductor release string for the R major.minor
+running setup, e.g. \code{"3.24"} for R 4.6. A named character vector can
+cover multiple R series. See \code{\link{rcommons_config}}. The default
+\code{NULL} leaves \env{R_BIOC_VERSION} alone.}
 \item{repos}{Named repository URLs or NULL for runtime defaults.}
 \item{overwrite}{Replace differing generated group files after review.}
 }
@@ -62,5 +67,5 @@ Use \code{R --vanilla} for recovery. See \code{vignette("setup-group", package="
 Setup invisibly returns a read-only configuration. Joining and leaving
 return the profile path invisibly, with a backup attribute after replacement,
 or FALSE when leaving without a profile. Status returns a diagnostic list
-for the running session.
+for the running session, including the configured \code{bioc_version}.
 }

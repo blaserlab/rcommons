@@ -3,7 +3,7 @@
 rc_tools_library <- function() dirname(getNamespaceInfo(asNamespace("rcommons"), "path"))
 
 setup_personal <- function(overwrite = FALSE, repos = NULL, cache = NULL,
-                           library_root = NULL, verbose = TRUE) {
+                           library_root = NULL, verbose = TRUE, bioc_version = NULL) {
   path <- rc_group_home()
   selected <- Sys.getenv("R_PROFILE_USER")
   if (nzchar(selected) && rc_normalize(selected) != rc_normalize(path))
@@ -12,7 +12,8 @@ setup_personal <- function(overwrite = FALSE, repos = NULL, cache = NULL,
       any(readLines(path, warn = FALSE) == "# rcommons group membership"))
     stop("Group startup is configured. Use leave_group() and restart before personal setup.")
   cfg <- commons_config(site_library = rc_tools_library(), repos = repos,
-                        cache = cache, library_root = library_root, verbose = FALSE)
+                        cache = cache, library_root = library_root, verbose = FALSE,
+                        bioc_version = bioc_version)
   write_profile(path, config = cfg, overwrite = overwrite, verbose = verbose)
 }
 
@@ -23,7 +24,7 @@ setup_site <- function(cache, path = "Rprofile.site.proposed", repos = NULL,
                        template_root = dirname(cache),
                        project_guard = c("off", "warn", "enforce"),
                        base_project = "~/.rcommons/baseproject",
-                       protected_paths = character()) {
+                       protected_paths = character(), bioc_version = NULL) {
   cache_policy <- match.arg(cache_policy)
   rc_policy(cache_policy, publishers)
   verbose <- rc_scalar_flag(verbose, "verbose")
@@ -40,6 +41,7 @@ setup_site <- function(cache, path = "Rprofile.site.proposed", repos = NULL,
   }
   cfg <- commons_config(site_library = rc_tools_library(), cache = cache,
                         write_cache = FALSE, repos = repos, verbose = FALSE,
+                        bioc_version = bioc_version,
                         project_guard = match.arg(project_guard),
                         base_project = base_project, protected_paths = protected_paths)
   path <- rc_normalize(rc_scalar_text(path, "path"))

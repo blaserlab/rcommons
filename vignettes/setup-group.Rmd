@@ -93,6 +93,12 @@ file.path(root, "bootstrap", "setup_user.R")
 #> [1] "/shared/lab/rcommons/bootstrap/setup_user.R"
 ```
 
+For a lab using Bioconductor 3.24 with R 4.6, add `bioc_version = "3.24"`
+to that `setup_group()` call while running R 4.6. The policy is saved in
+`config/R-4.6.R`. Existing members pick it up when they restart R.
+See the [site guide](setup-site.html#bioconductor) for checks in the
+session and the installation worker.
+
 You now have a group installation. Once you [join the group](#join), your effective policy
 will be `"shared"` and Sam's will be `"hybrid"`. If Sam installs a new
 package, only Sam can reuse that build. If you install a new package,

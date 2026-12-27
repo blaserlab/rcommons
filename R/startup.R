@@ -5,6 +5,7 @@ startup <- function(config = NULL, project = NULL,
   verbose = TRUE, notify = message) {
   verbose <- rc_scalar_flag(verbose, "verbose")
   config <- rc_config(config)
+  if (!is.null(config$bioc_version)) Sys.setenv(R_BIOC_VERSION = config$bioc_version)
   options(repos = config$repos, rcommons.config = config)
   # Existing group profiles set their fallback before calling startup().
   group <- getOption("rcommons.group")
@@ -166,6 +167,8 @@ startup_status <- function(verbose = TRUE) {
     project_library = if (is.list(active)) active$project_library else NULL,
     runtime = if (is.list(config)) config$runtime else NULL,
     site_library = config$site_library,
+    bioc_version = config$bioc_version,
+    r_bioc_version = Sys.getenv("R_BIOC_VERSION", unset = NA_character_),
     template = getOption("rcommons.template"),
     template_root = rc_template_root(getOption("rcommons.template")),
     pak_worker = tryCatch(
@@ -186,7 +189,8 @@ rc_profile_arguments <- function(config) {
   }
   mapping <- c("cache", "library_root", "repos", "write_cache", "user",
                "link_method", "lock_timeout", "verify", "strict", "auto_init", "site_library",
-                "git_prompt", "scan_dependencies", "project_guard", "base_project", "protected_paths")
+                "git_prompt", "scan_dependencies", "project_guard", "base_project", "protected_paths",
+                "bioc_version")
   for (field in mapping) {
     if (!identical(config[[field]], original[[field]])) {
       args[field] <- list(config[[field]])
@@ -419,6 +423,7 @@ rc_startup_paths <- function(config, active) {
   show("System library", .Library)
   show("Cache", config$cache)
   show("Repositories", names(config$repos), path = FALSE)
+  show("Bioconductor", config$bioc_version, path = FALSE)
   if (!length(config$write_cache)) message("  Cache access: read-only")
   else if (length(config$cache) > 1L) show("Writable cache", config$write_cache)
 }

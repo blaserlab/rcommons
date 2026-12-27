@@ -95,6 +95,21 @@ R/platform runtime, not source directories or tarballs. Import copies them; it
 does not move or alter the build library. Only a completely published artifact
 appears in cache queries.
 
+### Pin Bioconductor for a specific R series
+
+For R 4.6 and Bioconductor 3.24, add `bioc_version = "3.24"` when
+regenerating the site proposal or the group's R 4.6 configuration.
+Keep all other setup arguments. Finish pending installs before changing
+the pin. Deploy the reviewed profile and restart R. The configured pin
+overrides an inherited `R_BIOC_VERSION` for that R series. Removing the
+pin leaves external settings in effect on the next fresh start.
+
+For scripts run with `Rscript --vanilla`, include `bioc_version = "3.24"`
+in the full configuration list passed to `rcommons::install()`. A script
+calling pak directly without the profile must supply its own environment.
+No release is inferred from the contents of the shared cache. See the
+site setup vignette for validation.
+
 ### Personal writable cache alongside a shared cache
 
 Use a hybrid policy to let users install packages into their private cache

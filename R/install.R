@@ -200,7 +200,8 @@ rc_load_pak <- function(context_library = NULL) {
   version <- package_version(getNamespaceVersion(ns))
   if (version < "0.11.2")
     stop("rcommons installation requires pak >= 0.11.2 for current binary repository support.", call. = FALSE)
-  list(ok = TRUE, version = as.character(version), path = getNamespaceInfo(ns, "path"))
+  list(ok = TRUE, version = as.character(version), path = getNamespaceInfo(ns, "path"),
+       r_bioc_version = Sys.getenv("R_BIOC_VERSION", unset = NA_character_))
 }
 
 rc_pak_worker <- function(refs, stage, context_library, repositories, dependencies, upgrade,

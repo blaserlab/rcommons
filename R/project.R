@@ -196,7 +196,7 @@ rc_commit <- function(records, project, config, reason = "update", expected = NU
     manifest <- list(schema = 1L, rcommons_version = as.character(utils::packageVersion("rcommons")),
        project = project, user = config$user, runtime = config$runtime,
        r_version = as.character(getRversion()), created = rc_now(), reason = reason,
-       repositories = config$repos,
+       repositories = config$repos, bioc_version = config$bioc_version,
        generation = basename(target), records = records, links = links,
        dependencies = requirements, system = rc_system_versions())
     rc_atomic_save_rds(manifest, file.path(stage, "manifest.rds"))

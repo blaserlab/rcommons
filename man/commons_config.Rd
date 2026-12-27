@@ -33,6 +33,15 @@ receive built-in checks. Parents of protected trees are also reserved.}
   built for this runtime. Activated projects search it after the project and
   before the system library. Workers prefer it for management packages.
   The default \code{NULL} keeps the activated project isolated.}
+  \item{bioc_version}{Optional Bioconductor release for pak. Use a string
+  such as \code{"3.24"} for the current R major.minor, or a named character
+  vector such as \code{c("4.5" = "3.22", "4.6" = "3.24")}. A generated
+  profile keeps the R series associated with each release. A matching pin
+  overrides \env{R_BIOC_VERSION} at startup and in fresh workers before pak
+  loads. With \code{NULL} or no matching entry, the environment is unchanged.
+  Only syntax is checked locally. Choose a release compatible with your R
+  series and keep explicit Bioconductor URLs consistent with it.
+  This setting does not change cache identity or upgrade installed packages.}
   \item{repos}{Named character vector of package repository URLs. Missing
   names are generated. Used by startup and pak operations. \code{NULL} selects
   repositories for the running platform without contacting a server: compatible

@@ -24,6 +24,12 @@ for the configured tools. The \code{template} and \code{template_root}
 fields identify the active default and shared root. This diagnostic also
 checks pak in a separate R process. Ordinary startup skips that probe.
 
+Compare \code{bioc_version} (configured release or \code{NULL}) with
+\code{r_bioc_version} (the current \env{R_BIOC_VERSION}, or \code{NA}
+when unset). A successful \code{pak_worker} probe also reports
+\code{r_bioc_version} from the isolated worker. These fields do not query
+repositories. Run \code{pak::repo_get()} to inspect the repository URLs.
+
 Use \code{R --vanilla} for recovery if a strict startup profile exits
 after an error. This bypasses profiles. Check the installation and the
 profile selected by \env{R_PROFILE} and \env{R_PROFILE_USER}. A project

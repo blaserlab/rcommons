@@ -140,6 +140,21 @@ rc_runtime <- function(runtime_tag = NULL) {
   rc_safe_component(paste(parts, collapse = "-"), "runtime", 220L)
 }
 
+# Store the policy by R major.minor so a copied profile cannot silently
+# apply a scalar pin to a different R series. Never consult a network map.
+rc_bioc_policy <- function(x, series) {
+  if (is.null(x)) return(NULL)
+  valid <- function(v) is.character(v) && is.null(dim(v)) && length(v) > 0L &&
+    !anyNA(v) && all(grepl("^[1-9][0-9]*[.](0|[1-9][0-9]*)$", v))
+  if (!valid(x))
+    stop("bioc_version must contain release strings such as \"3.24\".", call. = FALSE)
+  if (length(x) == 1L && is.null(names(x))) names(x) <- series
+  if (!valid(names(x)) || anyDuplicated(names(x)))
+    stop("Name each bioc_version entry with a unique R major.minor such as \"4.6\".",
+         call. = FALSE)
+  x
+}
+
 # Resolve private paths in the running user's session, never at build time.
 rc_user_path <- function(...) file.path(path.expand("~/.rcommons"), ...)
 
@@ -152,7 +167,8 @@ commons_config <- function(cache = NULL, library_root = NULL,
                            git_prompt = TRUE, scan_dependencies = TRUE,
   verbose = TRUE,
   project_guard = c("off", "warn", "enforce"),
-  base_project = "~/.rcommons/baseproject", protected_paths = character()) {
+  base_project = "~/.rcommons/baseproject", protected_paths = character(),
+  bioc_version = NULL) {
   verbose <- rc_scalar_flag(verbose, "verbose")
   # Keep NULLs as NULLs: a saved startup profile must resolve these defaults
   # for the person running R, not the person who wrote the profile.
@@ -169,6 +185,9 @@ commons_config <- function(cache = NULL, library_root = NULL,
   if (!is.character(protected_paths) || anyNA(paths) ||
       any(!grepl("^(/|~/|[A-Za-z]:/)", paths)))
     stop("Use absolute or ~/ paths for base_project and protected_paths.")
+  series <- as.character(getRversion()[1, 1:2])
+  bioc_policy <- rc_bioc_policy(bioc_version, series)
+  bioc_version <- if (series %in% names(bioc_policy)) bioc_policy[[series]]
   arguments <- list(cache = cache, library_root = library_root, repos = repos,
                     write_cache = write_cache, user = user,
                     link_method = link_method, lock_timeout = lock_timeout,
@@ -176,7 +195,7 @@ commons_config <- function(cache = NULL, library_root = NULL,
                     auto_init = auto_init, site_library = site_library,
                     git_prompt = git_prompt, scan_dependencies = scan_dependencies,
                     project_guard = project_guard, base_project = base_project,
-                    protected_paths = protected_paths)
+                    protected_paths = protected_paths, bioc_version = bioc_policy)
 
   if (is.null(cache)) cache <- rc_user_path("cache")
   cache <- unique(rc_normalize(cache))
@@ -241,7 +260,7 @@ commons_config <- function(cache = NULL, library_root = NULL,
                  strict = strict, auto_init = auto_init, site_library = site_library,
                     git_prompt = git_prompt, scan_dependencies = scan_dependencies,
                     project_guard = project_guard, base_project = base_project,
-                    protected_paths = protected_paths)
+                    protected_paths = protected_paths, bioc_version = bioc_version)
   arguments$link_method <- link_method
   original <- result
   attr(result, "rcommons.arguments") <- arguments
@@ -274,7 +293,8 @@ rc_config <- function(config = NULL) {
     }
     fields <- c("cache", "library_root", "repos", "write_cache", "user",
                 "link_method", "lock_timeout", "verify", "strict", "auto_init", "site_library",
-                "git_prompt", "scan_dependencies", "project_guard", "base_project", "protected_paths")
+                "git_prompt", "scan_dependencies", "project_guard", "base_project", "protected_paths",
+                "bioc_version")
     changed <- fields[!vapply(fields, function(field)
       identical(config[[field]], original[[field]]), logical(1))]
     if (length(changed)) {

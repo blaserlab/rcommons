@@ -58,6 +58,8 @@ rc_pending_run <- function(root, project, config, verbose, request, refs, reuse)
   context <- list(project = project, user = config$user, runtime = config$runtime,
                   cache = config$cache, write_cache = config$write_cache,
                   method = config$link_method, repos = config$repos)
+  # With no pin, keep the context identical to pre-9027 pending installs.
+  context$bioc_version <- config$bioc_version
   if (!is.null(request)) {
     if (!length(config$write_cache))
       stop("Installation needs a writable cache.", call. = FALSE)

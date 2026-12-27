@@ -72,6 +72,7 @@ rc_subprocess <- function(fun, args, config = NULL, stream = FALSE, management =
   package_library <- candidates[which(matches)[1L]]
   payload <- list(fun = fun, args = args, libs = unique(c(config$site_library, package_library, .rc_state$bootstrap)),
                   package_library = package_library, management = management,
+                  bioc_version = config$bioc_version,
                   group = if (management) getOption("rcommons.group"),
                   http_options = options()[startsWith(names(options()), "async_http_") |
                     names(options()) %in% c("rcommons.timing", "pkg.package_cache_dir", "pkg.cache_dir",
@@ -83,12 +84,15 @@ rc_subprocess <- function(fun, args, config = NULL, stream = FALSE, management =
   # Establish the exact namespace before deserializing any caller objects.
   # RDS closures can reference a namespace and otherwise load a default-library
   # copy while readRDS() runs, before the requested library is in effect.
-  saveRDS(payload[c("libs", "package_library", "identity_files", "identity")],
+  saveRDS(payload[c("libs", "package_library", "identity_files", "identity", "bioc_version")],
            file.path(root, "bootstrap.rds"))
   saveRDS(payload, file.path(root, "input.rds"))
   script <- c(
     "args <- commandArgs(trailingOnly = TRUE)",
     "bootstrap <- readRDS(args[1L])",
+    # --vanilla skips managed profiles. Apply the pin before loading any
+    # namespaces, even those referenced by objects in the main payload.
+    "if (!is.null(bootstrap$bioc_version)) Sys.setenv(R_BIOC_VERSION = bootstrap$bioc_version)",
     ".libPaths(bootstrap$libs, include.site = FALSE)",
     "invisible(loadNamespace('rcommons', lib.loc = bootstrap$package_library))",
     "actual <- normalizePath(getNamespaceInfo(asNamespace('rcommons'), 'path'), winslash='/')",
