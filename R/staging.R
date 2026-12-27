@@ -145,18 +145,30 @@ rc_pak_reuse <- function(metadata, records) {
   # Use the resolved package names, not the GitHub repository basename.
   # The latter may differ for aliases, subdirectories and renamed packages.
   if (!length(roots)) return(rc_empty_records())
-  ids <- which(metadata$type %in% c("standard", "cran", "bioc") &
-               !metadata$package %in% c(roots, "rcommons") & !is.na(metadata$version))
-  eligible <- records[grepl("^(standard|cran|bioc)::", records$source), , drop = FALSE]
-  if (!length(ids) || !nrow(eligible)) return(rc_empty_records())
+  # The plan determines which dependencies require a particular source.
+  # rc_index_view already restricts records to the configured runtime. Their
+  # source strings describe provenance, including imports and repository URLs.
+  repository <- metadata$type %in% c("standard", "cran", "bioc")
+  excluded <- c(roots, "rcommons", metadata$package[!repository])
+  ids <- which(repository & !metadata$package %in% excluded &
+               !is.na(metadata$version) & nzchar(metadata$version))
+  if (!length(ids)) return(rc_empty_records())
   key <- function(x) paste(x$package, x$version, sep = "@")
+  found <- records[key(records) %in% key(metadata)[ids], , drop = FALSE]
   # Records are already ordered with the current project's hashes first.
   # A missing preferred build must not hide a second usable match.
-  plan <- metadata[ids, , drop = FALSE]
-  type <- plan$type[match(key(eligible), key(plan))]
-  origin <- sub("::.*", "", eligible$source)
-  found <- eligible[!is.na(type) & (type == "standard" | origin == "standard" |
-                                    type == origin), , drop = FALSE]
   found <- found[dir.exists(found$path), , drop = FALSE]
   found[!duplicated(found$package), , drop = FALSE]
+}
+
+# rc_pak_plan freezes repository versions as direct references. A direct
+# source request can disqualify an installed package with incomplete origin
+# metadata. Keep exact versions for cache matches as ordinary dependencies.
+rc_pak_reuse_refs <- function(metadata, candidates, directory) {
+  refs <- attr(metadata, "rcommons.pak_refs")
+  rows <- match(candidates$package, metadata$package)
+  pins <- paste0(metadata$type[rows], "::", candidates$package, "@", candidates$version)
+  exact <- sprintf("%s (== %s)", candidates$package, candidates$version)
+  proxy <- rc_pak_proxy(directory, Imports = paste(exact, collapse = ", "))
+  c(setdiff(refs, pins), proxy)
 }

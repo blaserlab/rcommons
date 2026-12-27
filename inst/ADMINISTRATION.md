@@ -348,6 +348,16 @@ pak may still install a replacement. Check the final per-package report
 for `reused from cache`. Upgrades, source-only installs and explicit
 package version or hash pins bypass the secondary library.
 
+Starting in 0.1.0.9030, existing imports are eligible without a cache
+reindex or reimport. For a repository dependency, rcommons matches the
+package name and exact planned version in the active runtime's cache.
+The catalog keeps the original `source` field, including `repository:RSPM::`,
+`installed::` and URL entries. A URL in this field describes the cached
+build. A URL required by the current installation plan still directs pak
+to that source. If several builds match, the current project's build is
+preferred. A matching version alone does not establish identical contents.
+Use an exact cache hash when a specific build is required.
+
 Once pak succeeds, rcommons saves the plan privately before validation.
 It moves pak's `_cache` working directory outside the pending library and
 removes it during cleanup. Other unexpected entries block publication and

@@ -215,6 +215,47 @@ test_that("source rebuild enforces the saved version when a local source changes
   expect_identical(rc_pak_probe(rebuilt, config, "rcPakRebuild")$rcPakRebuild, "original source")
 })
 
+test_that("real pak reuses an imported dependency with no repository metadata", {
+  skip_on_os("windows")
+  skip_if_not_installed("pak", minimum_version = "0.11.2")
+  ctx <- rc_pak_context()
+  withr::local_envvar(c(PKG_PLATFORMS = "source"))
+  repo <- file.path(ctx$root, "repo")
+  contrib <- file.path(repo, "src", "contrib")
+  dir.create(contrib, recursive = TRUE)
+  cfg <- commons_config(cache = ctx$config$cache, library_root = ctx$config$library_root,
+    user = "pak-reuse", repos = c(CRAN = paste0("file://", normalizePath(repo))))
+
+  # Identical versions, different contents. Only the imported copy returns
+  # "cached", so a rebuild followed by reimport cannot pass this test.
+  lib <- file.path(ctx$root, "import")
+  cached <- rc_pak_source(file.path(ctx$root, "cached"), "rcReuseLeaf", marker = "cached")
+  rc_pak_fixture_install(cached, lib)
+  original <- cache_import(lib, packages = "rcReuseLeaf", config = cfg)
+  expect_identical(original$source, "installed::rcReuseLeaf@1.0.0")
+  other <- cfg
+  other$runtime <- paste0(cfg$runtime, "-other")
+  expect_equal(nrow(rc_test_ns("rc_index_view")(other)$records), 0L)
+
+  leaf <- rc_pak_source(file.path(ctx$root, "leaf"), "rcReuseLeaf", marker = "rebuilt")
+  app <- rc_pak_source(file.path(ctx$root, "app"), "rcReuseApp",
+    imports = "rcReuseLeaf", code = "build_id <- function() rcReuseLeaf::build_id()")
+  for (src in c(leaf, app)) {
+    output <- withr::with_dir(contrib, suppressWarnings(system2(file.path(R.home("bin"), "R"),
+      c("CMD", "build", "--no-build-vignettes", "--no-manual", shQuote(src)),
+      stdout = TRUE, stderr = TRUE)))
+    if (!is.null(attr(output, "status")) && attr(output, "status") != 0L)
+      stop(paste(output, collapse = "\n"))
+  }
+  tools::write_PACKAGES(contrib, type = "source")
+  project <- file.path(ctx$root, "project")
+  init(project, packages = character(), config = cfg, activate = FALSE)
+  selected <- install("rcReuseApp", project, config = cfg)
+  expect_identical(selected$hash[selected$package == "rcReuseLeaf"], original$hash)
+  expect_identical(rc_pak_probe(project, cfg, "rcReuseApp")$rcReuseApp, "cached")
+  expect_equal(sum(cache_catalog(cfg)$package == "rcReuseLeaf"), 1L)
+})
+
 test_that("explicit source type bypasses a newer installed-cache build", {
   context <- rc_pak_context()
   repository <- file.path(context$root, "source-repository")

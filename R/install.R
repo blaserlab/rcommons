@@ -8,6 +8,20 @@ rc_reference <- function(ref) {
   list(name = NULL, version = NULL, explicit = TRUE, ref = ref)
 }
 
+# A deps:: request gives pak dependency constraints without making the
+# constrained packages direct source requests.
+rc_pak_proxy <- function(directory, ...) {
+  if (!dir.create(directory)) stop("Cannot create temporary pak request.")
+  description <- list(
+    Package = paste0("rcommonsRequest", gsub("[^A-Za-z0-9]", "", basename(directory))),
+    Version = "1.0.0", Title = "Temporary R Commons Installation Request",
+    Description = "Required packages for one isolated installation plan.",
+    License = "MIT", ...)
+  write.dcf(as.data.frame(description, stringsAsFactors = FALSE, check.names = FALSE),
+            file.path(directory, "DESCRIPTION"))
+  paste0("deps::", normalizePath(directory, winslash = "/"))
+}
+
 rc_pak_request <- function(refs, dependencies = TRUE, upgrade = FALSE,
                              type = "auto") {
   root_pattern <- "^(?:(?:cran|bioc|standard)::)?([A-Za-z][A-Za-z0-9.]*)(?:@[^?]+)?(?:[?].*)?$"
@@ -39,16 +53,8 @@ rc_pak_request <- function(refs, dependencies = TRUE, upgrade = FALSE,
     paste0(packages, "=", substring(refs[repository], pmax(queries, 1L))), "")
   roots <- sub("[?].*$", "", refs[repository])
   directory <- tempfile("rcommons-request-")
-  dir.create(directory)
-  description <- list(
-    Package = paste0("rcommonsRequest", gsub("[^A-Za-z0-9]", "", basename(directory))),
-    Version = "1.0.0", Title = "Temporary R Commons Installation Request",
-    Description = "Required packages for one isolated installation plan.",
-    License = "MIT", `Config/Needs/rcommons` = paste(roots, collapse = ", "))
-  write.dcf(as.data.frame(description, stringsAsFactors = FALSE, check.names = FALSE),
-              file.path(directory, "DESCRIPTION"))
   request$directory <- directory
-  request$proxy <- paste0("deps::", normalizePath(directory, winslash = "/"))
+  request$proxy <- rc_pak_proxy(directory, `Config/Needs/rcommons` = paste(roots, collapse = ", "))
   request$refs <- unique(c(refs[!repository], reinstalls, parameters[nzchar(parameters)], request$proxy))
   request$packages <- packages
   hard <- if (dependencies) "hard" else character()
@@ -243,6 +249,9 @@ rc_pak_worker <- function(refs, stage, context_library, repositories, dependenci
     on.exit(unlink(reference, recursive = TRUE), add = TRUE)
     if (!all(file.symlink(candidates$path, file.path(reference, candidates$package))))
       stop("Unable to create isolated dependency library.")
+    constraints <- tempfile("rcommons-constraints-")
+    on.exit(unlink(constraints, recursive = TRUE), add = TRUE)
+    attr(metadata, "rcommons.pak_refs") <- rc_pak_reuse_refs(metadata, candidates, constraints)
     message("Matching cached dependencies available to pak: ", nrow(candidates))
   }
   out <- rc_timed("pak staging", rc_pak_stage(metadata, stage, upgrade, request$dependencies, type, reference))

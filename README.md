@@ -141,8 +141,11 @@ the configured repositories.
 
 On Unix, `rcommons::install("github::owner/repo@revision")` asks pak to
 install that GitHub revision. If the cache already contains repository
-dependencies at the versions pak selects for this runtime, pak can reuse
-them. The same applies to shorthand requests such as `"owner/repo"`.
+dependencies at the exact versions pak selects for this runtime, pak can
+reuse them, including builds imported from an existing R library. A stored
+URL or an incomplete source label does not disqualify a build. Explicit
+remote dependencies still use their requested sources. The same applies to
+shorthand requests such as `"owner/repo"`.
 
 In your analysis script, load the package as usual.
 

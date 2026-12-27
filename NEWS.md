@@ -1,3 +1,12 @@
+# rcommons 0.1.0.9030
+
+* Unix installs now offer cached repository dependencies by package name and
+  exact planned version within the active runtime. Imported builds with
+  `repository:RSPM::`, `installed::` or URL provenance are eligible without
+  reimporting them. The current project's matching build takes precedence.
+* Pass cache matches to pak as exact dependency constraints. Explicit roots
+  and remote dependencies retain their requested sources.
+
 # rcommons 0.1.0.9029
 
 * On Unix, GitHub installs can now reuse cached repository dependencies

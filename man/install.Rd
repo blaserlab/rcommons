@@ -65,9 +65,16 @@ of every dependency.
 
 After pak resolves the request, rcommons offers a temporary secondary library
 of cache links for repository dependencies matching the planned names and
-versions for this runtime. It prefers the project's current build when
-several match. Direct requests and remote dependencies are excluded. If pak
-installs a replacement, the staged build takes precedence. Upgrades, explicit
+exact versions for this runtime. It prefers the project's current build when
+several match. The stored source records provenance and does not restrict
+these matches. For example, a package imported with an \code{installed::}
+label or a URL can satisfy a repository dependency. The stored source and
+hash are preserved. No reimport is necessary.
+
+rcommons passes the matching versions to pak as exact dependency constraints.
+Direct requests and dependencies that the plan specifies as GitHub, URL,
+local or other remote sources are excluded from reuse. If pak installs a
+replacement, the staged build takes precedence. Upgrades, explicit
 package version or hash pins, \code{type = "source"}, \code{dependencies = FALSE},
 references with query options and other source types bypass this optimization.
 
