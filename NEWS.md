@@ -1,3 +1,9 @@
+# rcommons 0.1.0.9033
+
+* Interactive startup now highlights external installations below the project
+  summary. The notice shows the package count and separate commands to preview
+  and adopt the changes. It remains a message even with `options(warn = 2)`.
+
 # rcommons 0.1.0.9032
 
 * Activation reports packages installed outside rcommons. Managed updates

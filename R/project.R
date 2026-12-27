@@ -356,7 +356,7 @@ init <- function(project = getwd(), packages = NULL, config = NULL,
 }
 
 rc_activate <- function(project = getwd(), config = NULL,
-  verbose = TRUE) {
+  verbose = TRUE, notify = message) {
   verbose <- rc_scalar_flag(verbose, "verbose")
   config <- rc_config(config)
   project <- rc_project(project)
@@ -368,8 +368,8 @@ rc_activate <- function(project = getwd(), config = NULL,
     stop("The project library belongs to a different R/platform runtime.", call. = FALSE)
   # Site profiles activate quietly. External changes still need a visible
   # notice, and a bootstrap repair must never strand them in an old generation.
-  notice <- rc_external_notice(rc_external_scan(paths, manifest))
-  if (nzchar(notice)) message(notice)
+  notice <- rc_external_banner(rc_external_scan(paths, manifest))
+  if (nzchar(notice)) notify(notice)
   # Repair a tracked or manually installed copy before checking conflicts.
   # Rebuild from the other exact cache records in a clean worker, preserving
   # previous generations and refusing a concurrent generation change.

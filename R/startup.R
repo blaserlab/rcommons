@@ -35,7 +35,7 @@ startup <- function(config = NULL, project = NULL,
     if (verbose) message("Creating a private project library from cached packages.")
     rc_init_subprocess(project = root, config = config)
   }
-  rc_activate(project = root, config = config, verbose=verbose)
+  rc_activate(project = root, config = config, verbose = verbose, notify = notify)
   rc_autoscan(root, config, verbose)
   if (guarded && !identical(before, root) && identical(Sys.getenv("RSTUDIO"), "1")) {
     # RStudio may still be initializing. Request a switch only once and
@@ -393,7 +393,7 @@ rc_profile_startup <- function(config) {
   if (!interactive() || isTRUE(getOption("rcommons.startup.quiet", FALSE)))
     return(startup(config, verbose = FALSE))
 
-  # Keep guard notices visible, but let the activated project lead the banner.
+  # Show guard and library notices below the project summary.
   notices <- character()
   notify <- function(...) notices <<- c(notices, paste0(...))
   on.exit(for (notice in notices) message(notice))

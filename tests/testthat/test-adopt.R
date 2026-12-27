@@ -22,6 +22,18 @@ rc_adopt_fixture <- function(method = "copy", env = parent.frame()) {
        run = function(dry = FALSE, config = cfg) adopt(p, config, dry_run = dry, verbose = FALSE))
 }
 
+test_that("the library warning stays compact and only suggests adoption when safe", {
+  banner <- rc_test_ns("rc_external_banner")
+  expect_identical(banner(list()), "")
+  many <- banner(list(packages = paste0("pkg", 1:200)))
+  expect_match(many, "200 packages installed outside rcommons", fixed = TRUE)
+  expect_match(many, "and 194 more", fixed = TRUE)
+  expect_false(grepl("pkg7", many, fixed = TRUE))
+  locked <- banner(list(packages = "pkg", unsafe = "00LOCK-pkg"))
+  expect_match(locked, "00LOCK-pkg", fixed = TRUE)
+  expect_false(grepl("adopt(", locked, fixed = TRUE))
+})
+
 test_that("activation detects external installs without publishing or changing the selection", {
   x <- rc_adopt_fixture()
   before <- x$paths()

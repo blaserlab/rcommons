@@ -605,6 +605,22 @@ test_that("the enforced base project leads the interactive site banner", {
     "baseproject: 0 packages in the active project library.",
     "  Project: ~/.rcommons/baseproject"))
   expect_true("Outside a project. Starting in ~/.rcommons/baseproject" %in% lines)
+  expect_false(any(grepl("rcommons WARNING", lines, fixed = TRUE)))
+
+  # Start again with an external installation in the same base project.
+  fs::dir_copy(rc_test_package("rcOutside"), file.path(answer$library[1L], "rcOutside"))
+  again <- rc_run_profile(profile, home, "site", extra_env = c(HOME = home, R_USER = home),
+                          mode = "interactive")
+  expect_false(is.null(again))
+  if (is.null(again)) return(invisible(NULL))
+  lines <- strsplit(again$stderr, "\r?\n")[[1L]]
+  header <- grep("rcommons WARNING", lines, fixed = TRUE)
+  expect_length(header, 1L)
+  expect_gt(header, match("Outside a project. Starting in ~/.rcommons/baseproject", lines))
+  expect_identical(lines[header - 1L], "")
+  expect_identical(lines[header + 1:5], c("1 package installed outside rcommons",
+    "  rcOutside", "", "  Preview    rcommons::adopt(dry_run = TRUE)",
+    "  Adopt all  rcommons::adopt()"))
 })
 
 test_that("preexisting R_PROFILE_USER and project profiles can bypass a home profile", {

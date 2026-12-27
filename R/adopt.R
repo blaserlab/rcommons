@@ -67,6 +67,28 @@ rc_external_notice <- function(scan) {
   paste(lines, collapse = "\n")
 }
 
+# Keep activation separate from the full error text used by managed operations.
+rc_external_banner <- function(scan) {
+  n <- length(scan$packages)
+  if (!n && !length(scan$unsafe)) return("")
+  lines <- c("", "=== rcommons WARNING ===================================")
+  if (n) {
+    shown <- scan$packages[seq_len(min(n, 6L))]
+    if (n > length(shown)) shown <- c(shown, paste("and", n - length(shown), "more"))
+    lines <- c(lines, paste(n, if (n == 1L) "package" else "packages",
+                            "installed outside rcommons"),
+               strwrap(paste(shown, collapse = ", "), width = 56L, indent = 2L, exdent = 2L))
+  }
+  if (length(scan$unsafe)) {
+    lines <- c(lines, "Inspect unexpected entries or install locks first.",
+               paste0("  ", paste(scan$unsafe, collapse = ", ")))
+  } else {
+    lines <- c(lines, "", "  Preview    rcommons::adopt(dry_run = TRUE)",
+               "  Adopt all  rcommons::adopt()")
+  }
+  paste(c(lines, strrep("=", 56L), ""), collapse = "\n")
+}
+
 # Check again under project.lock, immediately before the atomic rename.
 # External installers do not participate in rcommons locking.
 rc_external_guard <- function(paths, config, adopting = NULL, full = FALSE) {
