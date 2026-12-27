@@ -1,5 +1,5 @@
 # All transfers stay inside temporary directories.
-rc_collaboration <- function(env = parent.frame(), remotes = TRUE) {
+rc_new_worktree <- function(env = parent.frame()) {
   skip_if_not(nzchar(Sys.which("git")))
   d <- withr::local_tempdir(.local_envir = env)
   withr::local_envvar(c(GIT_CONFIG_GLOBAL = file.path(d, "none"), GIT_CONFIG_NOSYSTEM = "1",
@@ -12,6 +12,20 @@ rc_collaboration <- function(env = parent.frame(), remotes = TRUE) {
   g <- function(...) rc_test_ns("rc_git")(p, ...)
   g("symbolic-ref", "HEAD", "refs/heads/main")
   writeLines("first", file.path(p, "one"))
+  withr::local_dir(p, .local_envir = env)
+  list(g = g, p = p, d = d, run = run)
+}
+
+rc_empty_remote <- function(z, name = "origin") {
+  dest <- file.path(z$d, name)
+  z$run("git", c("init", "--bare", "-q", dest))
+  z$g("remote", "add", name, dest)
+}
+
+rc_collaboration <- function(env = parent.frame(), remotes = TRUE) {
+  z <- rc_new_worktree(env)
+  p <- z$p
+  g <- z$g
   git_add("*", p)
   git_unstage("one", p)
   stopifnot(!length(g("diff", "--cached", "--name-only")))
@@ -19,14 +33,129 @@ rc_collaboration <- function(env = parent.frame(), remotes = TRUE) {
   git_commit("initial test", p)
   if (remotes) {
     for (r in c("lab", "student")) {
-      run("git", c("clone", "--bare", p, file.path(d, r)))
-      g("remote", "add", r, file.path(d, r))
+      z$run("git", c("clone", "--bare", p, file.path(z$d, r)))
+      g("remote", "add", r, file.path(z$d, r))
     }
     git_setup("lab", "student", project = p, verbose = FALSE)
   }
-  withr::local_dir(p, .local_envir = env)
-  list(g = g, p = p, d = d, run = run)
+  z
 }
+
+test_that("unborn trunk queries, scripts and cancellation leave the index untouched", {
+  z <- rc_new_worktree()
+  expect_identical(git_easy_branch(NULL), "main")
+  expect_error(git_easy_branch("main"), "distinct")
+  if (!interactive()) expect_error(git_easy_branch("work"), "interactively")
+  expect_length(z$g("ls-files"), 0L)
+  git_add("one")
+  writeLines("unstaged", "one")
+  writeLines("untracked", "two")
+  before <- z$g("status", "--porcelain")
+  testthat::local_mocked_bindings(rc_git_confirm = function(question) FALSE, .package = "rcommons")
+  expect_null(git_easy_branch("work"))
+  expect_identical(z$g("status", "--porcelain"), before)
+  expect_identical(z$g("show", ":one"), "first")
+  expect_length(z$g("rev-parse", "--revs-only", "HEAD"), 0L)
+})
+
+test_that("first branch commits the project once and respects ignore rules", {
+  z <- rc_new_worktree()
+  withr::local_envvar(c(USER = "sam"))
+  writeLines("private", ".gitignore")
+  writeLines("secret", "private")
+  dir.create("analysis")
+  writeLines("result", "analysis/two")
+  questions <- character()
+  testthat::local_mocked_bindings(rc_git_confirm = function(question) {
+    questions <<- c(questions, question)
+    TRUE
+  }, .package = "rcommons")
+  expect_identical(git_easy_branch(project = "analysis", verbose = FALSE), "sam_working")
+  expect_identical(git_easy_branch(NULL), "sam_working")
+  expect_identical(z$g("log", "--format=%s", "main"), "Initial project setup")
+  expect_setequal(z$g("ls-tree", "-r", "--name-only", "HEAD"), c("one", ".gitignore", "analysis/two"))
+  expect_identical(z$g("rev-parse", "main"), z$g("rev-parse", "HEAD"))
+  expect_identical(git_easy_branch("main"), "main")
+  expect_identical(git_easy_branch("other"), "other")
+  expect_length(questions, 1L)
+  expect_match(questions, "Stage all")
+})
+
+test_that("first branch requires files and a new repository on trunk", {
+  z <- rc_new_worktree()
+  testthat::local_mocked_bindings(rc_git_confirm = function(question) stop("unexpected prompt"),
+                                  .package = "rcommons")
+  file.remove("one")
+  expect_error(git_easy_branch("work"), "No files")
+  z$g("symbolic-ref", "HEAD", "refs/heads/orphan")
+  expect_error(git_easy_branch("work"), "new repository on main")
+  z$g("symbolic-ref", "HEAD", "refs/heads/main")
+  writeLines("first", "one")
+  git_add("one")
+  git_commit("existing history")
+  z$g("branch", "-m", "other")
+  z$g("symbolic-ref", "HEAD", "refs/heads/main")
+  expect_error(git_easy_branch("work"), "existing refs")
+})
+
+test_that("first branch can decline publication and keep working locally", {
+  z <- rc_new_worktree()
+  rc_empty_remote(z)
+  questions <- character()
+  testthat::local_mocked_bindings(rc_git_confirm = function(question) {
+    questions <<- c(questions, question)
+    length(questions) == 1L
+  }, .package = "rcommons")
+  expect_identical(git_easy_branch("work"), "work")
+  expect_length(questions, 2L)
+  expect_match(questions[2L], "Publish main to origin")
+  expect_length(z$g("ls-remote", "--refs", "origin"), 0L)
+  expect_identical(z$g("rev-parse", "main"), z$g("rev-parse", "HEAD"))
+})
+
+test_that("first branch publishes only approved trunk to all empty destinations", {
+  z <- rc_new_worktree()
+  z$g("symbolic-ref", "HEAD", "refs/heads/trunk")
+  rc_empty_remote(z, "lab")
+  rc_empty_remote(z, "student")
+  git_setup("lab", "student", trunk = "trunk")
+  questions <- character()
+  testthat::local_mocked_bindings(rc_git_confirm = function(question) {
+    questions <<- c(questions, question)
+    TRUE
+  }, .package = "rcommons")
+  expect_identical(git_easy_branch("work"), "work")
+  expect_length(questions, 2L)
+  expect_match(questions[2L], "Publish trunk to lab, student")
+  for (remote in c("lab", "student"))
+    expect_identical(z$g("ls-remote", "--refs", remote),
+                     paste0(z$g("rev-parse", "HEAD"), "\trefs/heads/trunk"))
+})
+
+test_that("first branch refuses existing remote history before staging", {
+  z <- rc_new_worktree()
+  rc_empty_remote(z)
+  seed <- file.path(z$d, "seed")
+  z$run("git", c("init", "-q", seed))
+  z$run("git", c("-C", seed, "commit", "--allow-empty", "-qm", "existing"))
+  z$run("git", c("-C", seed, "push", z$g("remote", "get-url", "origin"), "HEAD:refs/heads/other"))
+  testthat::local_mocked_bindings(rc_git_confirm = function(question) TRUE, .package = "rcommons")
+  expect_error(git_easy_branch("work"), "origin is not empty")
+  expect_length(z$g("ls-files"), 0L)
+  expect_length(z$g("rev-parse", "--revs-only", "HEAD"), 0L)
+})
+
+test_that("first branch stops on trunk if the approved destination changes", {
+  z <- rc_new_worktree()
+  rc_empty_remote(z)
+  testthat::local_mocked_bindings(rc_git_confirm = function(question) {
+    if (startsWith(question, "Publish")) z$g("remote", "remove", "origin")
+    TRUE
+  }, .package = "rcommons")
+  expect_error(git_easy_branch("work"), "configuration.*changed")
+  expect_identical(git_easy_branch(NULL), "main")
+  expect_identical(z$g("log", "--format=%s"), "Initial project setup")
+})
 
 test_that("daily commands keep working, staged and committed files distinct", {
   z <- rc_collaboration()

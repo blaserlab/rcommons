@@ -36,15 +36,19 @@ This will link the newest version of the `dplyr` package from the group cache.  
 
 ## Version control
 Run one line at a time. The branch name defaults to your login followed
-by `_working`. Review the staged files before entering a commit message.
+by `_working`. On the first run in a new repository, check the file list
+and `.gitignore`. Approve the initial commit only if you want to include
+all changes. Publishing main to empty remotes is a separate choice.
+Both prompts default to no.
 
 ```r
 rcommons::git_status()
 rcommons::git_easy_branch()
+# Edit and save your work on the new branch.
 rcommons::git_add("*")  # Stage all changes, including new files and deletions
 # Review the diff in RStudio's Git pane.
 rcommons::git_commit()
-# Merge, push to every configured remote and delete the verified local branch.
+# After publishing main, merge, push and delete the verified local branch.
 rcommons::git_finish()
 ```
 

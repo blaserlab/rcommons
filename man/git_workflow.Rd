@@ -77,7 +77,22 @@ without a shared proposal works automatically, using its local remote HEAD
 or main. Each approved remote must have a single matching fetch and push URL.
 
 \code{git_easy_branch} switches to an existing branch or creates one from
-updated trunk. \code{git_update_branch} rebases the active working branch
+updated trunk. In a new repository on trunk, it first asks whether to stage
+all changes from the repository root and commit \code{Initial project setup}.
+Review \code{git_status()} and \file{.gitignore} before accepting. The
+index is unchanged if you decline. All configured destinations must be
+empty before setup. A second prompt asks whether to publish and verify
+trunk on those remotes. Declining publication still creates the local
+working branch. Both prompts accept \code{y} or \code{yes} and default
+to no. Without remotes there is no publication prompt. If publication
+fails, the initial commit remains on trunk.
+
+Non-interactive callers must create the first commit explicitly with
+\code{git_add} and \code{git_commit}. Publish trunk to empty remotes
+with \code{git_push_all} before ordinary updates or integration.
+\code{git_easy_branch(NULL)} reports the branch even before the first commit.
+
+\code{git_update_branch} rebases the active working branch
 and temporarily stashes tracked and untracked edits. On trunk, divergent
 local commits are rebased onto the primary. Use only for unpublished work.
 \code{git_safe_merge} requires clean files and leaves trunk checked out.
@@ -96,7 +111,8 @@ current branch. \code{git_fork} returns GitHub CLI output. Other results
 are invisible. Setup returns a plan or proposal, status returns a list
 with changes, ahead and behind counts and remote details. File operations
 return status lines. Commit and merge return commit IDs.
-Branch operations return the branch name. Publication, finish and checkpoint
+Branch operations return the branch name. Declining the initial commit
+returns \code{NULL} invisibly. Publication, finish and checkpoint
 return a verification data frame. A partial push raises an
 \code{rcommons_push_error} with a \code{results} data frame.
 }

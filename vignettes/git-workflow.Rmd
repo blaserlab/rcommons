@@ -47,8 +47,7 @@ matching GitHub URLs are reused. New GitHub names use HTTPS. You can also
 pass SSH URLs or local directories. Use one matching fetch and push URL
 per remote. For an ordinary single-remote clone you can skip setup.
 The default trunk follows the remote HEAD recorded locally or falls back
-to `main`. To publish the first commit of an empty repository, commit on
-trunk and run `git_push_all()` before starting a working branch.
+to `main`.
 
 To share a proposed configuration, add `share = TRUE` to the first setup
 call with GitHub names. Review and commit `rcommons-git.dcf` yourself.
@@ -63,6 +62,47 @@ If Sam needs a fork, Sam can first run
 `rcommons::git_fork("lab/counts", confirm = TRUE)` with an authenticated
 GitHub CLI. This creates the fork on GitHub. Cloning and selecting the
 destinations remain separate steps.
+
+## Start a new repository
+
+In a newly initialized project, Git can report a branch name before there
+is a first commit. Check the files and ignore rules before proceeding.
+
+```r
+rcommons::git_status()
+rcommons::git_easy_branch()
+```
+
+1. On a new trunk, the console shows up to ten changes and asks to stage
+   the entire project and commit `Initial project setup`. Press Enter to
+   cancel without changing the index. Answer `y` or `yes` to include all
+   staged changes and all files Git would add with `git_add("*")`.
+2. If there are remotes, rcommons checks that every approved destination
+   is empty before staging. A remote with any existing refs, even on a
+   different branch, requires review. If the project already has a history
+   on GitHub, start from a clone of that repository.
+3. After the commit, a second prompt lists the empty destinations. Answer
+   `yes` to publish and verify trunk on all of them. Press Enter to keep
+   the commit local. With no remotes, this question is skipped.
+4. The requested working branch starts at the new commit. The working
+   branch stays local. If publication fails, the commit remains on trunk.
+   Inspect any partial pushes and retry with `git_push_all()` from trunk
+   once the problem is resolved.
+
+If you deferred publication, commit any work on your working branch first.
+Once a remote is configured, publish trunk before updating or finishing.
+This example assumes the project uses `main`.
+
+```r
+working <- rcommons::git_easy_branch(NULL)
+rcommons::git_easy_branch("main")
+rcommons::git_push_all()
+rcommons::git_easy_branch(working)
+```
+
+For a script or a selective first commit, stage the intended paths with
+`git_add()`, call `git_commit("Initial project setup")` on trunk, and
+publish to any empty remotes with `git_push_all()` before branching.
 
 ## Work on an analysis
 

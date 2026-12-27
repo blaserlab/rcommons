@@ -255,10 +255,15 @@ the ones used to prepare the manuscript.
 
 ## Collaborate through Git
 
-Use system Git from R to work on a short-lived branch. In a clone with
-one remote and an existing main branch, you can start here.
+Use the same workflow for a new project or an existing clone. In a new
+repository, review `git_status()` and your exclusions in `.gitignore` first.
+`git_easy_branch()` asks before staging all changes and committing
+`Initial project setup` on main. If empty remotes are configured, it asks
+separately before publishing main. You can decline publication and work
+locally. Publish main before using `git_finish()`.
 
 ```r
+rcommons::git_status()
 rcommons::git_easy_branch()  # sam_working when USER is sam
 # Edit and save the analysis.
 rcommons::git_status()

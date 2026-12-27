@@ -18,8 +18,9 @@ rc_git_ref <- function(p, ref) {
 }
 
 rc_git_current <- function(p) {
-  x <- rc_git(p, "rev-parse", "--abbrev-ref", "HEAD")
-  if (x == "HEAD") stop("Detached HEAD. Finish any rebase or switch to a branch.")
+  # A symbolic HEAD has a branch name even before the first commit.
+  x <- rc_git(p, "branch", "--show-current")
+  if (!length(x) || !nzchar(x)) stop("Detached HEAD. Finish any rebase or switch to a branch.")
   x
 }
 
@@ -321,6 +322,77 @@ rc_git_refresh <- function(plan, create = NULL) {
   invisible(rc_git_current(p))
 }
 
+rc_git_confirm <- function(question) {
+  if (!interactive())
+    stop("No initial commit. Run git_easy_branch() interactively or commit on trunk ",
+         "and publish to any empty remotes explicitly first.", call. = FALSE)
+  tolower(trimws(readline(paste0(question, " [y/N] ")))) %in% c("y", "yes")
+}
+
+rc_git_check_empty_remotes <- function(plan) {
+  for (remote in plan$remotes) {
+    if (length(rc_git(plan$p, "ls-remote", "--refs", remote)))
+      stop("Remote ", remote, " is not empty. Inspect its history before proceeding.",
+           call. = FALSE)
+  }
+}
+
+# An unborn HEAD can also be an orphan in a repository with existing history.
+# Only offer a first commit on the configured trunk of a new repository.
+rc_git_first_branch <- function(plan, branch, verbose) {
+  p <- plan$p
+  trunk <- plan$trunk
+  if (branch == trunk || startsWith(branch, paste0(trunk, "/")) ||
+      startsWith(trunk, paste0(branch, "/")))
+    stop("Choose a working branch distinct from ", trunk, ".", call. = FALSE)
+  check_new <- function() {
+    if (rc_git_current(p) != trunk ||
+        length(rc_git(p, "for-each-ref", "--count=1", "--format=%(refname)")))
+      stop("Automatic setup requires a new repository on ", trunk,
+           " with no existing refs. Check the branch and repository history.", call. = FALSE)
+  }
+  check_new()
+  changes <- rc_git_changes(p)
+  if (!length(changes))
+    stop("No files to commit. Save project files or check .gitignore first.", call. = FALSE)
+  message("No commits exist on ", trunk, ". An initial commit is required before creating ",
+          branch, ".")
+  message(paste(utils::head(changes, 10L), collapse = "\n"))
+  if (length(changes) > 10L)
+    message("... and ", length(changes) - 10L, " more. Review all files with git_status().")
+  if (!rc_git_confirm("Stage all project files and create an initial commit?")) {
+    if (verbose) message("Cancelled. No changes staged or committed.")
+    return(invisible(NULL))
+  }
+  # Do not start unrelated history or silently approve changed destinations.
+  if (!identical(rc_git_plan(p), plan)) stop("Git configuration changed. Review it again.")
+  rc_git_check_empty_remotes(plan)
+  check_new()
+  rc_git_ready(p)
+  if (!identical(rc_git_changes(p), changes)) stop("Project files changed. Review them again.")
+  git_add("*", project = p, verbose = verbose)
+  id <- git_commit("Initial project setup", project = p, verbose = verbose)
+
+  if (length(plan$remotes)) {
+    question <- paste0("Publish ", trunk, " to ", paste(plan$remotes, collapse = ", "), "?")
+    if (rc_git_confirm(question)) {
+      if (!identical(rc_git_plan(p), plan) || !identical(rc_git_ref(p, plan$ref), id))
+        stop("Git configuration or trunk changed. Review before publishing.")
+      rc_git_check_empty_remotes(plan)
+      git_push_all(project = p, verbose = verbose)
+    } else if (verbose) {
+      message("Kept the commit local. Run git_push_all() from ", trunk,
+              " before the first update or finish.")
+    }
+  }
+  # A normal refresh would try to fetch a branch that may still be unpublished.
+  if (rc_git_current(p) != trunk || !identical(rc_git_ref(p, plan$ref), id))
+    stop("Branch changed during setup. Review git_status() before switching.")
+  rc_git(p, "switch", "-c", branch, plan$ref)
+  if (verbose) message("Created and switched to ", branch)
+  invisible(branch)
+}
+
 git_easy_branch <- function(branch = paste0(Sys.getenv("USER"), "_working"),
                             project = getwd(), verbose = TRUE) {
   verbose <- rc_scalar_flag(verbose, "verbose")
@@ -338,7 +410,10 @@ git_easy_branch <- function(branch = paste0(Sys.getenv("USER"), "_working"),
     if (verbose) message("Switched to ", branch)
     return(invisible(branch))
   }
-  rc_git_refresh(rc_git_plan(p), branch)
+  plan <- rc_git_plan(p)
+  if (!length(rc_git(p, "rev-parse", "--revs-only", "HEAD")))
+    return(rc_git_first_branch(plan, branch, verbose))
+  rc_git_refresh(plan, branch)
   if (verbose) message("Created and switched to ", branch)
   invisible(branch)
 }
@@ -420,8 +495,9 @@ git_push_all <- function(project = getwd(), verbose = TRUE) {
   plan <- rc_git_plan(p)
   if (!length(plan$remotes)) stop("Configure a remote first.")
   if (rc_git_current(p) != plan$trunk) stop("Switch to trunk before pushing.")
-  info <- rc_git_inspect(plan, allow_empty = TRUE)
   id <- rc_git_ref(p, plan$ref)
+  if (is.na(id)) stop("Create an initial commit before pushing.", call. = FALSE)
+  info <- rc_git_inspect(plan, allow_empty = TRUE)
   if (info$vs_primary[1] != "empty" && !rc_git_relation(p, id, info$commit[1]) %in% c("equal", "ahead"))
     stop("Update trunk with git_update_branch() before pushing.")
   result <- rc_git_publish(plan, id, plan$ref, verbose)

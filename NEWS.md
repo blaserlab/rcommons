@@ -1,3 +1,11 @@
+# rcommons 0.1.0.9035
+
+* In a new repository, `git_easy_branch()` offers to stage the project and
+  create the first commit on trunk. A separate prompt offers to publish
+  trunk to empty remotes. Both prompts default to no.
+* `git_easy_branch(NULL)` reports the branch name even before the first
+  commit. Non-interactive calls never create an initial commit automatically.
+
 # rcommons 0.1.0.9034
 
 * Use `discard(dry_run = TRUE)` to preview external changes and `discard()`
