@@ -43,6 +43,123 @@ rc_collaboration <- function(env = parent.frame(), remotes = TRUE) {
   z
 }
 
+test_that("legacy master works through verbose status, branch creation and local finish", {
+  z <- rc_collaboration(remotes = FALSE)
+  z$g("branch", "-m", "master")
+  expect_message(status <- git_status(), "Branch master .*master vs primary")
+  expect_identical(status$trunk, "master")
+  expect_equal(status$ahead, 0L)
+  expect_identical(git_easy_branch("work"), "work")
+  z$g("commit", "--allow-empty", "-m", "analysis")
+  expect_message(status <- git_status(), "Branch work .*master vs primary")
+  expect_identical(status$ahead, 1L)
+  testthat::local_mocked_bindings(rc_git_confirm = function(question) {
+    expect_match(question, "Merge work into master", fixed = TRUE)
+    TRUE
+  }, .package = "rcommons")
+  id <- z$g("rev-parse", "work")
+  expect_identical(git_finish(), id)
+  expect_identical(z$g("branch", "--format=%(refname:short)"), "master")
+})
+
+test_that("primary HEAD beats local names and explicit setup beats primary HEAD", {
+  z <- rc_collaboration(remotes = FALSE)
+  g <- z$g
+  g("branch", "master")
+  g("branch", "release/stable")
+  g("remote", "add", "lab", file.path(z$d, "lab"))
+  g("update-ref", "refs/remotes/lab/release/stable", "HEAD")
+  g("symbolic-ref", "refs/remotes/lab/HEAD", "refs/remotes/lab/release/stable")
+  expect_message(invisible(capture.output(status <- git_status())), "release/stable vs primary")
+  expect_identical(status$trunk, "release/stable")
+  g("remote", "add", "origin", file.path(z$d, "other"))
+  expect_identical(git_setup("lab", "origin")$trunk, "release/stable")
+  expect_identical(git_setup(trunk = "master")$remotes, c("lab", "origin"))
+  expect_identical(git_setup("lab", "origin")$trunk, "master")
+  expect_identical(git_status(verbose = FALSE)$trunk, "master")
+  g("remote", "set-url", "origin", file.path(z$d, "redirect"))
+  expect_error(git_setup(trunk = "main"), "URL changed")
+})
+
+test_that("status never chooses between main and master and a choice survives switching", {
+  z <- rc_collaboration(remotes = FALSE)
+  z$g("branch", "master")
+  before <- z$g("config", "--local", "--list")
+  expect_message(status <- git_status(), "Both main and master")
+  expect_true(is.na(status$trunk))
+  if (!interactive()) expect_error(git_easy_branch("work"), "git_setup")
+  answer <- ""
+  testthat::local_mocked_bindings(rc_git_trunk_prompt = function(question) answer,
+                                  .package = "rcommons")
+  expect_error(git_easy_branch("work"), "cancelled")
+  expect_error(git_setup("lab/counts"), "cancelled")
+  expect_identical(z$g("config", "--local", "--list"), before)
+  expect_identical(git_easy_branch(NULL), "main")
+  answer <- "master"
+  expect_identical(git_easy_branch("work"), "work")
+  expect_identical(git_status(verbose = FALSE)$trunk, "master")
+  expect_identical(git_setup(trunk = "main")$trunk, "main")
+  expect_identical(git_status(verbose = FALSE)$trunk, "main")
+})
+
+test_that("a master clone without remote HEAD supports fetch, update and push", {
+  z <- rc_collaboration(remotes = FALSE)
+  g <- z$g
+  g("branch", "-m", "master")
+  rc_empty_remote(z)
+  g("push", "origin", "master")
+  expect_message(invisible(capture.output(status <- git_status(fetch = TRUE))),
+                 "master vs primary: equal")
+  expect_identical(status$remotes$role, "automatic")
+  expect_identical(git_update_branch(verbose = FALSE), "master")
+  g("commit", "--allow-empty", "-m", "update")
+  expect_identical(git_push_all()$commits_pushed, 1L)
+  expect_match(g("config", "rcommons.workflow"), " master origin$")
+  expect_identical(g("ls-remote", "--refs", "origin"), paste0(g("rev-parse", "master"), "\trefs/heads/master"))
+})
+
+test_that("a missing saved trunk requires confirmation and preserves approved remotes", {
+  z <- rc_collaboration(remotes = FALSE)
+  g <- z$g
+  rc_empty_remote(z, "origin")
+  rc_empty_remote(z, "student")
+  git_setup("origin", "student")
+  old <- g("config", "rcommons.workflow")
+  g("branch", "-m", "master")
+  g("push", "origin", "master")
+  g("push", "student", "master")
+  expect_message(invisible(capture.output(status <- git_status(fetch = TRUE))), "trunk main is missing")
+  expect_true(all(is.na(status$remotes$commit)))
+  accept <- FALSE
+  testthat::local_mocked_bindings(rc_git_confirm = function(question) {
+    expect_match(question, "Use master as trunk")
+    accept
+  }, .package = "rcommons")
+  expect_error(git_easy_branch("work"), "cancelled")
+  expect_identical(g("config", "rcommons.workflow"), old)
+  expect_identical(git_easy_branch(NULL), "master")
+  accept <- TRUE
+  expect_identical(git_easy_branch("work"), "work")
+  expect_match(g("config", "rcommons.workflow"), " master origin student$")
+  expect_identical(git_status(verbose = FALSE)$remotes$role, c("primary", "collaborator"))
+  g("commit", "--allow-empty", "-m", "legacy update")
+  expect_true(all(git_finish(verbose = FALSE)$verified))
+  for (r in c("origin", "student"))
+    expect_identical(g("ls-remote", "--refs", r), paste0(g("rev-parse", "master"), "\trefs/heads/master"))
+})
+
+test_that("a new repository keeps its nonstandard initial branch", {
+  z <- rc_new_worktree()
+  z$g("symbolic-ref", "HEAD", "refs/heads/develop")
+  expect_message(status <- git_status(), "Branch develop .*develop vs primary")
+  expect_identical(status$trunk, "develop")
+  testthat::local_mocked_bindings(rc_git_confirm = function(question) TRUE, .package = "rcommons")
+  expect_identical(git_easy_branch("work"), "work")
+  expect_identical(git_status(verbose = FALSE)$trunk, "develop")
+  git_finish(verbose = FALSE)
+  expect_identical(git_easy_branch(NULL), "develop")
+})
+
 test_that("unborn trunk queries, scripts and cancellation leave the index untouched", {
   z <- rc_new_worktree()
   expect_identical(git_easy_branch(NULL), "main")
@@ -90,7 +207,7 @@ test_that("first branch requires files and a new repository on trunk", {
   file.remove("one")
   expect_error(git_easy_branch("work"), "No files")
   z$g("symbolic-ref", "HEAD", "refs/heads/orphan")
-  expect_error(git_easy_branch("work"), "new repository on main")
+  expect_error(git_easy_branch("work"), "No files")
   z$g("symbolic-ref", "HEAD", "refs/heads/main")
   writeLines("first", "one")
   git_add("one")

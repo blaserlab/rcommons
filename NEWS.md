@@ -1,3 +1,14 @@
+# rcommons 0.1.0.9040
+
+* Git commands recognize existing `master` and `main` repositories.
+  `git_setup()` now defaults to `trunk = NULL`. An existing choice takes
+  precedence over the primary remote's locally recorded default branch.
+  New repositories keep their initial branch name.
+* When the saved trunk is missing, rcommons asks before correcting it.
+  If both conventional names are possible, choose one explicitly.
+* Fixed the default `git_status()` display. Status reports an unresolved
+  trunk without prompting or changing configuration.
+
 # rcommons 0.1.0.9039
 
 * `git_status()` lists all Git remotes, including excluded destinations,

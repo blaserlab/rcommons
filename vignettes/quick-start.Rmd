@@ -35,7 +35,10 @@ rcommons::install("dplyr")
 This will link the newest version of the `dplyr` package from the group cache.  If your package is unavailable, rcommons will search your selected repos to find it.
 
 ## Version control
-Run one line at a time. The branch name defaults to your login followed
+Run one line at a time. These examples use `main` as the integration
+branch. rcommons also recognizes `master` and keeps the initial branch
+name of a new repository. Check `rcommons::git_status()` to see the
+selection. Your working branch name defaults to your login followed
 by `_working`. On the first run in a new repository, check the file list
 and `.gitignore`. Approve the initial commit only if you want to include
 all changes. Publishing main to empty remotes is a separate choice.

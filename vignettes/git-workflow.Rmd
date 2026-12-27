@@ -35,8 +35,7 @@ can clone either copy and designate the lab as primary.
 ```r
 rcommons::git_setup(
   primary = "lab/counts",
-  collaborators = "sam/counts",
-  trunk = "main"
+  collaborators = "sam/counts"
 )
 rcommons::git_status(fetch = TRUE)
 ```
@@ -46,8 +45,6 @@ lab, use `rcommons::git_setup("origin", "student")`. Existing remotes with
 matching GitHub URLs are reused. New GitHub names use HTTPS. You can also
 pass SSH URLs or local directories. Use one matching fetch and push URL
 per remote. For an ordinary single-remote clone you can skip setup.
-The default trunk follows the remote HEAD recorded locally or falls back
-to `main`.
 
 To share a proposed configuration, add `share = TRUE` to the first setup
 call with GitHub names. Review and commit `rcommons-git.dcf` yourself.
@@ -62,6 +59,44 @@ If Sam needs a fork, Sam can first run
 `rcommons::git_fork("lab/counts", confirm = TRUE)` with an authenticated
 GitHub CLI. This creates the fork on GitHub. Cloning and selecting the
 destinations remain separate steps.
+
+### How rcommons finds trunk
+
+Trunk is the branch that receives finished work. This guide uses `main`
+in examples. You can leave an older project on `master`.
+
+With `trunk = NULL`, the default, rcommons uses the following order.
+
+1. Keep a saved trunk that still exists locally.
+2. Use the primary remote's default branch recorded locally, such as
+   `origin/HEAD` pointing to `origin/master`. If the named branch is
+   missing locally, check it out or specify a local trunk explicitly.
+3. Without that information, use the only local branch named `main` or
+   `master`. If both exist, type one name at the prompt. Press Enter to
+   cancel. If neither exists, specify the integration branch in `git_setup()`.
+
+Before the first commit, Git's initial branch name is used. In an existing
+project, switching to your working branch leaves trunk unchanged.
+Detection reads local Git information without contacting GitHub.
+
+If the saved trunk has disappeared, review the proposed replacement.
+Confirming updates the local choice and keeps the approved destinations.
+If a destination changed too, review it separately with `git_setup()`.
+These steps do not rename branches or change Git's pull settings.
+
+```r
+rcommons::git_status()
+# Set both the destinations and the trunk
+rcommons::git_setup("origin", "student", trunk = "master")
+# Set the trunk in a local project without remotes
+rcommons::git_setup(trunk = "develop")
+```
+
+Status reports ambiguity without asking for input or updating configuration.
+If a choice is needed, scripts must set trunk explicitly. With an existing
+verified workflow, `git_setup(trunk = "master")` keeps its primary and
+collaborators. If a shared proposal is present, specify the primary and
+all intended collaborators to configure the workflow directly.
 
 ### When Git remotes change
 

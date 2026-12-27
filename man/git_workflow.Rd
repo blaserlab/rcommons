@@ -20,7 +20,7 @@
 fast-forward integration and verified publication to approved repositories.
 See \code{vignette("git-workflow", package = "rcommons")} for recovery examples.}
 \usage{
-git_setup(primary = NULL, collaborators = character(), trunk = "main",
+git_setup(primary = NULL, collaborators = character(), trunk = NULL,
                       project = getwd(), share = FALSE, approve = FALSE, verbose = TRUE)
 git_status(fetch = FALSE, project = getwd(), verbose = TRUE)
 git_add(files, project = getwd(), verbose = TRUE)
@@ -44,10 +44,12 @@ git_checkpoint(tag, message = tag, project = getwd(), config = NULL,
 \arguments{
 \item{project}{Directory inside the Git working tree. All paths are relative to its root.}
 \item{primary}{Existing remote name, GitHub owner/repository, Git URL or local
-directory. NULL previews a shared plan if present, otherwise selects origin.}
+directory. NULL previews a shared plan if present, otherwise selects origin
+when remotes exist. With no remotes, it can save a local trunk choice.}
 \item{collaborators}{Additional destinations in the same formats. Supply the
 complete list when changing the local plan.}
-\item{trunk}{Local and remote integration branch.}
+\item{trunk}{Local and remote integration branch. The default \code{NULL}
+detects the branch. Supply a branch name to override detection.}
 \item{share}{Write a new \file{rcommons-git.dcf} proposal using GitHub names.
 Stage and commit the file explicitly.}
 \item{approve}{Apply the reviewed proposal to this clone.}
@@ -74,7 +76,7 @@ the current branch into trunk.}
 Defaults to the Git root directory name under the authenticated account.
 For \code{git_fork}, the GitHub owner/repository to fork.}
 \item{private}{Create a private repository by default. Set to \code{FALSE}
-to publish the entire history of main publicly.}
+to publish the entire history of trunk publicly.}
 \item{tag}{New annotated checkpoint tag name.}
 \item{config}{Optional rcommons configuration for checking the local library catalog.}
 \item{retry}{Resume an incomplete checkpoint with the identical local tag at HEAD.}
@@ -84,8 +86,24 @@ Git 2.23 or newer is recommended. \code{git_fork} and \code{git_publish}
 require an authenticated GitHub CLI. \code{git_fork} creates a remote fork
 without cloning or changing remotes.
 \code{git_setup} records approval in local Git configuration. A single remote
-without a shared proposal works automatically, using its local remote HEAD
-or main. Each approved remote must have a single matching fetch and push URL.
+without a shared proposal works automatically. Each approved remote must
+have a single matching fetch and push URL.
+
+Trunk detection keeps an existing local choice, then checks the primary
+remote's locally recorded HEAD, then looks for a unique local \code{main}
+or \code{master}. A new repository uses its initial branch name. If the
+remote default is missing locally, check it out or choose a local branch
+explicitly. If both conventional names remain possible, enter the branch
+name to use. Press Enter to cancel. A missing saved trunk requires approval
+before replacement. A correction preserves the approved destination list.
+For scripts, resolve any ambiguity with an explicit \code{trunk} in
+\code{git_setup}. With a verified workflow and no shared proposal,
+\code{git_setup(trunk = "master")} retains the approved remotes.
+Include all intended remotes when configuring destinations.
+
+\code{git_status()} reports the detected trunk without prompting or saving
+configuration. For an unresolved trunk, it skips remote inspection and
+returns the previous trunk name if available, otherwise \code{NA}.
 
 \code{git_easy_branch} switches to an existing branch or creates one from
 updated trunk. In a new repository on trunk, it first asks whether to stage
@@ -127,20 +145,20 @@ problem and repeat the push. With remotes, \code{git_finish} merges, pushes, ver
 then deletes the original local branch.
 
 With no remote, interactive \code{git_finish()} asks before rebasing the
-clean working branch onto local main, fast-forwarding main and deleting
+clean working branch onto local trunk, fast-forwarding trunk and deleting
 the integrated branch. Press Enter to leave both branches unchanged.
 After a local finish, the default message explains how to publish later.
 For local scripts, call \code{git_safe_merge()} and then
 \code{git_branch_delete()} with the original working branch name.
 
-\code{git_publish()} requires a clean, committed main branch and no remotes.
+\code{git_publish()} requires a clean, committed trunk and no remotes.
 Review the history and the proposed account, destination and visibility.
 Press Enter to cancel or answer \code{yes} to create the repository and add
 \code{origin}. The GitHub CLI uses \env{GH_HOST} if set. rcommons checks
 that the new remote matches the destination and is empty, then pushes
-and verifies main alone. If the push fails after creation, check
+and verifies trunk alone. If the push fails after creation, check
 \code{git remote -v} in the terminal, correct the issue and retry with
-\code{git_push_all()} from main. Use \code{git_setup()} to connect an
+\code{git_push_all()} from trunk. Use \code{git_setup()} to connect an
 existing repository.
 
 If all approved remotes have no refs, interactive \code{git_finish()}

@@ -269,8 +269,15 @@ the ones used to prepare the manuscript.
 
 ## Collaborate through Git
 
-Use the same workflow for a new project or an existing clone. In a new
-repository, review `git_status()` and your exclusions in `.gitignore` first.
+Use the same workflow for a new project or an existing clone. The
+integration branch (trunk) can be `main`, `master` or another branch.
+Run `rcommons::git_status()` to see which one rcommons detected.
+For example, in an older project with only `master` and no recorded
+default, `rcommons::git_easy_branch()` starts from `master` automatically.
+You can keep the existing branch name.
+
+The examples below use `main`. In a new repository, review `git_status()`
+and your exclusions in `.gitignore` first.
 `git_easy_branch()` asks before staging all changes and committing
 `Initial project setup` on main. If empty remotes are configured, it asks
 separately before publishing main. You can decline and work locally.

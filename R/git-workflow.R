@@ -57,7 +57,70 @@ rc_git_hash <- function(trunk, remotes, urls) {
   digest::digest(paste(c(trunk, remotes, urls), collapse = "\n"), algo = "sha256", serialize = FALSE)
 }
 
-git_setup <- function(primary = NULL, collaborators = character(), trunk = "main",
+rc_git_settings <- function(p) {
+  entries <- rc_git(p, "config", "--local", "--list")
+  entry <- entries[startsWith(entries, "rcommons.workflow=")]
+  if (length(entry)) {
+    fields <- strsplit(sub("^rcommons.workflow=", "", entry), " ", fixed = TRUE)[[1]]
+    if (length(entry) != 1L || length(fields) < 3L || any(!nzchar(fields)))
+      stop("Invalid local workflow. Review with git_setup().")
+    return(list(entry = entry, trunk = fields[2], remotes = fields[-(1:2)], sig = fields[1]))
+  }
+  # A local choice must never imply approval of a remote.
+  local <- entries[startsWith(entries, "rcommons.trunk=")]
+  if (length(local) > 1L) stop("Multiple local trunk settings. Review rcommons.trunk.")
+  list(entry = entry, trunk = sub("^rcommons.trunk=", "", local), remotes = character())
+}
+
+# Use local refs only. Do not infer a trunk from the current working branch.
+rc_git_trunks <- function(p, primary, saved) {
+  prefix <- if (length(primary)) paste0("refs/remotes/", primary, "/")
+  refs <- rc_git(p, "for-each-ref", "--format=%(refname) %(symref)", "refs/heads/",
+                 if (length(prefix)) paste0(prefix, "HEAD"))
+  heads <- sub("^refs/heads/", "", sub(" .*$", "", refs[startsWith(refs, "refs/heads/")]))
+  if (!length(heads)) return(rc_git(p, "branch", "--show-current"))
+  if (length(saved) == 1L && saved %in% heads) return(saved)
+  if (length(prefix)) {
+    key <- paste0(prefix, "HEAD ", prefix)
+    default <- substring(refs[startsWith(refs, key)], nchar(key) + 1L)
+    if (length(default) == 1L && nzchar(default)) {
+      if (default %in% heads) return(default)
+      # A known remote default that isn't checked out needs explicit review.
+      return(character())
+    }
+  }
+  intersect(c("main", "master"), heads)
+}
+
+rc_git_trunk_prompt <- function(question) {
+  if (!interactive()) stop(question, " Set trunk explicitly with git_setup(trunk = ...).",
+                            call. = FALSE)
+  trimws(readline(paste0(question, " [main/master, Enter cancels] ")))
+}
+
+rc_git_choose_trunk <- function(choices, saved) {
+  reason <- if (length(saved)) paste0("Configured trunk ", saved, " is missing. ") else ""
+  if (!length(choices))
+    stop(reason, "Cannot identify a local trunk among existing refs. ",
+         "Check out the primary default branch or use git_setup(trunk = ...) to select a branch.",
+         call. = FALSE)
+  if (length(choices) == 2L) {
+    choice <- rc_git_trunk_prompt(paste0(reason, "Both main and master exist. Which is trunk?"))
+    if (!choice %in% choices) stop("Trunk selection cancelled.", call. = FALSE)
+    return(choice)
+  }
+  if (length(saved) && !identical(choices, saved) &&
+      !rc_git_confirm(paste0(reason, "Use ", choices, " as trunk in this clone?")))
+    stop("Trunk change cancelled. Kept the previous configuration.", call. = FALSE)
+  choices
+}
+
+rc_git_save_workflow <- function(p, trunk, remotes, urls) {
+  signature <- rc_git_signature(trunk, remotes, urls)
+  rc_git(p, "config", "--local", "rcommons.workflow", paste(c(signature, trunk, remotes), collapse = " "))
+}
+
+git_setup <- function(primary = NULL, collaborators = character(), trunk = NULL,
                       project = getwd(), share = FALSE, approve = FALSE, verbose = TRUE) {
   p <- rc_git_root(project)
   proposal <- file.path(p, "rcommons-git.dcf")
@@ -78,12 +141,35 @@ git_setup <- function(primary = NULL, collaborators = character(), trunk = "main
     if (!all(grepl("^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$", c(primary, collaborators))))
       stop("Shared proposals require GitHub owner/repository names.")
   }
-  if (is.null(primary)) primary <- "origin"
-  trunk <- rc_git_name(p, trunk)
+  if (!is.null(trunk)) trunk <- rc_git_name(p, trunk)
   if (!is.character(collaborators) || anyNA(collaborators) || any(!nzchar(collaborators)))
     stop("Supply collaborator names or URLs.")
-  specs <- c(rc_scalar_text(primary, "primary"), collaborators)
   known <- rc_git(p, "remote")
+  if (is.null(primary) && !length(collaborators) && !share && !is.null(trunk)) {
+    # A trunk-only correction must not drop collaborators or approve changed URLs.
+    settings <- rc_git_settings(p)
+    if (length(settings$entry)) {
+      remotes <- settings$remotes
+      if (!all(remotes %in% known)) stop("Review removed destinations with git_setup() first.")
+      urls <- rc_git_targets(p, remotes)
+      if (!identical(rc_git_signature(settings$trunk, remotes, urls), settings$sig))
+        stop("Remote URL changed. Review destinations with git_setup() first.")
+      rc_git_save_workflow(p, trunk, remotes, urls)
+      if (verbose) message("Trunk ", trunk, " | kept destinations ", paste(remotes, collapse = ", "))
+      return(invisible(list(trunk = trunk, remotes = remotes)))
+    }
+  }
+  if (is.null(primary) && !length(known) && !length(collaborators) && !share) {
+    settings <- rc_git_settings(p)
+    if (length(settings$entry)) stop("Review removed destinations with git_status() first.")
+    if (is.null(trunk))
+      trunk <- rc_git_choose_trunk(rc_git_trunks(p, character(), settings$trunk), settings$trunk)
+    rc_git(p, "config", "--local", "rcommons.trunk", trunk)
+    if (verbose) message("Local trunk ", trunk)
+    return(invisible(list(trunk = trunk, remotes = character())))
+  }
+  if (is.null(primary)) primary <- "origin"
+  specs <- c(rc_scalar_text(primary, "primary"), collaborators)
   github <- grepl("^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$", specs) & !specs %in% known
   if (from_file && !all(github)) stop("Ambiguous remote names in proposal.")
   if (share && (!all(github) || file.exists(proposal) || isTRUE(nzchar(Sys.readlink(proposal), keepNA=TRUE))))
@@ -91,6 +177,7 @@ git_setup <- function(primary = NULL, collaborators = character(), trunk = "main
   remotes <- character()
   for (i in seq_along(specs)) {
     s <- specs[i]
+    add <- FALSE
     if (s %in% known) {
       r <- s
     } else {
@@ -104,16 +191,29 @@ git_setup <- function(primary = NULL, collaborators = character(), trunk = "main
       if (!is.na(match_url)) r <- known[match_url] else {
         r <- if (github[i]) sub("/.*", "", s) else paste0("rc", i)
         if (r %in% known) stop("Remote already points elsewhere: ", r)
-        rc_git(p, "remote", "add", r, url)
-        known <- c(known, r)
+        add <- TRUE
       }
+    }
+    # Resolve ambiguity before adding any requested destinations.
+    if (i == 1L && is.null(trunk)) {
+      saved <- rc_git_settings(p)$trunk
+      choices <- rc_git_trunks(p, r, saved)
+      review <- length(choices) > 1L || (length(saved) && !identical(saved, choices))
+      if (review) before <- rc_git(p, "config", "--list")
+      trunk <- rc_git_choose_trunk(choices, saved)
+      if (review && (!identical(rc_git(p, "config", "--list"), before) ||
+                     !identical(rc_git_trunks(p, r, saved), choices)))
+        stop("Git configuration or branches changed while choosing trunk. Review git_status().")
+    }
+    if (add) {
+      rc_git(p, "remote", "add", r, url)
+      known <- c(known, r)
     }
     remotes <- c(remotes, r)
   }
   urls <- rc_git_targets(p, remotes)
   if (anyDuplicated(urls)) stop("Duplicate Git destination.")
-  signature <- rc_git_signature(trunk, remotes, urls)
-  rc_git(p, "config", "--local", "rcommons.workflow", paste(c(signature, trunk, remotes), collapse = " "))
+  rc_git_save_workflow(p, trunk, remotes, urls)
   if (share) write.dcf(data.frame(Primary = primary, Collaborators = paste(collaborators, collapse = ","),
                                   Trunk = trunk), file = proposal)
   if (verbose) message("Trunk ", trunk, " | primary ", remotes[1], " | push to ", paste(remotes, collapse=", "))
@@ -122,23 +222,18 @@ git_setup <- function(primary = NULL, collaborators = character(), trunk = "main
 
 # Read local configuration without contacting a remote. Keep the original
 # signature format so existing clones retain their approval and fetch cache.
-rc_git_inventory <- function(p) {
-  entries <- rc_git(p, "config", "--local", "--list")
-  entry <- entries[startsWith(entries, "rcommons.workflow=")]
+rc_git_inventory <- function(p, resolve = TRUE) {
+  settings <- rc_git_settings(p)
+  entry <- settings$entry
   known <- rc_git(p, "remote")
   proposal <- !length(entry) && file.exists(file.path(p, "rcommons-git.dcf"))
-  trunk <- "main"
-  saved <- character()
-  if (length(entry)) {
-    fields <- strsplit(sub("^rcommons.workflow=", "", entry), " ", fixed = TRUE)[[1]]
-    if (length(entry) != 1L || length(fields) < 3L || any(!nzchar(fields)))
-      stop("Invalid local workflow. Review with git_setup().")
-    trunk <- fields[2]
-    saved <- fields[-(1:2)]
-  } else if (length(known) == 1L && !proposal) {
-    head <- rc_git(p, "for-each-ref", "--format=%(symref)", paste0("refs/remotes/", known, "/HEAD"))
-    if (length(head) && nzchar(head)) trunk <- substring(head, nchar(known) + 15L)
-  }
+  saved <- settings$remotes
+  primary <- intersect(saved, known)
+  if (!length(primary)) primary <- if ("origin" %in% known) "origin" else known
+  choices <- rc_git_trunks(p, utils::head(primary, 1L), settings$trunk)
+  unresolved <- length(choices) != 1L ||
+    (length(settings$trunk) && !identical(settings$trunk, choices))
+  trunk <- if (length(settings$trunk)) settings$trunk else if (!unresolved) choices else NA_character_
   errors <- rep("", length(known))
   urls <- vapply(seq_along(known), function(i) {
     tryCatch(rc_git_targets(p, known[i]), error = function(e) {
@@ -150,12 +245,22 @@ rc_git_inventory <- function(p) {
   automatic <- !length(entry) && !proposal && length(known) == 1L
   selected <- if (automatic) known else saved
   targets <- urls[match(selected, known)]
-  sig <- if (!anyNA(targets)) rc_git_signature(trunk, selected, targets)
-  changed <- length(entry) && !identical(sig, fields[1])
-  list(p = p, trunk = trunk, known = known, urls = urls, errors = errors,
-       selected = selected, missing = missing, extra = setdiff(known, selected),
-       changed = changed, proposal = proposal, automatic = automatic, sig = sig,
-       entry = entry)
+  sig <- if (!is.na(trunk) && !anyNA(targets)) rc_git_signature(trunk, selected, targets)
+  changed <- length(entry) && !identical(sig, settings$sig)
+  x <- list(p = p, trunk = trunk, known = known, urls = urls, errors = errors,
+            selected = selected, missing = missing, extra = setdiff(known, selected),
+            changed = changed, proposal = proposal, automatic = automatic, sig = sig,
+            entry = entry, choices = choices, unresolved = unresolved)
+  if (!resolve || !unresolved) return(x)
+  if (proposal || changed)
+    stop("Review trunk and destinations with git_setup() before continuing.", call. = FALSE)
+  choice <- rc_git_choose_trunk(choices, settings$trunk)
+  if (!identical(rc_git_inventory(p, resolve = FALSE), x))
+    stop("Git configuration or branches changed while choosing trunk. Review git_status().")
+  # Only re-sign a previously verified workflow. Never approve new URLs here.
+  if (length(entry)) rc_git_save_workflow(p, choice, saved, targets)
+  else rc_git(p, "config", "--local", "rcommons.trunk", choice)
+  rc_git_inventory(p, resolve = FALSE)
 }
 
 rc_git_plan <- function(p, x = rc_git_inventory(p)) {
@@ -219,7 +324,7 @@ rc_git_review <- function(x) {
         selected <- c(selected, r)
       } else message("Skipping ", r, " for this push.")
     }
-    if (!identical(rc_git_inventory(p), x))
+    if (!identical(rc_git_inventory(p, resolve = FALSE), x))
       stop("Git configuration changed during review. Run git_status() and retry.")
   }
   if (!length(selected)) {
@@ -227,8 +332,7 @@ rc_git_review <- function(x) {
   } else if (review || x$automatic || !identical(selected, x$selected)) {
     urls <- x$urls[match(selected, x$known)]
     if (anyDuplicated(urls)) stop("Duplicate Git destination.")
-    sig <- rc_git_signature(x$trunk, selected, urls)
-    rc_git(p, "config", "--local", "rcommons.workflow", paste(c(sig, x$trunk, selected), collapse = " "))
+    rc_git_save_workflow(p, x$trunk, selected, urls)
   }
   rc_git_plan(p)
 }
@@ -269,10 +373,10 @@ rc_git_inspect <- function(plan, fetch = TRUE, strict = TRUE, allow_empty = FALS
 
 git_status <- function(fetch = FALSE, project = getwd(), verbose = TRUE) {
   p <- rc_git_root(project)
-  x <- rc_git_inventory(p)
+  x <- rc_git_inventory(p, resolve = FALSE)
   fetch <- rc_scalar_flag(fetch, "fetch")
   # Never fetch a newly discovered or redirected destination just to list it.
-  active <- if (x$changed || x$proposal || is.null(x$sig)) character() else x$selected
+  active <- if (x$unresolved || x$changed || x$proposal || is.null(x$sig)) character() else x$selected
   if (length(active)) {
     info <- rc_git_inspect(rc_git_plan(p, x), fetch, FALSE, allow_empty = TRUE)
     info$role <- c(if (x$automatic) "automatic" else "primary", rep("collaborator", length(active) - 1L))
@@ -291,7 +395,7 @@ git_status <- function(fetch = FALSE, project = getwd(), verbose = TRUE) {
   }
   info$url <- rc_git_display_url(x$urls[match(info$remote, x$known)])
   info <- info[c("remote", "role", "url", "vs_primary", "commit", "error")]
-  local <- rc_git_ref(p, paste0("refs/heads/", x$trunk))
+  local <- if (x$unresolved) NA_character_ else rc_git_ref(p, paste0("refs/heads/", x$trunk))
   branch <- rc_git(p, "branch", "--show-current")
   changes <- rc_git_changes(p)
   head <- rc_git(p, "rev-parse", "--revs-only", "HEAD")
@@ -301,9 +405,18 @@ git_status <- function(fetch = FALSE, project = getwd(), verbose = TRUE) {
   result <- list(branch = branch, ahead = counts[1], behind = counts[2], trunk = x$trunk, local = local, changes = changes,
                  vs_primary = rc_git_relation(p, local, info$commit[1]), remotes = info, fetched = fetch)
   if (verbose) {
-    message("Branch ", paste(branch, collapse=""), " | ", plan$trunk, " vs primary: ", result$vs_primary,
-            if (!fetch) " (cached)" else "")
-    message("Working branch vs trunk: ", counts[1], " ahead, ", counts[2], " behind")
+    if (x$unresolved) {
+      message("Branch ", paste(branch, collapse=""), " | ",
+              if (!is.na(x$trunk)) paste0("Configured trunk ", x$trunk, " is missing. ")
+              else if (length(x$choices) == 2L) "Both main and master exist. "
+              else "No local trunk identified. ",
+              "Review with git_setup(trunk = ...).")
+    } else {
+      message("Branch ", paste(branch, collapse=""), " | ", x$trunk, " vs primary: ", result$vs_primary,
+              if (!fetch) " (cached)" else "")
+      if (!anyNA(counts))
+        message("Working branch vs trunk: ", counts[1], " ahead, ", counts[2], " behind")
+    }
     if (length(changes)) message(paste(changes, collapse="\n")) else message("Working tree clean.")
     if (nrow(info)) {
       display <- info
@@ -487,6 +600,10 @@ rc_git_first_branch <- function(plan, branch, verbose) {
   if (!identical(rc_git_changes(p), changes)) stop("Project files changed. Review them again.")
   git_add("*", project = p, verbose = verbose)
   id <- git_commit("Initial project setup", project = p, verbose = verbose)
+  # After switching to a working branch, HEAD no longer identifies a
+  # nonstandard initial branch in a repository without a saved workflow.
+  if (!trunk %in% c("main", "master") && !length(rc_git_settings(p)$entry))
+    rc_git(p, "config", "--local", "rcommons.trunk", trunk)
 
   if (length(plan$remotes)) {
     question <- paste0("Publish ", trunk, " to ", paste(plan$remotes, collapse = ", "), "?")
