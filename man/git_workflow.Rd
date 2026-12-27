@@ -5,7 +5,6 @@
 \alias{git_unstage}
 \alias{git_commit}
 \alias{git_restore}
-\alias{git_diff}
 \alias{git_log}
 \alias{git_easy_branch}
 \alias{git_update_branch}
@@ -25,11 +24,11 @@ git_setup(primary = NULL, collaborators = character(), trunk = "main",
 git_status(fetch = FALSE, project = getwd(), verbose = TRUE)
 git_add(files, project = getwd(), verbose = TRUE)
 git_unstage(files, project = getwd(), verbose = TRUE)
-git_commit(message, project = getwd(), verbose = TRUE)
+git_commit(message = NULL, project = getwd(), verbose = TRUE)
 git_restore(files, project = getwd(), confirm = FALSE, verbose = TRUE)
-git_diff(files = NULL, staged = FALSE, project = getwd(), verbose = TRUE)
 git_log(n = 10L, project = getwd(), verbose = TRUE)
-git_easy_branch(branch = NULL, project = getwd(), verbose = TRUE)
+git_easy_branch(branch = paste0(Sys.getenv("USER"), "_working"),
+                            project = getwd(), verbose = TRUE)
 git_update_branch(project = getwd(), verbose = TRUE)
 git_safe_merge(branch = NULL, project = getwd(), verbose = TRUE)
 git_branch_delete(branch, project = getwd(), verbose = TRUE)
@@ -49,17 +48,22 @@ complete list when changing the local plan.}
 \item{share}{Write a new \file{rcommons-git.dcf} proposal using GitHub names.
 Stage and commit the file explicitly.}
 \item{approve}{Apply the reviewed proposal to this clone.}
-\item{verbose}{Print a summary or diff.}
+\item{verbose}{Print a summary.}
 \item{fetch}{Refresh remote information over the network. The default uses
 the last rcommons observations, which may be missing or stale.}
 \item{files}{Paths relative to the repository root. Git pathspecs are allowed
 except for restore, which uses literal paths. A single \code{"*"} in
-\code{git_add} stages all changes including deletions. NULL in a diff means all files.}
-\item{message}{Commit or annotated tag message.}
+\code{git_add} stages all changes including deletions.}
+\item{message}{Commit or annotated tag message. Interactive \code{git_commit()}
+prompts in the R console. Blank input cancels and leaves the index intact.
+Supply an explicit message for scripts.}
 \item{confirm}{Explicitly allow discarding unstaged changes or creating a GitHub fork.}
-\item{staged}{Compare staged content to HEAD instead of the working tree to the index.}
 \item{n}{Positive number of commits to show.}
-\item{branch}{Local branch. With NULL, report the current branch or merge it into trunk.}
+\item{branch}{Local branch. By default \code{git_easy_branch()} uses the value of
+\env{USER} followed by \code{_working}, falling back to \env{USERNAME}.
+Supply a name if neither is set. Use \code{git_easy_branch(NULL)} to report
+the current branch without switching. With \code{git_safe_merge(NULL)}, merge
+the current branch into trunk.}
 \item{repo}{GitHub owner/repository to fork under the authenticated account.}
 \item{tag}{New annotated checkpoint tag name.}
 \item{config}{Optional rcommons configuration for checking the local library catalog.}
@@ -87,11 +91,11 @@ project catalog and clean synchronized trunk before tagging all destinations.
 It does not configure server protections or archive the underlying data.
 }
 \value{
-\code{git_log} returns a data frame. \code{git_easy_branch()} returns the
+\code{git_log} returns a data frame. \code{git_easy_branch(NULL)} returns the
 current branch. \code{git_fork} returns GitHub CLI output. Other results
 are invisible. Setup returns a plan or proposal, status returns a list
 with changes, ahead and behind counts and remote details. File operations
-return status lines or diff lines. Commit and merge return commit IDs.
+return status lines. Commit and merge return commit IDs.
 Branch operations return the branch name. Publication, finish and checkpoint
 return a verification data frame. A partial push raises an
 \code{rcommons_push_error} with a \code{results} data frame.

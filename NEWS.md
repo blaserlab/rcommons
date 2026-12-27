@@ -1,3 +1,14 @@
+# rcommons 0.1.0.9034
+
+* Use `discard(dry_run = TRUE)` to preview external changes and `discard()`
+  to recreate the current recorded selection from verified cache builds.
+  The original library remains on disk. Startup now offers both choices.
+* `git_commit()` prompts for a message at the console. Scripts must pass a
+  message. Blank input cancels the commit and preserves staged changes.
+* **Breaking change**. `git_easy_branch()` now creates or switches to
+  `<login>_working`. Use `git_easy_branch(NULL)` to query the current branch.
+* Removed `git_diff()`. Review changes in RStudio's Git pane or a diff viewer.
+
 # rcommons 0.1.0.9033
 
 * Interactive startup now highlights external installations below the project

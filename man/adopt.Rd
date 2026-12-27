@@ -23,6 +23,9 @@ the installed \file{DESCRIPTION} against the cached build. Adoption and the
 final check before a generation change compare full package contents.
 Detection alone never publishes packages. Finish all other installs first.
 
+To reject all external changes, preview \code{\link{discard}(dry_run = TRUE)}
+and then run \code{discard()}. This restores the current recorded selection.
+
 Review \code{adopt(dry_run = TRUE)} before using \code{adopt()}. Each call
 inspects the current state. Adoption includes all detected additions and
 replacements, including installed dependencies. It preserves unrelated

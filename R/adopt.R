@@ -63,7 +63,8 @@ rc_external_notice <- function(scan) {
   if (length(scan$packages))
     lines <- c(lines, paste0("External package installations detected: ",
                              paste(scan$packages, collapse = ", ")),
-               "Review with rcommons::adopt(dry_run = TRUE). Run rcommons::adopt() to register them.")
+               "Run rcommons::adopt() to keep them or rcommons::discard() to revert.",
+               "Preview either operation with dry_run = TRUE.")
   paste(lines, collapse = "\n")
 }
 
@@ -84,35 +85,44 @@ rc_external_banner <- function(scan) {
                paste0("  ", paste(scan$unsafe, collapse = ", ")))
   } else {
     lines <- c(lines, "", "  Preview    rcommons::adopt(dry_run = TRUE)",
-               "  Adopt all  rcommons::adopt()")
+               "  Keep       rcommons::adopt()",
+               "  Discard    rcommons::discard()")
   }
   paste(c(lines, strrep("=", 56L), ""), collapse = "\n")
 }
 
 # Check again under project.lock, immediately before the atomic rename.
 # External installers do not participate in rcommons locking.
-rc_external_guard <- function(paths, config, adopting = NULL, full = FALSE) {
+rc_external_guard <- function(paths, config, external = NULL, full = FALSE) {
   manifest <- rc_manifest(paths$project, config, paths)
   if (is.null(manifest)) return(invisible(NULL))
   scan <- rc_external_scan(paths, manifest, full)
-  if (is.null(adopting)) {
+  if (is.null(external)) {
     notice <- rc_external_notice(scan)
     if (nzchar(notice)) stop(notice, call. = FALSE)
   } else {
     if (length(scan$unsafe) || length(scan$missing) ||
-        !setequal(scan$packages, names(adopting)))
-      stop("Project library changed during adoption. Review it again.", call. = FALSE)
+        !setequal(scan$packages, names(external$hashes)))
+      stop("Project library changed during ", external$operation, ". Review it again.", call. = FALSE)
     for (name in scan$packages) {
       path <- file.path(paths$library, name)
       if (.rc_storage_entry_type(path) != "directory" ||
-          !identical(rc_hash_package(path), adopting[[name]]))
-        stop("External package changed during adoption: ", name, call. = FALSE)
+          !identical(rc_hash_package(path), external$hashes[[name]]))
+        stop("External package changed during ", external$operation, ": ", name, call. = FALSE)
     }
   }
   invisible(NULL)
 }
 
 adopt <- function(project = getwd(), config = NULL, dry_run = FALSE, verbose = TRUE) {
+  rc_external_action("adopt", project, config, dry_run, verbose)
+}
+
+discard <- function(project = getwd(), config = NULL, dry_run = FALSE, verbose = TRUE) {
+  rc_external_action("discard", project, config, dry_run, verbose)
+}
+
+rc_external_action <- function(action, project, config, dry_run, verbose) {
   project <- rc_project(project)
   config <- rc_config(config)
   dry_run <- rc_scalar_flag(dry_run, "dry_run")
@@ -120,43 +130,43 @@ adopt <- function(project = getwd(), config = NULL, dry_run = FALSE, verbose = T
   paths <- rc_project_paths(project, config)
   active <- getOption("rcommons.active")
   if (identical(active$project, project) && !identical(active$generation, paths$generation))
-    stop("This session uses an older generation. Restart in the project before adoption.",
+    stop("This session uses an older generation. Restart in the project before proceeding.",
          call. = FALSE)
-  args <- list(project = project, config = config, expected = paths$generation,
+  args <- list(action = action, project = project, config = config, expected = paths$generation,
                dry_run = dry_run, verbose = verbose)
   if (dry_run || rc_worker()) {
-    result <- rc_display(do.call(rc_manage, c(list("rc_adopt"), args)))
+    result <- rc_display(do.call(rc_manage, c(list("rc_external_update"), args)))
     if (dry_run) return(result)
     return(invisible(result))
   }
-  invisible(rc_display(rc_mutation("rc_adopt", args, project, config)))
+  invisible(rc_display(rc_mutation("rc_external_update", args, project, config)))
 }
 
-rc_adopt <- function(project, config, expected, dry_run, verbose) {
+rc_external_update <- function(action, project, config, expected, dry_run, verbose) {
   paths <- rc_project_paths(project, config)
-  if (!identical(paths$generation, expected)) stop("Project generation changed. Retry adoption.")
-  manifest <- rc_manifest(project, config, paths)
-  if (is.null(manifest)) stop("No initialized project library. Run rcommons::init() first.")
-  if (dry_run) return(rc_adopt_library(paths, config, manifest, dry_run, verbose))
-  rc_with_lock(file.path(paths$root, "install.lock"), {
-    if (.rc_storage_exists(file.path(paths$generations, ".pending")))
-      stop("An installation is pending. Review it before adopting. ",
-           "cache_resume(discard = TRUE) abandons unpublished pending work.", call. = FALSE)
+  apply_action <- function() {
     if (!identical(rc_project_paths(project, config)$generation, expected))
-      stop("Project generation changed. Retry adoption.")
-    rc_adopt_library(paths, config, manifest, dry_run, verbose)
-  }, timeout = config$lock_timeout)
+      stop("Project generation changed. Review it again.")
+    manifest <- rc_manifest(project, config, paths)
+    if (is.null(manifest)) stop("No initialized project library. Run rcommons::init() first.")
+    if (!dry_run && .rc_storage_exists(file.path(paths$generations, ".pending")))
+      stop("An installation is pending. Review it before proceeding. ",
+           "cache_resume(discard = TRUE) abandons unpublished pending work.", call. = FALSE)
+    rc_management()
+    if (.rc_storage_entry_type(paths$library) != "directory")
+      stop("Missing or unsafe project library.")
+    scan <- rc_external_scan(paths, manifest, full = TRUE)
+    if (length(scan$unsafe)) stop(rc_external_notice(scan), call. = FALSE)
+    if (length(scan$missing))
+      stop("Missing managed packages require inspection: ", paste(scan$missing, collapse = ", "))
+    run <- switch(action, adopt = rc_adopt_library, discard = rc_discard_library)
+    run(paths, config, manifest, scan$packages, dry_run, verbose)
+  }
+  if (dry_run) return(apply_action())
+  rc_with_lock(file.path(paths$root, "install.lock"), apply_action(), timeout = config$lock_timeout)
 }
 
-rc_adopt_library <- function(paths, config, manifest, dry_run, verbose) {
-  rc_management()
-  if (.rc_storage_entry_type(paths$library) != "directory")
-    stop("Missing or unsafe project library.")
-  scan <- rc_external_scan(paths, manifest, full = TRUE)
-  if (length(scan$unsafe)) stop(rc_external_notice(scan), call. = FALSE)
-  if (length(scan$missing))
-    stop("Missing managed packages cannot be adopted: ", paste(scan$missing, collapse = ", "))
-  packages <- scan$packages
+rc_adopt_library <- function(paths, config, manifest, packages, dry_run, verbose) {
   if (!length(packages)) {
     if (verbose) message("No external package installations detected.")
     return(data.frame(package = character(), version = character(), change = character(),
@@ -209,6 +219,7 @@ rc_adopt_library <- function(paths, config, manifest, dry_run, verbose) {
   wanted <- data.frame(package = packages, version = versions, hash = hashes, runtime = config$runtime)
   combined <- rc_merge_records(keep, rc_exact_records(wanted, updated))
   rc_commit(combined, paths$project, config, reason = "adopt", expected = paths$generation,
-            verbose = verbose, adopting = stats::setNames(hashes, packages))
+            verbose = verbose, external = list(operation = "adoption",
+              hashes = stats::setNames(hashes, packages)))
   plan
 }

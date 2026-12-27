@@ -68,9 +68,13 @@ destinations remain separate steps.
 
 ```r
 library(rcommons)
-git_easy_branch("sam")
-git_easy_branch()             # Report the current branch
+git_easy_branch()              # Create or switch to sam_working for user sam
+git_easy_branch(NULL)          # Report the current branch without switching
 ```
+
+The default uses `USER`, falling back to `USERNAME`. You can also pass
+an explicit name, such as `git_easy_branch("counts")`. In older versions
+calling `git_easy_branch()` only reported the current branch.
 
 An existing branch is checked out directly. A new one starts from updated
 trunk. If you forgot to branch before editing, saved, uncommitted changes
@@ -79,12 +83,17 @@ Git can only see files on disk.
 
 ```r
 git_status()
-git_diff()
 git_add(c("R/counts.R", "reports/counts.Rmd"))
-git_diff(staged = TRUE)
-git_commit("Use the number of images as the denominator")
+# Review the staged changes in RStudio's Git pane.
+git_commit()
 git_log(3)
 ```
+
+Enter the commit message in the console. Blank input cancels the commit
+and leaves the staged changes in place. For non-interactive scripts, use
+an explicit message, such as `git_commit("Correct the image counts")`.
+Use RStudio's Git pane or a dedicated viewer for diffs. The default branch
+and commit prompt let a team share a tracked command script unchanged.
 
 Paths start at the repository root even when R is in a subdirectory.
 `git_add("*")` stages all changes, including deletions and new files
@@ -126,7 +135,7 @@ For more control, these are the individual steps.
 ```r
 git_safe_merge()               # Refresh, rebase and fast-forward main
 git_push_all()                 # Push main and verify each destination
-git_branch_delete("sam")       # Remove the integrated local branch
+git_branch_delete("sam_working")       # Remove the integrated local branch
 ```
 
 The push sends only the configured trunk. The primary goes first. A
@@ -155,7 +164,7 @@ then run these commands from trunk.
 ```r
 git_status(fetch = TRUE)
 git_push_all()
-git_branch_delete("sam")
+git_branch_delete("sam_working")
 ```
 
 The retry skips repositories already at the target commit. If a colleague

@@ -1,5 +1,5 @@
 # All transfers stay inside temporary directories.
-rc_collaboration <- function(env = parent.frame()) {
+rc_collaboration <- function(env = parent.frame(), remotes = TRUE) {
   skip_if_not(nzchar(Sys.which("git")))
   d <- withr::local_tempdir(.local_envir = env)
   withr::local_envvar(c(GIT_CONFIG_GLOBAL = file.path(d, "none"), GIT_CONFIG_NOSYSTEM = "1",
@@ -17,11 +17,13 @@ rc_collaboration <- function(env = parent.frame()) {
   stopifnot(!length(g("diff", "--cached", "--name-only")))
   git_add("*", p)
   git_commit("initial test", p)
-  for (r in c("lab", "student")) {
-    run("git", c("clone", "--bare", p, file.path(d, r)))
-    g("remote", "add", r, file.path(d, r))
+  if (remotes) {
+    for (r in c("lab", "student")) {
+      run("git", c("clone", "--bare", p, file.path(d, r)))
+      g("remote", "add", r, file.path(d, r))
+    }
+    git_setup("lab", "student", project = p, verbose = FALSE)
   }
-  git_setup("lab", "student", project = p, verbose = FALSE)
   withr::local_dir(p, .local_envir = env)
   list(g = g, p = p, d = d, run = run)
 }
@@ -34,12 +36,12 @@ test_that("daily commands keep working, staged and committed files distinct", {
   writeLines("second", "one")
   git_add("one")
   writeLines("third", "one")
-  expect_true(any(git_diff(staged = TRUE, verbose = FALSE) == "+second"))
+  expect_identical(z$g("show", ":one"), "second")
   expect_error(git_restore("one"), "confirm")
   git_restore("one", confirm = TRUE)
   expect_equal(readLines("one"), "second")
   git_unstage("one")
-  expect_false(length(git_diff(staged = TRUE, verbose = FALSE)) > 0L)
+  expect_length(z$g("diff", "--cached", "--name-only"), 0L)
   git_easy_branch("writer")
   expect_equal(readLines("one"), "second")
   expect_error(git_safe_merge(), "Commit")
@@ -48,10 +50,45 @@ test_that("daily commands keep working, staged and committed files distinct", {
   expect_error(git_push_all(), "trunk")
   expect_equal(git_status(verbose = FALSE)$ahead, 1)
   expect_true(all(git_finish(verbose = FALSE)$verified))
-  expect_identical(git_easy_branch(), "main")
+  expect_identical(git_easy_branch(NULL), "main")
   expect_false("writer" %in% z$g("branch", "--format=%(refname:short)"))
   expect_equal(git_status(TRUE, verbose = FALSE)$remotes$vs_primary, rep("equal", 2))
   expect_error(git_branch_delete("main"), "trunk")
+})
+
+test_that("working branches are personal and explicit NULL only reports the branch", {
+  rc_collaboration(remotes = FALSE)
+  withr::local_envvar(c(USER = "sam", USERNAME = "other"))
+  expect_identical(git_easy_branch(NULL), "main")
+  expect_identical(git_easy_branch(), "sam_working")
+  expect_identical(git_easy_branch("main"), "main")
+  expect_identical(git_easy_branch(), "sam_working")
+  expect_identical(git_easy_branch(NULL), "sam_working")
+  Sys.unsetenv("USER")
+  expect_identical(git_easy_branch(), "other_working")
+  Sys.unsetenv("USERNAME")
+  expect_error(git_easy_branch(), "supply a branch")
+  expect_identical(git_easy_branch("main"), "main")
+  Sys.setenv(USER = "bad name")
+  expect_error(git_easy_branch())
+  expect_identical(git_easy_branch(NULL), "main")
+})
+
+test_that("interactive commits use the prompt and cancellation preserves the index", {
+  z <- rc_collaboration(remotes = FALSE)
+  writeLines("staged", "one")
+  git_add("one")
+  if (!interactive()) expect_error(git_commit(), "Supply a commit message")
+  expect_error(git_commit("  "), "cancelled")
+  answer <- ""
+  testthat::local_mocked_bindings(rc_git_prompt = function() answer, .package = "rcommons")
+  expect_error(git_commit(), "cancelled")
+  expect_identical(z$g("show", ":one"), "staged")
+  expect_identical(git_log(1)$subject, "initial test")
+  answer <- "Use the staged changes"
+  git_commit()
+  expect_identical(git_log(1)$subject, answer)
+  expect_false("git_diff" %in% getNamespaceExports("rcommons"))
 })
 
 test_that("rebasing on another investigator preserves index, stash and untracked files", {

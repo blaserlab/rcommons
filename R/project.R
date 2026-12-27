@@ -123,7 +123,7 @@ rc_write_tsv <- function(x, path) {
 
 rc_commit <- function(records, project, config, reason = "update", expected = NULL,
                       allow_loaded = FALSE, verbose = getOption("rcommons.worker.verbose", FALSE),
-                      requirements = NULL, pending = NULL, adopting = NULL) {
+                      requirements = NULL, pending = NULL, external = NULL) {
   records <- rc_project_records(records)
   if ("rcommons" %in% requirements$parent)
     requirements <- requirements[requirements$parent != "rcommons", , drop = FALSE]
@@ -204,7 +204,7 @@ rc_commit <- function(records, project, config, reason = "update", expected = NU
     rc_fault("project_metadata")
     writeLines("rcommons-project-generation-1", file.path(stage, "COMPLETE"))
     rc_fault("project_before_commit")
-    rc_external_guard(current, config, adopting, full = TRUE)
+    rc_external_guard(current, config, external, full = TRUE)
     if (!file.rename(stage, target)) stop("Unable to commit the new project generation; the previous library is unchanged.", call. = FALSE)
     if (!is.null(pending)) rc_pending_cleanup(pending$root)
     # A fresh clone may already contain this user's recorded environment.

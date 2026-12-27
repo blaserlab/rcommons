@@ -35,16 +35,17 @@ rcommons::install("dplyr")
 This will link the newest version of the `dplyr` package from the group cache.  If your package is unavailable, rcommons will search your selected repos to find it.
 
 ## Version control
-Run these commands regularly for branching, updating and merging.
-Note:  git_finish, merges, pushes to all configured remotes, verifies the pushes, and deletes the integrated local branch.
- 
+Run one line at a time. The branch name defaults to your login followed
+by `_working`. Review the staged files before entering a commit message.
+
 ```r
-# rcommons::git_status()
-# rcommons::git_easy_branch("user_working")
-# rcommons::git_add("*")
-# rcommons::git_diff(staged = TRUE)
-# rcommons::git_commit("Commit message here")
-# rcommons::git_finish()
+rcommons::git_status()
+rcommons::git_easy_branch()
+rcommons::git_add("*")  # Stage all changes, including new files and deletions
+# Review the diff in RStudio's Git pane.
+rcommons::git_commit()
+# Merge, push to every configured remote and delete the verified local branch.
+rcommons::git_finish()
 ```
 
 

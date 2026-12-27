@@ -165,7 +165,7 @@ rc_mutation <- function(fun, args, project, config, activate_after = FALSE) {
   }
   verbose <- isTRUE(args$verbose)
   started <- proc.time()[["elapsed"]]
-  label <- if (fun == "rc_adopt") "adopt" else fun
+  label <- if (fun == "rc_external_update") args$action else fun
   if (verbose && fun != "install") message("rcommons::",label,"() for ",project)
   value <- rc_subprocess(fun, args, config, stream = verbose)
   root <- rc_project_root(project)
@@ -177,6 +177,10 @@ rc_mutation <- function(fun, args, project, config, activate_after = FALSE) {
       attr(value, "restart_required") <- TRUE
       warning("The new project generation was committed. Restart R to use it; this session retains its previous library. ",
               conditionMessage(error), call. = FALSE)
+    } else if (label == "discard" && length(intersect(value$package, loadedNamespaces()))) {
+      # An external addition can be loaded but absent from both manifests.
+      attr(value, "restart_required") <- TRUE
+      warning("Restart R to unload discarded packages.", call. = FALSE)
     }
   }
   if (verbose && fun != "install")

@@ -227,9 +227,17 @@ git_unstage <- function(files, project = getwd(), verbose = TRUE) {
   invisible(rc_git_changes(p))
 }
 
-git_commit <- function(message, project = getwd(), verbose = TRUE) {
+rc_git_prompt <- function() {
+  if (!interactive()) stop("Supply a commit message in non-interactive sessions.", call. = FALSE)
+  readline("Commit message (blank to cancel): ")
+}
+
+git_commit <- function(message = NULL, project = getwd(), verbose = TRUE) {
   verbose <- rc_scalar_flag(verbose, "verbose")
   p <- rc_git_root(project)
+  if (is.null(message)) message <- rc_git_prompt()
+  if (is.character(message) && length(message) == 1L && !is.na(message) && !nzchar(trimws(message)))
+    stop("Commit cancelled. Staged changes are unchanged.", call. = FALSE)
   rc_git(p, "commit", "-m", rc_scalar_text(message, "message"))
   id <- rc_git(p, "rev-parse", "HEAD")
   if (verbose) base::message("Committed ", substr(id, 1L, 12L))
@@ -244,14 +252,6 @@ git_restore <- function(files, project = getwd(), confirm = FALSE, verbose = TRU
   rc_git(p, "--literal-pathspecs", "restore", "--worktree", "--", rc_git_paths(files))
   if (verbose) message("Restored working files for ", paste(files, collapse = ", "))
   invisible(rc_git_changes(p))
-}
-
-git_diff <- function(files = NULL, staged = FALSE, project = getwd(), verbose = TRUE) {
-  x <- rc_git(rc_git_root(project), "diff", "--no-ext-diff", "--no-textconv",
-              if (rc_scalar_flag(staged, "staged")) "--cached", "--",
-              if (!is.null(files)) rc_git_paths(files))
-  if (verbose) cat(x, sep = "\n")
-  invisible(x)
 }
 
 git_log <- function(n = 10L, project = getwd(), verbose = TRUE) {
@@ -321,9 +321,15 @@ rc_git_refresh <- function(plan, create = NULL) {
   invisible(rc_git_current(p))
 }
 
-git_easy_branch <- function(branch = NULL, project = getwd(), verbose = TRUE) {
+git_easy_branch <- function(branch = paste0(Sys.getenv("USER"), "_working"),
+                            project = getwd(), verbose = TRUE) {
   verbose <- rc_scalar_flag(verbose, "verbose")
   p <- rc_git_root(project)
+  if (missing(branch) && !nzchar(trimws(Sys.getenv("USER")))) {
+    user <- Sys.getenv("USERNAME")
+    if (!nzchar(trimws(user))) stop("Set USER or supply a branch name.", call. = FALSE)
+    branch <- paste0(user, "_working")
+  }
   if (is.null(branch)) return(rc_git_current(p))
   rc_git_ready(p)
   branch <- rc_git_name(p, branch)

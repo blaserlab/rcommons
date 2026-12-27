@@ -181,6 +181,18 @@ packages and refreshes the project catalog. A read-only cache can supply
 identical builds. For an interrupted `rcommons::install()`, use
 `rcommons::cache_resume()` instead.
 
+To reject all the external changes, preview the list and then discard them.
+
+```r
+rcommons::discard(dry_run = TRUE)
+rcommons::discard()
+```
+
+This recreates the **current** recorded selection from exact cached builds.
+External additions disappear from the active library and replacements revert
+to their recorded builds. The prior library remains on disk. Nothing is
+published. A plain `rollback()` would select an earlier managed generation.
+
 ### Can Sam use a package I installed?
 
 That depends on where you installed it. In a group installation, run
@@ -229,6 +241,7 @@ in the cache.
 | Inspect your current package selection | `rcommons::catalog()` |
 | Finish an interrupted install after pak succeeded | `rcommons::cache_resume()` |
 | Review and register packages installed directly in the project library | `rcommons::adopt(dry_run = TRUE)` then `rcommons::adopt()` |
+| Reject external installations | `rcommons::discard(dry_run = TRUE)` then `rcommons::discard()` |
 | Find available builds and their hashes | `rcommons::cache_catalog()` |
 | Restore Sam's selection from an earlier commit | `rcommons::restore("sam", ref = "HEAD~5")` |
 | Return to your previous library | `rcommons::rollback()` |
@@ -246,14 +259,18 @@ Use system Git from R to work on a short-lived branch. In a clone with
 one remote and an existing main branch, you can start here.
 
 ```r
-rcommons::git_easy_branch("sam")
+rcommons::git_easy_branch()  # sam_working when USER is sam
 # Edit and save the analysis.
 rcommons::git_status()
 rcommons::git_add("R/analysis.R")
-rcommons::git_diff(staged = TRUE)
-rcommons::git_commit("Adjust counts for the number of images")
+# Review the staged changes in RStudio's Git pane.
+rcommons::git_commit()  # Enter the message in the console
 rcommons::git_finish()
 ```
+
+`git_easy_branch(NULL)` reports the current branch without switching.
+Pass a branch or a commit message explicitly when scripting. These defaults
+let the team track a shared `git_commands.R` without editing it for each commit.
 
 `git_finish()` rebases the committed work, advances trunk, pushes to
 the configured repositories and deletes the working branch after verification.

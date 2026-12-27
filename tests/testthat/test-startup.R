@@ -618,9 +618,9 @@ test_that("the enforced base project leads the interactive site banner", {
   expect_length(header, 1L)
   expect_gt(header, match("Outside a project. Starting in ~/.rcommons/baseproject", lines))
   expect_identical(lines[header - 1L], "")
-  expect_identical(lines[header + 1:5], c("1 package installed outside rcommons",
+  expect_identical(lines[header + 1:6], c("1 package installed outside rcommons",
     "  rcOutside", "", "  Preview    rcommons::adopt(dry_run = TRUE)",
-    "  Adopt all  rcommons::adopt()"))
+    "  Keep       rcommons::adopt()", "  Discard    rcommons::discard()"))
 })
 
 test_that("preexisting R_PROFILE_USER and project profiles can bypass a home profile", {

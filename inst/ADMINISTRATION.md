@@ -358,6 +358,14 @@ the final generation check compare full content hashes for managed copies.
 3. Check `rcommons::catalog()` and restart R if a loaded namespace prevents
    activation. A successful switch preserves the previous generation.
 
+To reject all changes, review `rcommons::discard(dry_run = TRUE)` and run
+`rcommons::discard()`. This verifies the exact builds recorded in the current
+manifest, including their content hashes, and creates a clean generation.
+The selection can be restored with read-only cache access. No external
+packages enter the cache. The earlier library stays on disk. Restart R if
+discarded packages were loaded. Use `rollback()` only when you intend to
+return to a different managed selection.
+
 Foreign links, incomplete installs and lock directories require inspection.
 The physical `_cache` working directory is skipped. Use `doctor()` to
 investigate a damaged library. If an external install occurred during a
