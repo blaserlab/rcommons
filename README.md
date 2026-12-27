@@ -301,8 +301,20 @@ Review the account, repository and visibility before approving. By default,
 the GitHub CLI creates a private repository named after the project directory.
 rcommons adds `origin` through the CLI and pushes and verifies main.
 
-With remotes configured, `git_finish()` pushes to the configured repositories
-and deletes the working branch after verification.
+With remotes configured, `git_finish()` pushes to approved repositories
+and deletes the working branch after verification. Use `git_status()`
+to see every remote and its role. If someone adds `upstream` alongside an
+approved `origin`, the next `git_finish()` or `git_push_all()` asks whether
+to include it. Check the destination and your permission to publish there.
+Answer `yes` to remember it in this clone, or press Enter to skip it this
+time. From a clean main branch, `git_push_all()` can bring a collaborator's
+copy up to date without creating another commit.
+
+```text
+origin verified, 0 commits pushed
+upstream verified, 1 commit pushed
+```
+
 [Working together with Git](vignettes/git-workflow.Rmd) explains how to
 use a lab repository and a student fork, check for differences and recover
 from interrupted updates.

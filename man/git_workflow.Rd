@@ -52,8 +52,9 @@ complete list when changing the local plan.}
 Stage and commit the file explicitly.}
 \item{approve}{Apply the reviewed proposal to this clone.}
 \item{verbose}{Print a summary.}
-\item{fetch}{Refresh remote information over the network. The default uses
-the last rcommons observations, which may be missing or stale.}
+\item{fetch}{Refresh active destinations over the network. The default uses
+the last rcommons observations, which may be missing or stale. Excluded
+and unverified destinations are listed without contacting them.}
 \item{files}{Paths relative to the repository root. Git pathspecs are allowed
 except for restore, which uses literal paths. A single \code{"*"} in
 \code{git_add} stages all changes including deletions.}
@@ -108,6 +109,18 @@ local commits are rebased onto the primary. Use only for unpublished work.
 \code{git_safe_merge} requires clean files and leaves trunk checked out.
 \code{git_branch_delete} requires the branch to be integrated into trunk.
 
+\code{git_status} lists every Git remote with its role and URL, including
+excluded destinations and removed approvals. It never edits the workflow.
+\code{git_push_all} and \code{git_finish} check for changes before pushing
+or merging. A single automatic destination is recorded locally. With
+several remotes and no plan, review the proposed primary and collaborators.
+The default candidate is origin when present. A shared proposal still
+requires \code{git_setup}. A new remote can be approved for future pushes
+or skipped for this run. If a remote was removed or an approved URL
+changed, review the full plan again. Declining that review cancels the
+operation. Scripts stop if confirmation is required. Git branch tracking
+settings are unchanged.
+
 \code{git_push_all} sends only trunk, primary first, without force.
 Remote updates are independent. After a partial failure correct the
 problem and repeat the push. With remotes, \code{git_finish} merges, pushes, verifies and
@@ -130,7 +143,7 @@ and verifies main alone. If the push fails after creation, check
 \code{git_push_all()} from main. Use \code{git_setup()} to connect an
 existing repository.
 
-If all configured remotes have no refs, interactive \code{git_finish()}
+If all approved remotes have no refs, interactive \code{git_finish()}
 asks before merging or publishing. Enter \code{y} or \code{yes} to rebase the
 working branch on local trunk, fast-forward trunk and publish it to every
 listed remote. Press Enter to cancel without changing branches. This also
@@ -155,7 +168,12 @@ Branch operations return the branch name. Cancelling the initial commit,
 \code{git_finish()} or \code{git_publish()} returns \code{NULL} invisibly.
 A local finish returns the integrated commit ID. A finish with remotes,
 \code{git_publish()}, \code{git_push_all()} and checkpoints return a
-verification data frame. A partial push raises an
+verification data frame. For branch pushes, \code{commits_pushed} counts
+commits reachable from the verified tip but absent from the previous
+remote trunk. This is zero for an unchanged branch, the full reachable
+history for a new branch and \code{NA} for failed or skipped pushes.
+Declining a required destination review returns \code{NULL} invisibly.
+Checkpoint tags have no commit count. A partial push raises an
 \code{rcommons_push_error} with a \code{results} data frame.
 }
 \seealso{\code{\link{clone}}, \code{\link{sync_catalog}}}

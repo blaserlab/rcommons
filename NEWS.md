@@ -1,3 +1,13 @@
+# rcommons 0.1.0.9039
+
+* `git_status()` lists all Git remotes, including excluded destinations,
+  and flags removed or changed approvals. Fetching skips unapproved URLs.
+* `git_finish()` and `git_push_all()` offer to include new destinations.
+  A changed URL or removed destination requires renewed approval before
+  merging or pushing. Approval stays local to the clone.
+* Verified branch pushes report `commits_pushed` for each destination,
+  including zero when the branch was already current.
+
 # rcommons 0.1.0.9038
 
 * `update_rcommons()` builds a source archive by default, checks for the

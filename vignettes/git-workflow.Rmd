@@ -63,6 +63,55 @@ If Sam needs a fork, Sam can first run
 GitHub CLI. This creates the fork on GitHub. Cloning and selecting the
 destinations remain separate steps.
 
+### When Git remotes change
+
+`git_status()` lists every Git remote, including destinations outside the
+approved workflow. The branch that Git tracks for pulls does not select
+the rcommons push destinations. The table shows the role of each remote.
+
+| Role | Meaning |
+| --- | --- |
+| automatic | A single remote in a clone without a saved plan or shared proposal |
+| primary | The approved source for updates and first push destination |
+| collaborator | An additional approved push destination |
+| excluded | A remote outside the approved list |
+| review | Saved approval no longer verifies or Git has incompatible URLs |
+| removed | A previously approved remote is missing from Git |
+
+Even with `fetch = TRUE`, status contacts only active destinations. It
+leaves excluded and unverified rows unknown. A shared proposal still
+requires explicit review with `git_setup()`.
+
+Suppose the lab uses `origin` as primary and adds a student's repository
+as `upstream`. Run `git_finish()` on a working branch or `git_push_all()`
+from clean main. Before merging or pushing, rcommons asks about the new URL.
+
+```text
+Destinations for main (primary first):
+origin  https://github.com/lab/counts.git
+Additional remote: upstream  https://github.com/sam/counts.git
+Include upstream in future pushes? [y/N]
+```
+
+Check that the destination belongs to the intended collaborator and that
+you have permission to share the history. Answer `yes` to add it to the
+local workflow and continue. Press Enter to skip just this destination
+for this run. It remains visible and will be offered again.
+
+For a new clone with several remotes, the first prompt proposes `origin`
+as primary, or the first Git remote if there is no `origin`. To select a
+different primary, cancel and use `git_setup()`. With one remote,
+rcommons records its URL signature automatically on the first push or
+finish. A removed remote or a URL change invalidates the saved signature
+for the whole list. Review the remaining destinations together. Declining
+this review cancels the operation. A remote with mismatched fetch and push
+URLs cannot be approved.
+
+Scripts stop when a choice is required. Configure the complete list of
+intended destinations with `git_setup()` before running unattended.
+For an ahead or divergent collaborator, inspect and integrate the unique
+commits before retrying. Approval never authorizes a force push.
+
 ## Start a new repository
 
 In a newly initialized project, Git can report a branch name before there
@@ -258,6 +307,19 @@ commits, inspect those changes together before proceeding. For example,
 fetch the student's branch in a terminal and compare the two histories
 with `git log --oneline --left-right main...student/main`. Integrate the
 missing work intentionally. No helper force-pushes.
+
+Each verified push reports how many commits became reachable on that
+remote's trunk. If main already matches the lab and the student is one
+commit behind, the result looks like this.
+
+```text
+origin verified, 0 commits pushed
+upstream verified, 1 commit pushed
+```
+
+The first push to an empty repository counts the full history of main.
+For programmatic use, save the return value and inspect `commits_pushed`.
+An unverified or skipped push in a partial failure has count `NA`.
 
 ## Recover after an interruption
 
